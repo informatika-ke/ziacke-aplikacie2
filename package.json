@@ -1,0 +1,12 @@
+{
+  "name": "ziacke-aplikacie",
+  "private": true,
+  "type": "module",
+  "description": "Galéria žiackych aplikácií a adventné kalendáre",
+  "scripts": {
+    "test": "node tools/test-advent.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<!--
+  Interpretácia zadania: Z návrhu (Nápad A svetová architektúra a Nápad B imaginárne cestovanie) som spravil kvíz MUNDO
+  o slávnych stavbách sveta: hráč „cestuje“ po svete, 10 náhodných otázok z 20, pri časti otázok vyberá z možností
+  a pri časti odpoveď píše. Fotografie nahradili emoji a farebné „prostredia“ (pozadie podľa krajiny).
+-->
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MUNDO – Kvíz svetovej architektúry</title>
+<style>
+  :root { --sky1: #1b4f8a; --sky2: #0b1f3a; --accent: #f4c542; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: #fff;
+    background: linear-gradient(160deg, var(--sky1), var(--sky2)); transition: background .6s;
+  }
+  .app { width: 100%; max-width: 580px; }
+  .screen { display: none; background: rgba(8,16,32,.55); border: 1px solid rgba(255,255,255,.22);
+    border-radius: 22px; padding: 24px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+  .screen.active { display: block; animation: pop .3s ease; }
+  @keyframes pop { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+  h1 { font-size: 2.6rem; letter-spacing: 8px; margin: 6px 0; color: var(--accent); }
+  h2 { margin: 6px 0 10px; font-size: 1.3rem; }
+  p { line-height: 1.5; }
+  .globe { font-size: 4.5rem; }
+  .skyline { font-size: 2rem; letter-spacing: 4px; margin: 8px 0; }
+  .btn { font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 13px 26px; cursor: pointer;
+    background: var(--accent); color: #1a1a1a; font-size: 1.1rem; margin-top: 12px; transition: transform .1s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .btn.small { padding: 8px 14px; font-size: .9rem; margin: 0; }
+  .top { display: flex; justify-content: space-between; font-weight: 700; }
+  .bar { height: 8px; background: rgba(255,255,255,.18); border-radius: 8px; margin: 10px 0; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .scene { font-size: 6rem; line-height: 1.2; margin: 6px 0; border-radius: 16px; padding: 8px;
+    background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.04)); }
+  .opts { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  .opt { font: inherit; font-size: 1.05rem; font-weight: 600; padding: 13px; border-radius: 14px; cursor: pointer;
+    border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1); color: #fff; transition: .15s; }
+  .opt:hover:not(:disabled) { background: rgba(255,255,255,.25); }
+  .opt.ok { background: #1e9e55; border-color: #b9ffd5; }
+  .opt.bad { background: #c62f3b; border-color: #ffc1c6; }
+  .opt:disabled { cursor: default; }
+  .textrow { display: flex; gap: 8px; margin-top: 10px; }
+  .textrow input { flex: 1; font: inherit; font-size: 1.05rem; padding: 12px; border-radius: 12px; border: 2px solid rgba(255,255,255,.4);
+    background: rgba(255,255,255,.12); color: #fff; min-width: 0; }
+  .textrow input::placeholder { color: rgba(255,255,255,.55); }
+  .textrow input.ok { background: #1e9e55; } .textrow input.bad { background: #c62f3b; }
+  .hint { font-size: .85rem; opacity: .75; margin-top: 6px; }
+  .msg { min-height: 54px; margin-top: 12px; font-weight: 600; line-height: 1.4; }
+  .score { font-size: 3.2rem; font-weight: 800; margin: 6px 0; color: var(--accent); }
+  .review { text-align: left; font-size: .92rem; max-height: 220px; overflow: auto; background: rgba(255,255,255,.08);
+    border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
+  .review div { margin: 4px 0; }
+  @media (max-width: 420px) { .scene { font-size: 4.6rem; } h1 { font-size: 2rem; letter-spacing: 5px; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ÚVOD -->
+  <section id="intro" class="screen active">
+    <div class="globe">🌍</div>
+    <h1>MUNDO</h1>
+    <h2>Kvíz svetovej architektúry</h2>
+    <p>Vydaj sa na cestu okolo sveta! Navštíviš slávne stavby, pri každej určíš mesto, krajinu alebo architekta.
+       Niekde vyberáš z možností, inde odpoveď napíšeš. Za správnu odpoveď dostaneš 1 bod.</p>
+    <div class="skyline">🗼 🏛️ 🕌 🗽 🏰</div>
+    <button class="btn" id="startBtn">SPUSTIŤ</button>
+  </section>
+
+  <!-- HRA -->
+  <section id="game" class="screen">
+    <div class="top"><span id="counter">Otázka 1 / 10</span><span>Body: <span id="scoreNow">0</span></span></div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="scene" id="scene">🗼</div>
+    <h2 id="question">Otázka</h2>
+    <div class="opts" id="opts"></div>
+    <form class="textrow" id="textRow" autocomplete="off">
+      <input type="text" id="answerInput" placeholder="Napíš odpoveď…" aria-label="Tvoja odpoveď">
+      <button type="submit" class="btn small" id="checkBtn">OVERIŤ</button>
+    </form>
+    <div class="hint" id="hint">Diakritika ani veľké písmená nevadia.</div>
+    <div class="msg" id="msg"></div>
+    <button class="btn" id="nextBtn" disabled>ĎALEJ</button>
+  </section>
+
+  <!-- VÝSLEDOK -->
+  <section id="end" class="screen">
+    <div class="globe">🏆</div>
+    <h2>Cesta sa skončila!</h2>
+    <div class="score" id="finalScore">0 / 10</div>
+    <p id="verdict"></p>
+    <div class="review" id="review"></div>
+    <button class="btn" id="againBtn">HRAŤ ZNOVA</button>
+  </section>
+
+</div>
+
+<script>
+  // ====== DÁTA (sem môžeš pridávať a meniť otázky) ======
+  // type: "choice" = výber z možností (options, prvá je správna – poprehadzujú sa),
+  //       "text" = písanie odpovede (accept = povolené odpovede, malými písmenami; na diakritike nezáleží)
+  // scene = obrázok (emoji), sky1/sky2 = farby pozadia, answer = správna odpoveď na zobrazenie, fact = zaujímavosť
+  const QUESTIONS = [
+    { type: "choice", scene: "🗼", q: "V ktorom meste stojí Eiffelova veža?", options: ["Paríž", "Lyon", "Brusel", "Londýn"], answer: "Paríž",
+      fact: "Eiffelova veža bola dokončená v roku 1889 pri príležitosti svetovej výstavy.", sky1: "#3b6fb5", sky2: "#14213d" },
+    { type: "text", scene: "🕌", q: "V ktorej krajine sa nachádza mauzóleum Taj Mahal?", accept: ["india"], answer: "India",
+      fact: "Taj Mahal dal postaviť cisár Šáhdžahán pre svoju manželku Mumtáz Mahal (stavba v rokoch cca 1632 – 1653).", sky1: "#d98a5f", sky2: "#4a2340" },
+    { type: "choice", scene: "🏛️", q: "Ktorému mestu patrí Parthenón na Akropole?", options: ["Atény", "Rím", "Istanbul", "Sparta"], answer: "Atény",
+      fact: "Parthenón bol postavený v 5. storočí pred n. l. a zasvätený bohyni Aténe.", sky1: "#4f9bd1", sky2: "#173a63" },
+    { type: "text", scene: "🏟️", q: "V akom meste stojí Koloseum?", accept: ["rim", "roma"], answer: "Rím",
+      fact: "Koloseum bolo otvorené v roku 80 n. l. a pojalo desiatky tisíc divákov.", sky1: "#c4793b", sky2: "#4a2411" },
+    { type: "choice", scene: "🗽", q: "Ktorá krajina darovala Sochu slobody Spojeným štátom?", options: ["Francúzsko", "Británia", "Taliansko", "Španielsko"], answer: "Francúzsko",
+      fact: "Socha slobody v New Yorku bola odhalená v roku 1886.", sky1: "#2f8fa8", sky2: "#0d2f45" },
+    { type: "text", scene: "⛪", q: "Ktorý slávny architekt navrhol chrám Sagrada Família v Barcelone?", accept: ["antoni gaudi", "gaudi", "antonio gaudi"], answer: "Antoni Gaudí",
+      fact: "Stavba Sagrady Família sa začala v roku 1882 a pokračuje dodnes.", sky1: "#e0a23a", sky2: "#5a2a14" },
+    { type: "choice", scene: "🏯", q: "V ktorej krajine sa nachádza Veľký čínsky múr?", options: ["Čína", "Japonsko", "Južná Kórea", "Mongolsko"], answer: "Čína",
+      fact: "Múr sa budoval po stáročia a na jeho stavbe sa podieľalo viacero dynastií.", sky1: "#c0392b", sky2: "#3b0f12" },
+    { type: "text", scene: "🌉", q: "V ktorom meste USA stojí most Golden Gate?", accept: ["san francisco", "sanfrancisco"], answer: "San Francisco",
+      fact: "Most Golden Gate bol otvorený v roku 1937 a je známy svojou oranžovou farbou.", sky1: "#e07a3f", sky2: "#2a1b3d" },
+    { type: "choice", scene: "🏰", q: "V ktorej krajine sa nachádza zámok Neuschwanstein?", options: ["Nemecko", "Rakúsko", "Francúzsko", "Švajčiarsko"], answer: "Nemecko",
+      fact: "Zámok v Bavorsku dal postaviť kráľ Ľudovít II. Bavorský.", sky1: "#5b8e5a", sky2: "#1c3326" },
+    { type: "text", scene: "🏙️", q: "V ktorom meste stojí Burdž Chalífa, najvyššia budova sveta?", accept: ["dubaj", "dubai"], answer: "Dubaj",
+      fact: "Burdž Chalífa meria približne 828 metrov a bola otvorená v roku 2010.", sky1: "#d4a24c", sky2: "#2b2d4a" },
+    { type: "choice", scene: "⛰️", q: "V ktorej krajine leží inkské mesto Machu Picchu?", options: ["Peru", "Mexiko", "Bolívia", "Čile"], answer: "Peru",
+      fact: "Machu Picchu vzniklo v 15. storočí v Andách vo výške okolo 2 400 metrov.", sky1: "#4c9a6b", sky2: "#173a33" },
+    { type: "text", scene: "🏜️", q: "V ktorej krajine nájdeš skalné mesto Petra?", accept: ["jordansko", "jordan"], answer: "Jordánsko",
+      fact: "Petru vytesali do skál Nabatejci, kvôli farbe pieskovca sa jej hovorí aj ružové mesto.", sky1: "#d9825b", sky2: "#5a2a2a" },
+    { type: "choice", scene: "🎭", q: "V ktorom meste stojí budova Opery s ikonickými „plachtami“ na streche?", options: ["Sydney", "Melbourne", "Auckland", "Singapur"], answer: "Sydney",
+      fact: "Navrhol ju dánsky architekt Jørn Utzon a otvorená bola v roku 1973.", sky1: "#2a9bd1", sky2: "#0e2f5a" },
+    { type: "text", scene: "🛕", q: "V ktorej krajine sa nachádza chrámový komplex Angkor Vat?", accept: ["kambodza", "kambodzia"], answer: "Kambodža",
+      fact: "Angkor Vat vznikol v 12. storočí a je najväčšou náboženskou stavbou sveta.", sky1: "#6aa84f", sky2: "#1d3a1e" },
+    { type: "choice", scene: "🕍", q: "V ktorom meste stojí Katedrála sv. Bazila s farebnými cibuľovitými kupolami?", options: ["Moskva", "Kyjev", "Varšava", "Praha"], answer: "Moskva",
+      fact: "Katedrála stojí na Červenom námestí a stavala sa v 16. storočí.", sky1: "#b8423c", sky2: "#2c1b3d" },
+    { type: "text", scene: "🗼", q: "V ktorej krajine stojí šikmá veža v Pise?", accept: ["taliansko", "italia", "italy"], answer: "Taliansko",
+      fact: "Veža sa začala nakláňať už počas stavby, lebo mäkká pôda sa pod ňou prepadla.", sky1: "#6fae6c", sky2: "#26402c" },
+    { type: "choice", scene: "🔺", q: "V ktorej krajine stoja pyramídy v Gíze?", options: ["Egypt", "Sudán", "Irak", "Líbya"], answer: "Egypt",
+      fact: "Najväčšia z nich je Chufuova (Cheopsova) pyramída, postavená pred viac ako 4 500 rokmi.", sky1: "#e3b45a", sky2: "#6b3f17" },
+    { type: "text", scene: "🕌", q: "V ktorom meste stojí Hagia Sofia, bývalý chrám s obrovskou kupolou?", accept: ["istanbul", "konstantinopol", "carihrad"], answer: "Istanbul",
+      fact: "Hagia Sofia bola dokončená v roku 537 za cisára Justiniána I.", sky1: "#3d7fa6", sky2: "#18284a" },
+    { type: "choice", scene: "🏰", q: "V ktorej krajine sa nachádza Spišský hrad, zapísaný v zozname UNESCO?", options: ["Slovensko", "Česko", "Poľsko", "Maďarsko"], answer: "Slovensko",
+      fact: "Spišský hrad patrí k najrozsiahlejším hradným areálom v strednej Európe.", sky1: "#5f8f4e", sky2: "#1d3123" }
+  ];
+  const QUESTIONS_PER_GAME = 10; // koľko otázok sa hrá naraz
+
+  // ====== STAV HRY ======
+  let game = [], index = 0, score = 0, answered = false, log = [];
+  const $ = id => document.getElementById(id);
+
+  // Náhodné premiešanie poľa
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Úprava textu na porovnanie: malé písmená, bez diakritiky a medzier navyše
+  function norm(s) {
+    return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function show(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    $(id).classList.add("active");
+  }
+
+  function startGame() {
+    game = shuffle(QUESTIONS).slice(0, QUESTIONS_PER_GAME);
+    index = 0; score = 0; log = [];
+    show("game");
+    showQuestion();
+  }
+
+  function showQuestion() {
+    const q = game[index];
+    answered = false;
+    document.documentElement.style.setProperty("--sky1", q.sky1);
+    document.documentElement.style.setProperty("--sky2", q.sky2);
+    $("scene").textContent = q.scene;
+    $("question").textContent = q.q;
+    $("counter").textContent = "Otázka " + (index + 1) + " / " + game.length;
+    $("scoreNow").textContent = score;
+    $("barFill").style.width = (index / game.length * 100) + "%";
+    $("msg").textContent = "";
+    $("nextBtn").disabled = true;
+    $("nextBtn").textContent = index === game.length - 1 ? "VÝSLEDOK" : "ĎALEJ";
+
+    const box = $("opts");
+    box.innerHTML = "";
+    const row = $("textRow"), inp = $("answerInput");
+    if (q.type === "choice") {
+      row.style.display = "none"; $("hint").style.display = "none"; box.style.display = "grid";
+      shuffle(q.options).forEach(name => {
+        const b = document.createElement("button");
+        b.className = "opt"; b.textContent = name;
+        b.addEventListener("click", () => submit(name, b));
+        box.appendChild(b);
+      });
+    } else {
+      box.style.display = "none"; row.style.display = "flex"; $("hint").style.display = "block";
+      inp.value = ""; inp.className = ""; inp.disabled = false; $("checkBtn").disabled = false;
+      inp.focus();
+    }
+  }
+
+  // Vyhodnotenie odpovede (z tlačidla alebo z textového poľa)
+  function submit(value, btn) {
+    if (answered) return;
+    const q = game[index];
+    let ok;
+    if (q.type === "choice") ok = value === q.answer;
+    else {
+      if (!norm(value)) { $("msg").textContent = "Najprv niečo napíš."; return; }
+      ok = q.accept.map(norm).includes(norm(value));
+    }
+    answered = true;
+    if (q.type === "choice") {
+      document.querySelectorAll(".opt").forEach(b => { b.disabled = true; if (b.textContent === q.answer) b.classList.add("ok"); });
+      if (!ok) btn.classList.add("bad");
+    } else {
+      $("answerInput").disabled = true; $("checkBtn").disabled = true;
+      $("answerInput").className = ok ? "ok" : "bad";
+    }
+    if (ok) score++;
+    log.push({ ok: ok, text: q.answer + " (" + q.q.replace(/\?$/, "") + ")" });
+    $("msg").textContent = (ok ? "✅ Správne! " : "❌ Nie. Správna odpoveď: " + q.answer + ". ") + q.fact;
+    $("scoreNow").textContent = score;
+    $("nextBtn").disabled = false;
+  }
+
+  function next() {
+    if (!answered) return;
+    index++;
+    if (index >= game.length) endGame(); else showQuestion();
+  }
+
+  function endGame() {
+    document.documentElement.style.setProperty("--sky1", "#1b4f8a");
+    document.documentElement.style.setProperty("--sky2", "#0b1f3a");
+    const total = game.length, pct = score / total;
+    $("finalScore").textContent = score + " / " + total;
+    $("verdict").textContent = pct >= 0.9 ? "Gratulujem! Si skutočný svetoborec."
+      : pct >= 0.6 ? "Pekná cesta, poznáš to najdôležitejšie!"
+      : "Svet je veľký, skús si cestu zopakovať a zlepšiť sa.";
+    // prehľad správnych riešení
+    $("review").innerHTML = "";
+    log.forEach(l => {
+      const d = document.createElement("div");
+      d.textContent = (l.ok ? "✅ " : "❌ ") + l.text;
+      $("review").appendChild(d);
+    });
+    show("end");
+  }
+
+  $("startBtn").addEventListener("click", startGame);
+  $("nextBtn").addEventListener("click", next);
+  $("againBtn").addEventListener("click", startGame);
+  $("textRow").addEventListener("submit", e => { e.preventDefault(); submit($("answerInput").value); });
+</script>
+</body>
+</html>

@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mexo – rytmická hra</title>
+<!--
+  Interpretácia zadania: Vybral som 1. nápad v štýle Guitar Hero / Friday Night Funkin – padajúce šípky, ktoré treba trafiť v správnom čase klávesmi
+  (alebo dotykom), s bodmi, kombom a "životmi". Hudbu a zvuky generuje Web Audio (vlastné jednoduché melódie, žiadne cudzie skladby);
+  postavy, hudba a téma z Friday Night Funkin ani Machine Party sa nepoužívajú, lebo ide o cudzí obsah.
+-->
+<style>
+  :root{
+    --bg:#0c0a1a; --panel:#17132e; --text:#f3f0ff; --text2:#a8a2c8;
+    --l0:#ff4f9a; --l1:#3fd2ff; --l2:#5dff8a; --l3:#ffd23f;   /* farby štyroch dráh */
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#2a1a5e 0,var(--bg) 60%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .obr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:16px}
+  .obr.on{display:flex}
+  /* úvod a menu */
+  #menu{overflow:auto;justify-content:flex-start}
+  .logo{font-size:clamp(3rem,12vw,5.5rem);font-weight:900;margin:20px 0 0;letter-spacing:6px;background:linear-gradient(90deg,var(--l0),var(--l1),var(--l2),var(--l3));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(255,79,154,.3)}
+  .slogan{color:var(--text2);margin:6px 0 20px;text-align:center}
+  .piesne{display:grid;gap:12px;width:100%;max-width:520px}
+  .piesen{display:flex;align-items:center;gap:14px;background:var(--panel);border:2px solid #2d2660;border-radius:16px;padding:14px 16px;text-align:left;transition:transform .12s,border-color .12s}
+  .piesen:hover{transform:scale(1.02);border-color:var(--l1)}
+  .piesen .em{font-size:2.2rem}
+  .piesen b{display:block;font-size:1.15rem}
+  .piesen small{color:var(--text2)}
+  .piesen .rekord{margin-left:auto;text-align:right;font-size:.8rem;color:var(--l3)}
+  .navod{max-width:520px;width:100%;margin-top:18px;color:var(--text2);font-size:.9rem;line-height:1.5;background:rgba(255,255,255,.04);border-radius:12px;padding:12px 14px}
+  .kl{display:inline-block;min-width:26px;padding:1px 7px;border-radius:6px;background:#2d2660;color:#fff;text-align:center;font-weight:700}
+  /* hra */
+  #hra{padding:0;justify-content:flex-start}
+  #hud{width:100%;max-width:520px;padding:8px 12px 4px;display:flex;flex-direction:column;gap:6px}
+  .hud-r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  #skore{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+  #komboTxt{font-weight:800;color:var(--l3)}
+  .zivoty{height:14px;border-radius:8px;background:#3a1030;border:2px solid #000;overflow:hidden}
+  #zivotyP{height:100%;width:50%;background:linear-gradient(90deg,var(--l0),var(--l2));transition:width .15s}
+  #nazovPiesne{font-size:.8rem;color:var(--text2)}
+  .mini{background:#2d2660;border:0;border-radius:10px;padding:6px 12px}
+  #platno{flex:1;width:100%;max-width:520px;min-height:0;display:block}
+  #pady{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:520px;padding:6px 8px calc(10px + env(safe-area-inset-bottom))}
+  .pad{height:clamp(70px,13vh,110px);border-radius:16px;border:3px solid;background:rgba(255,255,255,.05);font-size:2rem;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+  .pad small{font-size:.7rem;opacity:.7;margin-top:4px}
+  .pad.z{transform:scale(.94)}
+  .pad[data-l="0"]{border-color:var(--l0);color:var(--l0)} .pad[data-l="0"].z{background:var(--l0);color:#000}
+  .pad[data-l="1"]{border-color:var(--l1);color:var(--l1)} .pad[data-l="1"].z{background:var(--l1);color:#000}
+  .pad[data-l="2"]{border-color:var(--l2);color:var(--l2)} .pad[data-l="2"].z{background:var(--l2);color:#000}
+  .pad[data-l="3"]{border-color:var(--l3);color:var(--l3)} .pad[data-l="3"].z{background:var(--l3);color:#000}
+  /* odpočítavanie, pauza, výsledok */
+  .stred{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,6,20,.85);z-index:10;text-align:center;padding:20px}
+  .stred.on{display:flex}
+  .stred h2{font-size:2.2rem;margin:0 0 6px}
+  .velke{font-size:6rem;font-weight:900}
+  .tl{border:0;border-radius:14px;padding:14px 26px;font-weight:800;font-size:1.05rem;background:linear-gradient(135deg,var(--l0),var(--l3));color:#1a0b2e;margin:6px}
+  .tl.sede{background:#2d2660;color:#fff}
+  .stat{display:grid;grid-template-columns:auto auto;gap:6px 24px;margin:14px 0;font-size:1.05rem;text-align:left}
+  .stat span:nth-child(even){text-align:right;font-weight:800}
+  #hodn{font-size:6rem;font-weight:900;line-height:1;background:linear-gradient(135deg,var(--l0),var(--l3));-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
+</head>
+<body>
+
+<!-- ÚVOD / VÝBER PIESNE -->
+<div id="menu" class="obr on">
+  <h1 class="logo">MEXO</h1>
+  <p class="slogan">Rytmická hra – tref šípky v správnom čase!</p>
+  <div class="piesne" id="zoznamPiesni"></div>
+  <div class="navod">
+    <b>Ovládanie:</b> klávesy <span class="kl">D</span> <span class="kl">F</span> <span class="kl">J</span> <span class="kl">K</span>
+    alebo šípky <span class="kl">←</span> <span class="kl">↓</span> <span class="kl">↑</span> <span class="kl">→</span>.
+    Na mobile klikaj na veľké tlačidlá dole. Šípku stlač, keď prekryje značku pri spodku. <span class="kl">Esc</span> = pauza.<br>
+    Trafené šípky zvyšujú kombo a body, netrafené ti uberajú životy. Ak životy klesnú na nulu, hra končí.
+  </div>
+</div>
+
+<!-- HRA -->
+<div id="hra" class="obr">
+  <div id="hud">
+    <div class="hud-r"><span id="skore">0</span><span id="komboTxt"></span><button class="mini" id="btnPauza">⏸ Pauza</button></div>
+    <div class="zivoty"><div id="zivotyP"></div></div>
+    <div id="nazovPiesne"></div>
+  </div>
+  <canvas id="platno"></canvas>
+  <div id="pady"></div>
+</div>
+
+<!-- ODPOČÍTAVANIE -->
+<div id="odpocet" class="stred"><div class="velke" id="odpocetCislo">3</div></div>
+
+<!-- PAUZA -->
+<div id="pauza" class="stred">
+  <h2>⏸ Pauza</h2>
+  <button class="tl" id="btnPokracovat">Pokračovať</button>
+  <button class="tl sede" id="btnReštart">Začať odznova</button>
+  <button class="tl sede" id="btnMenuP">Do menu</button>
+</div>
+
+<!-- VÝSLEDOK -->
+<div id="vysledok" class="stred">
+  <h2 id="vysNadpis">Hotovo!</h2>
+  <div id="hodn">A</div>
+  <div class="stat" id="vysStat"></div>
+  <div id="vysRekord" style="color:var(--l3);font-weight:800;min-height:1.4em"></div>
+  <div>
+    <button class="tl" id="btnZnova">🔁 Hrať znova</button>
+    <button class="tl sede" id="btnMenuV">Výber piesne</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   DÁTA PIESNÍ – tu môžeš meniť a pridávať piesne
+   Každý takt má 16 znakov (16-tiny). Znak určuje dráhu šípky:
+     0 = vľavo (D), 1 = nadol (F), 2 = nahor (J), 3 = vpravo (K)
+     a = dráhy 0+3 naraz, b = dráhy 1+2 naraz, "." = prázdno
+   ===================================================================== */
+const PIESNE = [
+  { nazov:"Neónový štart", emoji:"🌃", obtiaznost:"Ľahká", bpm:100,
+    zaklad:110,                         // základný tón v Hz (110 = A2)
+    draha:[0,3,7,10],                   // tóny dráh (v poltónoch) – mollová pentatonika
+    basy:[0,0,5,7],                     // basy v takte (poltóny), opakujú sa
+    opakovania:2,
+    takty:[
+      "0...1...2...3...", "0...1...2...1...", "3...2...1...0...", "0.1.2...3.2.1...",
+      "0...0...3...3...", "1...2...1...2...", "0.1.2.3.....3...", "3.2.1.0........."
+    ]},
+  { nazov:"Turbo jazda", emoji:"🏎️", obtiaznost:"Stredná", bpm:120,
+    zaklad:123.47,
+    draha:[0,3,5,7],
+    basy:[0,3,5,3],
+    opakovania:2,
+    takty:[
+      "0.1.2.3.3.2.1.0.", "0...1.2.3...2.1.", "0.0.1.1.2.2.3.3.", "a...b...a...b...",
+      "0.1.0.1.2.3.2.3.", "0..1..2..3..2.1.", "0.1.2.3.b...a...", "0.1.2.3.0.1.2.3."
+    ]},
+  { nazov:"Kozmický šprint", emoji:"🚀", obtiaznost:"Ťažká", bpm:140,
+    zaklad:98,
+    draha:[0,3,7,12],
+    basy:[0,0,7,5],
+    opakovania:2,
+    takty:[
+      "0.1.2.3.0.1.2.3.", "a.1.2.b.0.1.2.3.", "0.12.3.2.0.12.3.", "3.2.1.0.a...b...",
+      "0.0.1.1.2.2.3.3.", "0123.3210.a.b.a.", "0.1.0.2.0.3.0.2.", "a.b.a.b.0.1.2.3."
+    ]}
+];
+
+// Nastavenie hry
+const DOBA_PADANIA = 1.5;      // za koľko sekúnd šípka spadne od vrchu k značke
+const OKNO_PERFECT = 0.06;     // presnosť v sekundách pre "Perfektné"
+const OKNO_DOBRE = 0.12;       // pre "Dobré"
+const OKNO_ZLE = 0.17;         // pre "Okej" (mimo = netrafené)
+const BODY = {perfect:300, dobre:150, zle:50};
+const ZIVOTY = {perfect:+4, dobre:+2, zle:0, minul:-8};
+const FARBY_DRAH = ["#ff4f9a","#3fd2ff","#5dff8a","#ffd23f"];
+const KLAVESY = {"d":0,"f":1,"j":2,"k":3,"ArrowLeft":0,"ArrowDown":1,"ArrowUp":2,"ArrowRight":3};
+const POPISY_DRAH = ["D","F","J","K"];
+const SIPKY = ["←","↓","↑","→"];
+
+/* =====================================================================
+   HODINY A ZVUK
+   ===================================================================== */
+// Herný čas v sekundách (dá sa nahradiť pri testovaní)
+let hodiny = function(){ return performance.now()/1000; };
+
+let ctx = null, master = null;
+function zvukPripravit(){
+  if(ctx) return;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+  }catch(e){ ctx = null; }
+}
+// Jeden tón (vlnový tvar, frekvencia, začiatok, dĺžka, hlasitosť)
+function ton(typ, f, cas, dlzka, hlas){
+  if(!ctx) return;
+  try{
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = typ; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, cas);
+    g.gain.exponentialRampToValueAtTime(hlas, cas+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, cas+dlzka);
+    o.connect(g); g.connect(master); o.start(cas); o.stop(cas+dlzka+0.05);
+  }catch(e){}
+}
+// Šum (hi-hat, snare)
+function sum(cas, dlzka, hlas, filter){
+  if(!ctx) return;
+  try{
+    const n = Math.floor(ctx.sampleRate*dlzka), buf = ctx.createBuffer(1,n,ctx.sampleRate), d = buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i] = Math.random()*2-1;
+    const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    f.type = "highpass"; f.frequency.value = filter;
+    s.buffer = buf; g.gain.setValueAtTime(hlas, cas); g.gain.exponentialRampToValueAtTime(0.0001, cas+dlzka);
+    s.connect(f); f.connect(g); g.connect(master); s.start(cas);
+  }catch(e){}
+}
+function kopak(cas){
+  if(!ctx) return;
+  try{
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150,cas); o.frequency.exponentialRampToValueAtTime(40,cas+0.15);
+    g.gain.setValueAtTime(0.9,cas); g.gain.exponentialRampToValueAtTime(0.0001,cas+0.2);
+    o.connect(g); g.connect(master); o.start(cas); o.stop(cas+0.25);
+  }catch(e){}
+}
+function frekv(piesen, poltony){ return piesen.zaklad * Math.pow(2, poltony/12); }
+
+/* =====================================================================
+   STAV HRY
+   ===================================================================== */
+let stav = "menu";            // menu | odpocet | hra | pauza | vysledok
+let piesen = null, indexPiesne = 0;
+let noty = [];                // {t, dr, stav:0 čaká/1 trafená/2 netrafená}
+let t0 = 0;                   // herný čas, kedy je čas piesne = 0
+let a0 = 0;                   // audio čas, kedy je čas piesne = 0
+let skore, kombo, maxKombo, zivoty, pocty, dalsiKrok, koniecCas;
+let efekty = [];              // zobrazené hodnotenia a iskry
+let drzane = [false,false,false,false];
+let pauzaZ = 0;
+const DLZKA_KROKU = function(){ return 60/piesen.bpm/4; };
+const PREDSPEV_TAKTOV = 1;    // prázdny takt na začiatku
+
+const $ = function(s){ return document.querySelector(s); };
+const platno = $("#platno"), c2 = platno.getContext("2d");
+let W = 300, H = 400;
+
+// Rekordy v prehliadači
+function nacitajRekordy(){ try{ return JSON.parse(localStorage.getItem("mexo_rekordy")||"{}"); }catch(e){ return {}; } }
+function ulozRekord(i, body){
+  const r = nacitajRekordy(); let novy = false;
+  if(!r[i] || body > r[i]){ r[i] = body; novy = true; }
+  try{ localStorage.setItem("mexo_rekordy", JSON.stringify(r)); }catch(e){}
+  return novy;
+}
+
+/* ===== Menu ===== */
+function vykresliMenu(){
+  const r = nacitajRekordy();
+  $("#zoznamPiesni").innerHTML = PIESNE.map(function(p,i){
+    return '<button class="piesen" data-i="'+i+'"><span class="em">'+p.emoji+'</span><span><b>'+p.nazov+'</b><small>'+p.obtiaznost+' • '+p.bpm+' BPM</small></span>'+
+      '<span class="rekord">'+(r[i]?'Rekord<br>'+r[i]:'')+'</span></button>';
+  }).join("");
+  document.querySelectorAll(".piesen").forEach(function(b){
+    b.addEventListener("click", function(){ zacniPiesen(+b.dataset.i); });
+  });
+}
+function ukazObr(id){
+  document.querySelectorAll(".obr").forEach(function(e){ e.classList.toggle("on", e.id===id); });
+  document.querySelectorAll(".stred").forEach(function(e){ e.classList.remove("on"); });
+}
+
+/* ===== Zostavenie nôt z dát piesne ===== */
+function zostavNoty(p){
+  const out = [], krok = 60/p.bpm/4;
+  let takt = PREDSPEV_TAKTOV;
+  for(let o=0;o<p.opakovania;o++){
+    p.takty.forEach(function(riadok){
+      const r = (riadok + "................").slice(0,16);   // doplní/skráti na 16 znakov
+      for(let s=0;s<16;s++){
+        const ch = r[s], t = (takt*16 + s)*krok;
+        if(ch==="a"){ out.push({t:t,dr:0,stav:0}); out.push({t:t,dr:3,stav:0}); }
+        else if(ch==="b"){ out.push({t:t,dr:1,stav:0}); out.push({t:t,dr:2,stav:0}); }
+        else if(ch>="0" && ch<="3"){ out.push({t:t,dr:+ch,stav:0}); }
+      }
+      takt++;
+    });
+  }
+  out.sort(function(a,b){ return a.t-b.t; });
+  return out;
+}
+
+/* ===== Začiatok piesne ===== */
+function zacniPiesen(i){
+  zvukPripravit();
+  if(ctx && ctx.state==="suspended"){ try{ ctx.resume(); }catch(e){} }
+  indexPiesne = i; piesen = PIESNE[i];
+  noty = zostavNoty(piesen);
+  skore = 0; kombo = 0; maxKombo = 0; zivoty = 50; dalsiKrok = 0; efekty = [];
+  pocty = {perfect:0, dobre:0, zle:0, minul:0};
+  const posledna = noty.length ? noty[noty.length-1].t : 0;
+  koniecCas = posledna + 2;
+  $("#nazovPiesne").textContent = piesen.emoji+" "+piesen.nazov+" • "+piesen.obtiaznost;
+  ukazObr("hra");
+  zmenVelkost();
+  obnovHud();
+  // odpočítavanie 3-2-1
+  stav = "odpocet";
+  $("#odpocet").classList.add("on");
+  const dlzkaDoby = 60/piesen.bpm;
+  const zac = hodiny();
+  $("#odpocetCislo").textContent = "3";
+  // herný čas 0 nastane po odpočítavaní (3 doby)
+  t0 = zac + 3*dlzkaDoby + 0.2;
+  a0 = ctx ? ctx.currentTime + (t0 - zac) : 0;
+  // klik odpočítavania (tikanie)
+  if(ctx){ for(let k=0;k<3;k++) ton("square", k===0?880:660, ctx.currentTime+0.2+k*dlzkaDoby, 0.08, 0.15); }
+}
+
+/* ===== Plánovanie hudby na pozadí (kopák, snare, hi-hat, bas) ===== */
+function planujHudbu(casPiesne){
+  if(!piesen || !ctx) return;
+  const krok = DLZKA_KROKU();
+  const celkomKrokov = (PREDSPEV_TAKTOV + piesen.takty.length*piesen.opakovania)*16;
+  while(dalsiKrok < celkomKrokov && dalsiKrok*krok < casPiesne + 0.6){
+    const s = dalsiKrok, t = a0 + s*krok, vTakte = s%16, takt = Math.floor(s/16);
+    if(vTakte%4===0) kopak(t);
+    if(vTakte===4 || vTakte===12) sum(t, 0.12, 0.35, 1500);
+    if(vTakte%2===0) sum(t, 0.04, 0.12, 7000);
+    if(vTakte%2===0){                                   // bas na osminy
+      const b = piesen.basy[takt % piesen.basy.length];
+      ton("triangle", frekv(piesen, b-12), t, krok*1.8, 0.35);
+    }
+    if(vTakte%8===0){                                   // jemný pad akord
+      const b = piesen.basy[takt % piesen.basy.length];
+      ton("sine", frekv(piesen, b+12), t, krok*7, 0.12);
+      ton("sine", frekv(piesen, b+19), t, krok*7, 0.08);
+    }
+    dalsiKrok++;
+  }
+}
+// Tón trafenej šípky (melódia vzniká tým, čo hráč trafí)
+function tonDrahy(dr){
+  if(!ctx) return;
+  const takt = Math.max(0, Math.floor(casPiesne()/(DLZKA_KROKU()*16)));
+  const b = piesen.basy[takt % piesen.basy.length];
+  ton("square", frekv(piesen, piesen.draha[dr] + b + 24), ctx.currentTime, 0.22, 0.18);
+}
+function tonChyba(){ if(ctx) ton("sawtooth", 90, ctx.currentTime, 0.18, 0.2); }
+
+function casPiesne(){ return hodiny() - t0; }
+
+/* =====================================================================
+   HRANIE: stlačenie, hodnotenie, aktualizácia
+   ===================================================================== */
+function stlac(dr){
+  if(stav!=="hra") return;
+  const t = casPiesne();
+  let najlepsia = null;
+  for(let i=0;i<noty.length;i++){
+    const n = noty[i];
+    if(n.t > t + OKNO_ZLE) break;
+    if(n.dr===dr && n.stav===0 && Math.abs(n.t - t) <= OKNO_ZLE){ najlepsia = n; break; }
+  }
+  if(!najlepsia){ return; }                              // stlačené naprázdno – bez trestu
+  const rozdiel = Math.abs(najlepsia.t - t);
+  najlepsia.stav = 1;
+  let druh;
+  if(rozdiel <= OKNO_PERFECT) druh = "perfect";
+  else if(rozdiel <= OKNO_DOBRE) druh = "dobre";
+  else druh = "zle";
+  pocty[druh]++;
+  kombo++; if(kombo>maxKombo) maxKombo = kombo;
+  const nasobok = Math.min(4, 1 + Math.floor(kombo/10));
+  skore += BODY[druh]*nasobok;
+  zivoty = Math.min(100, zivoty + ZIVOTY[druh]);
+  efekty.push({dr:dr, text:{perfect:"Perfektné!",dobre:"Dobré",zle:"Okej"}[druh], farba:druh==="perfect"?"#ffd23f":(druh==="dobre"?"#5dff8a":"#a8a2c8"), vznik:hodiny()});
+  tonDrahy(dr);
+  obnovHud();
+}
+function netrafena(n){
+  n.stav = 2; pocty.minul++; kombo = 0;
+  zivoty = Math.max(0, zivoty + ZIVOTY.minul);
+  efekty.push({dr:n.dr, text:"Netrafené", farba:"#ff5a5a", vznik:hodiny()});
+  tonChyba(); obnovHud();
+}
+function obnovHud(){
+  $("#skore").textContent = skore;
+  $("#komboTxt").textContent = kombo>=2 ? kombo+"× kombo" : "";
+  $("#zivotyP").style.width = zivoty+"%";
+}
+
+// Jeden krok hry (volá sa každú snímku)
+function aktualizuj(){
+  if(stav==="odpocet"){
+    const ostava = t0 - hodiny();
+    const doba = 60/piesen.bpm;
+    const cislo = Math.ceil((ostava-0.2)/doba);
+    if(ostava <= 0){ stav = "hra"; $("#odpocet").classList.remove("on"); }
+    else $("#odpocetCislo").textContent = cislo>=1 ? Math.min(3,cislo) : "Hraj!";
+  }
+  if(stav==="hra"){
+    const t = casPiesne();
+    planujHudbu(t);
+    for(let i=0;i<noty.length;i++){
+      const n = noty[i];
+      if(n.t > t) break;
+      if(n.stav===0 && t - n.t > OKNO_ZLE) netrafena(n);
+    }
+    if(zivoty<=0){ koniec(false); }
+    else if(t > koniecCas){ koniec(true); }
+  }
+  kresli();
+}
+
+/* ===== Koniec hry a výsledok ===== */
+function koniec(uspech){
+  if(stav==="vysledok") return;
+  stav = "vysledok";
+  if(ctx){ try{ ctx.suspend(); }catch(e){} }
+  const spolu = pocty.perfect+pocty.dobre+pocty.zle+pocty.minul;
+  const presnost = spolu ? Math.round((pocty.perfect + pocty.dobre*0.6 + pocty.zle*0.3)/spolu*100) : 0;
+  let znamka = "F";
+  if(uspech) znamka = presnost>=95?"S":presnost>=85?"A":presnost>=70?"B":presnost>=50?"C":"D";
+  const novy = ulozRekord(indexPiesne, skore);
+  $("#vysNadpis").textContent = uspech ? "Skvelé, dohrané! 🎉" : "Došli ti životy 💥";
+  $("#hodn").textContent = znamka;
+  $("#vysStat").innerHTML =
+    "<span>Skóre</span><span>"+skore+"</span><span>Najdlhšie kombo</span><span>"+maxKombo+"×</span>"+
+    "<span>Perfektné</span><span>"+pocty.perfect+"</span><span>Dobré</span><span>"+pocty.dobre+"</span>"+
+    "<span>Okej</span><span>"+pocty.zle+"</span><span>Netrafené</span><span>"+pocty.minul+"</span>"+
+    "<span>Presnosť</span><span>"+presnost+" %</span>";
+  $("#vysRekord").textContent = (novy && skore>0) ? "🏆 Nový rekord!" : "";
+  $("#vysledok").classList.add("on");
+}
+
+/* ===== Pauza ===== */
+function pozastav(){
+  if(stav!=="hra" && stav!=="odpocet") return;
+  pauzaZ = hodiny(); stavPredPauzou = stav; stav = "pauza";
+  if(ctx){ try{ ctx.suspend(); }catch(e){} }
+  $("#pauza").classList.add("on");
+}
+let stavPredPauzou = "hra";
+function pokracuj(){
+  if(stav!=="pauza") return;
+  const posun = hodiny() - pauzaZ;
+  t0 += posun;                                   // čas hry sa posunie o dĺžku pauzy
+  if(ctx){ try{ ctx.resume(); }catch(e){} }
+  stav = stavPredPauzou;
+  $("#pauza").classList.remove("on");
+}
+function domov(){
+  if(ctx){ try{ ctx.resume(); }catch(e){} }
+  stav = "menu"; ukazObr("menu"); vykresliMenu();
+}
+
+/* =====================================================================
+   KRESLENIE
+   ===================================================================== */
+function zmenVelkost(){
+  const r = platno.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  W = Math.max(100, r.width); H = Math.max(100, r.height);
+  platno.width = W*dpr; platno.height = H*dpr;
+  c2.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize", zmenVelkost);
+
+// Nakreslí šípku (smer 0 vľavo, 1 dole, 2 hore, 3 vpravo)
+function sipka(x, y, v, smer, farba, vyplnena){
+  c2.save(); c2.translate(x,y);
+  c2.rotate([Math.PI, Math.PI/2, -Math.PI/2, 0][smer]);   // základ ukazuje doprava
+  c2.beginPath();
+  c2.moveTo(v*0.55, 0); c2.lineTo(-v*0.05, -v*0.5); c2.lineTo(-v*0.05, -v*0.2); c2.lineTo(-v*0.5, -v*0.2);
+  c2.lineTo(-v*0.5, v*0.2); c2.lineTo(-v*0.05, v*0.2); c2.lineTo(-v*0.05, v*0.5); c2.closePath();
+  if(vyplnena){ c2.fillStyle = farba; c2.fill(); c2.lineWidth = 3; c2.strokeStyle = "rgba(255,255,255,.85)"; c2.stroke(); }
+  else { c2.lineWidth = 3; c2.strokeStyle = farba; c2.globalAlpha = .6; c2.stroke(); }
+  c2.restore();
+}
+function kresli(){
+  c2.clearRect(0,0,W,H);
+  const sirka = W/4, hitY = H*0.82, velkost = Math.min(sirka*0.55, 40);
+  // dráhy
+  for(let i=0;i<4;i++){
+    const g = c2.createLinearGradient(0,0,0,H);
+    g.addColorStop(0, "rgba(255,255,255,.02)"); g.addColorStop(1, FARBY_DRAH[i]+"22");
+    c2.fillStyle = g; c2.fillRect(i*sirka+2, 0, sirka-4, H);
+    if(drzane[i]){ c2.fillStyle = FARBY_DRAH[i]+"44"; c2.fillRect(i*sirka+2, 0, sirka-4, H); }
+  }
+  // značky (receptory)
+  for(let i=0;i<4;i++){ c2.globalAlpha = 1; sipka(i*sirka+sirka/2, hitY, velkost, i, drzane[i]?"#fff":FARBY_DRAH[i], drzane[i]); }
+  c2.globalAlpha = 1;
+  if(!piesen) return;
+  const t = (stav==="hra"||stav==="odpocet"||stav==="pauza") ? (stav==="pauza" ? pauzaZ - t0 : casPiesne()) : 0;
+  const rychlost = hitY / DOBA_PADANIA;
+  // noty
+  for(let i=0;i<noty.length;i++){
+    const n = noty[i];
+    if(n.stav===1) continue;
+    const y = hitY - (n.t - t)*rychlost;
+    if(y < -50) break;
+    if(y > H+50) continue;
+    c2.globalAlpha = n.stav===2 ? 0.25 : 1;
+    sipka(n.dr*sirka+sirka/2, y, velkost, n.dr, n.stav===2?"#777":FARBY_DRAH[n.dr], true);
+  }
+  c2.globalAlpha = 1;
+  // hodnotenia
+  const teraz = hodiny();
+  efekty = efekty.filter(function(e){ return teraz - e.vznik < 0.7; });
+  c2.textAlign = "center"; c2.font = "800 "+Math.round(Math.min(18,sirka*0.2))+"px system-ui,sans-serif";
+  efekty.forEach(function(e){
+    const k = (teraz - e.vznik)/0.7;
+    c2.globalAlpha = 1-k; c2.fillStyle = e.farba;
+    c2.fillText(e.text, e.dr*sirka+sirka/2, hitY - velkost - 10 - k*40);
+    if(e.text!=="Netrafené"){
+      c2.beginPath(); c2.arc(e.dr*sirka+sirka/2, hitY, velkost*(0.6+k*1.2), 0, 7);
+      c2.lineWidth = 4; c2.strokeStyle = FARBY_DRAH[e.dr]; c2.stroke();
+    }
+  });
+  c2.globalAlpha = 1;
+}
+
+/* =====================================================================
+   OVLÁDANIE (klávesnica aj dotyk)
+   ===================================================================== */
+function nastavPad(dr, zapnuty){
+  drzane[dr] = zapnuty;
+  const el = document.querySelector('.pad[data-l="'+dr+'"]');
+  if(el) el.classList.toggle("z", zapnuty);
+}
+document.addEventListener("keydown", function(e){
+  if(e.key==="Escape"){ if(stav==="pauza") pokracuj(); else pozastav(); return; }
+  const dr = KLAVESY[e.key.length===1 ? e.key.toLowerCase() : e.key];
+  if(dr===undefined) return;
+  e.preventDefault();
+  if(e.repeat) return;
+  nastavPad(dr, true); stlac(dr);
+});
+document.addEventListener("keyup", function(e){
+  const dr = KLAVESY[e.key.length===1 ? e.key.toLowerCase() : e.key];
+  if(dr!==undefined) nastavPad(dr, false);
+});
+// dotykové tlačidlá
+$("#pady").innerHTML = [0,1,2,3].map(function(i){
+  return '<button class="pad" data-l="'+i+'" aria-label="Dráha '+(i+1)+'">'+SIPKY[i]+'<small>'+POPISY_DRAH[i]+'</small></button>';
+}).join("");
+document.querySelectorAll(".pad").forEach(function(b){
+  const dr = +b.dataset.l;
+  b.addEventListener("pointerdown", function(e){ e.preventDefault(); nastavPad(dr,true); stlac(dr); });
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){ b.addEventListener(ev, function(){ nastavPad(dr,false); }); });
+});
+// tlačidlá menu
+$("#btnPauza").addEventListener("click", pozastav);
+$("#btnPokracovat").addEventListener("click", pokracuj);
+$("#btnReštart").addEventListener("click", function(){ $("#pauza").classList.remove("on"); if(ctx){try{ctx.resume();}catch(e){}} zacniPiesen(indexPiesne); });
+$("#btnMenuP").addEventListener("click", domov);
+$("#btnZnova").addEventListener("click", function(){ $("#vysledok").classList.remove("on"); if(ctx){try{ctx.resume();}catch(e){}} zacniPiesen(indexPiesne); });
+$("#btnMenuV").addEventListener("click", domov);
+// pauza, keď sa stránka skryje
+document.addEventListener("visibilitychange", function(){ if(document.hidden) pozastav(); });
+
+/* ===== Hlavná slučka ===== */
+function slucka(){ aktualizuj(); requestAnimationFrame(slucka); }
+vykresliMenu();
+requestAnimationFrame(slucka);
+</script>
+</body>
+</html>

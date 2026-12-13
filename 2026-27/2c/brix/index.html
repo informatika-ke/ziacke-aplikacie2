@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess The Song</title>
+    <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="bg-[#0B0B14] text-white min-h-screen flex items-center justify-center font-sans select-none">
+
+    <div id="app" class="w-full max-w-lg p-4">
+        <!-- Obsah sa mení dynamicky cez JavaScript -->
+    </div>
+
+    <script>
+        // --- 1. DATABÁZA PESNIČIEK ---
+        // Melódie sú vytvorené priamo v prehliadači (Web Audio) – piesne bez autorských práv.
+        // Nota = [názov noty, dĺžka v dobách]; 'R' = pauza
+        const NOTE_FREQ = {C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392.00,A4:440.00,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880.00,'D#5':622.25,'G#4':415.30,'F#4':369.99,'F#5':739.99};
+        const parse = s => s.trim().split(/\s+/).map(t => { const [n, d] = t.split(':'); return [n, parseFloat(d || '1')]; });
+        const songsDatabase = [
+            { id: "song01", title: "Óda na radosť", artist: "L. v. Beethoven", emoji: "🎻", bpm: 130,
+              alternativeTitles: ["óda na radosť", "oda na radost", "ode to joy", "beethoven", "hymna európy", "9. symfónia"],
+              notes: parse("E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:0.5 C4:2") },
+            { id: "song02", title: "Jingle Bells", artist: "J. Pierpont", emoji: "🔔", bpm: 150,
+              alternativeTitles: ["jingle bells", "rolničky", "rolnicky", "rolničky rolničky"],
+              notes: parse("E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 E4 D4 D4 E4 D4:2 G4:2") },
+            { id: "song03", title: "Happy Birthday", artist: "tradičná", emoji: "🎂", bpm: 120,
+              alternativeTitles: ["happy birthday", "happy birthday to you", "všetko najlepšie", "vsetko najlepsie", "narodeninová pieseň", "narodeninova piesen"],
+              notes: parse("G4:0.75 G4:0.25 A4 G4 C5 B4:2 G4:0.75 G4:0.25 A4 G4 D5 C5:2 G4:0.75 G4:0.25 G5 E5 C5 B4 A4 F5:0.75 F5:0.25 E5 C5 D5 C5:2") },
+            { id: "song04", title: "Blikaj, blikaj, hviezdička", artist: "tradičná", emoji: "⭐", bpm: 130,
+              alternativeTitles: ["blikaj blikaj hviezdička", "blikaj blikaj", "twinkle twinkle little star", "twinkle twinkle", "twinkle", "hviezdička", "hviezdicka"],
+              notes: parse("C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2") },
+            { id: "song05", title: "Mary mala baránka", artist: "tradičná", emoji: "🐑", bpm: 140,
+              alternativeTitles: ["mary had a little lamb", "mary mala baranka", "mary mala baránka", "mary had a little lamb", "baránok", "mary"],
+              notes: parse("E4 D4 C4 D4 E4 E4 E4:2 D4 D4 D4:2 E4 G4 G4:2 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4:4") },
+            { id: "song06", title: "Brat Martin", artist: "tradičná (Frère Jacques)", emoji: "🔔", bpm: 120,
+              alternativeTitles: ["brat martin", "frère jacques", "frere jacques", "bratku martine", "brat martin spíš", "brat martin spis", "frere jacque"],
+              notes: parse("C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4 C4 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4 C4 C4 G4 C4:2 C4 G4 C4:2") },
+            { id: "song07", title: "Pre Elišku", artist: "L. v. Beethoven", emoji: "🎹", bpm: 150,
+              alternativeTitles: ["pre elišku", "pre eliscku", "pre eliska", "für elise", "fur elise", "for elise", "elise", "beethoven"],
+              notes: parse("E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5 R:0.5 C4:0.5 E4:0.5 A4:0.5 B4:1.5 R:0.5 E4:0.5 G#4:0.5 B4:0.5 C5:1.5 R:0.5 E4:0.5 E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5") },
+            { id: "song08", title: "When the Saints Go Marching In", artist: "spirituál", emoji: "🎺", bpm: 140,
+              alternativeTitles: ["when the saints go marching in", "when the saints", "the saints", "saints go marching in", "oh when the saints", "keď svätí pochodujú", "ked svati pochoduju"],
+              notes: parse("C4 E4 F4 G4:3 C4 E4 F4 G4:3 C4 E4 F4 G4 E4 C4 E4 D4:3 E4 E4 D4 C4 C4 E4 G4 G4 F4:3 E4 F4 G4 E4 C4 D4 C4:3") }
+        ];
+
+        const ATTEMPT_DURATIONS = [2, 5, 8, 10, 13];
+        const POINTS_SYSTEM = { 1: 5, 2: 4, 3: 3, 4: 2, 5: 1 };
+
+        // --- STAV HRY ---
+        let gameState = 'home'; // home, game, result
+        let gameSongs = [];
+        let currentIndex = 0;
+        let attempt = 1;
+        let score = 0;
+        let correctCount = 0;
+        let audio = null;
+        let timer = null;
+        let isPlaying = false;
+        let feedback = { type: null, text: '' };
+
+        // --- KONTROLA ODPOVEDI ---
+        function checkAnswer(userAnswer, song) {
+            const normalize = str => str.toLowerCase().trim().replace(/\s+/g, ' ');
+            const userNorm = normalize(userAnswer);
+            if (!userNorm) return false;
+            if (userNorm === normalize(song.title)) return true;
+            return song.alternativeTitles.some(alt => normalize(alt) === userNorm);
+        }
+
+        // --- RENDER FUNKCIE ---
+        function render() {
+            const app = document.getElementById('app');
+            
+            if (gameState === 'home') {
+                app.innerHTML = `
+                    <div class="bg-[#141426] p-8 rounded-2xl shadow-xl border border-[#1C1B30] text-center">
+                        <h1 class="text-4xl font-extrabold bg-gradient-to-r from-[#9666FF] to-[#538BFF] bg-clip-text text-transparent mb-2">GUESS THE SONG</h1>
+                        <p class="text-[#A5A3B8] mb-6">„Ako dobre poznáš hudbu?“</p>
+                        <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-[#9666FF] to-[#538BFF] rounded-xl font-bold text-lg shadow-lg hover:opacity-90 transition transform active:scale-95 mb-6">
+                            PLAY NOW 🎵
+                        </button>
+                        <div class="bg-[#1C1B30] p-4 rounded-xl text-left text-sm text-[#A5A3B8]">
+                            <h3 class="text-white font-semibold mb-1">Pravidlá hry:</h3>
+                            <p>Vypočuj si krátku ukážku melódie známej pesničky a uhádni jej názov. Ak neuhádneš, získaš dlhšiu ukážku. Maximálne 5 pokusov.</p>
+                        </div>
+                    </div>
+                `;
+            } else if (gameState === 'game') {
+                const song = gameSongs[currentIndex];
+                app.innerHTML = `
+                    <div class="bg-[#141426] p-6 rounded-2xl shadow-xl border border-[#1C1B30]">
+                        <div class="flex justify-between items-center mb-6 text-[#A5A3B8]">
+                            <span>Otázka ${currentIndex + 1} / ${gameSongs.length}</span>
+                            <span>Skóre: <strong class="text-[#9666FF]">${score}</strong></span>
+                        </div>
+                        <div class="flex flex-col items-center mb-6">
+                            <div class="w-40 h-40 rounded-xl overflow-hidden bg-[#1C1B30] mb-4 shadow-lg border border-[#9666FF]/20">
+                                <div class="w-full h-full flex items-center justify-center text-6xl bg-gradient-to-br from-[#9666FF]/40 to-[#538BFF]/40" aria-hidden="true">${isPlaying ? "🎶" : "🎵"}</div>
+                            </div>
+                            <p class="text-sm text-[#A5A3B8] mb-3">Dĺžka ukážky: <span class="text-white font-bold">${ATTEMPT_DURATIONS[attempt - 1]}s</span> (Pokus ${attempt}/5)</p>
+                            <button onclick="toggleAudio()" class="px-6 py-3 bg-gradient-to-r from-[#9666FF] to-[#538BFF] rounded-full font-semibold shadow-lg hover:opacity-90 transition">
+                                ${isPlaying ? "Zastaviť ⏹" : "Prehrať ukážku 🎵"}
+                            </button>
+                        </div>
+                        <form onsubmit="handleAnswer(event)" class="flex flex-col gap-4">
+                            <input type="text" id="answerInput" placeholder="Zadaj názov pesničky..." ${feedback.type ? 'disabled' : ''} class="w-full px-4 py-3 bg-[#1C1B30] border border-[#A5A3B8]/20 rounded-xl focus:outline-none focus:border-[#9666FF] text-white placeholder-[#A5A3B8]">
+                            <button type="submit" ${feedback.type ? 'disabled' : ''} class="w-full py-3 bg-[#9666FF] text-white font-bold rounded-xl hover:bg-[#8552ff] transition disabled:opacity-50">
+                                ODPOVEDAŤ
+                            </button>
+                        </form>
+                        ${feedback.text ? `<div class="mt-4 p-3 rounded-xl text-center font-medium ${feedback.type === 'success' ? 'bg-[#39D98A]/20 text-[#39D98A] border border-[#39D98A]' : 'bg-[#FF5570]/20 text-[#FF5570] border border-[#FF5570]'}">${feedback.text}</div>` : ''}
+                    </div>
+                `;
+            } else if (gameState === 'result') {
+                app.innerHTML = `
+                    <div class="bg-[#141426] p-8 rounded-2xl shadow-xl border border-[#1C1B30] text-center">
+                        <h2 class="text-3xl font-bold mb-4">Koniec hry! 🎉</h2>
+                        <div class="bg-[#1C1B30] p-4 rounded-xl mb-6 flex flex-col gap-2">
+                            <p class="text-lg">Celkové skóre: <strong class="text-[#9666FF]">${score} bodov</strong></p>
+                            <p class="text-sm text-[#A5A3B8]">Správne uhádnuté: ${correctCount} / ${gameSongs.length}</p>
+                        </div>
+                        <div class="flex gap-4">
+                            <button onclick="startGame()" class="flex-1 py-3 bg-[#9666FF] font-bold rounded-xl hover:bg-[#8552ff] transition">Hrať znova</button>
+                            <button onclick="goToHome()" class="flex-1 py-3 bg-[#1C1B30] text-[#A5A3B8] font-bold rounded-xl hover:text-white transition border border-[#A5A3B8]/20">Domov</button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // --- LOGIKA HRY ---
+        function startGame() {
+            gameSongs = [...songsDatabase].sort(() => 0.5 - Math.random()).slice(0, 5);
+            currentIndex = 0;
+            attempt = 1;
+            score = 0;
+            correctCount = 0;
+            feedback = { type: null, text: '' };
+            gameState = 'game';
+            initAudio();
+            render();
+        }
+
+        function goToHome() {
+            stopAudio();
+            gameState = 'home';
+            render();
+        }
+
+        let audioCtx = null;
+        let activeNodes = [];
+
+        function initAudio() { /* audio sa vytvára až pri kliknutí na Prehrať */ }
+
+        function stopAudio() {
+            activeNodes.forEach(o => { try { o.stop(); } catch (e) {} });
+            activeNodes = [];
+            if (timer) { clearTimeout(timer); timer = null; }
+            isPlaying = false;
+        }
+
+        function playMelody(song, maxSeconds) {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const beat = 60 / song.bpm;
+            let t = audioCtx.currentTime + 0.05;
+            const end = t + maxSeconds;
+            for (const [name, beats] of song.notes) {
+                const len = beats * beat;
+                if (t >= end) break;
+                if (name !== 'R') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = NOTE_FREQ[name];
+                    const stopAt = Math.min(t + len, end);
+                    gain.gain.setValueAtTime(0.0001, t);
+                    gain.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, Math.max(stopAt - 0.02, t + 0.05));
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(t); osc.stop(stopAt);
+                    activeNodes.push(osc);
+                }
+                t += len;
+            }
+        }
+
+        function toggleAudio() {
+            if (isPlaying) {
+                stopAudio();
+                render();
+            } else {
+                const duration = ATTEMPT_DURATIONS[attempt - 1];
+                playMelody(gameSongs[currentIndex], duration);
+                isPlaying = true;
+                render();
+                timer = setTimeout(() => { stopAudio(); render(); }, duration * 1000);
+            }
+        }
+
+        function handleAnswer(e) {
+            e.preventDefault();
+            const input = document.getElementById('answerInput');
+            const val = input.value;
+            if (!val.trim()) return;
+
+            stopAudio();
+            const song = gameSongs[currentIndex];
+            const isCorrect = checkAnswer(val, song);
+
+            if (isCorrect) {
+                const pts = POINTS_SYSTEM[attempt];
+                score += pts;
+                correctCount++;
+                feedback = { type: 'success', text: `SPRÁVNE! Získavaš ${pts} bodov!` };
+                render();
+                setTimeout(nextQuestion, 2500);
+            } else {
+                if (attempt < 5) {
+                    attempt++;
+                    feedback = { type: 'error', text: 'To nie je ono! Skús ďalšiu ukážku.' };
+                    render();
+                } else {
+                    feedback = { type: 'error', text: `Kolo prehrané! Správna odpoveď: ${song.title} - ${song.artist}` };
+                    render();
+                    setTimeout(nextQuestion, 3000);
+                }
+            }
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            attempt = 1;
+            feedback = { type: null, text: '' };
+            if (currentIndex < gameSongs.length) {
+                initAudio();
+                render();
+            } else {
+                gameState = 'result';
+                render();
+            }
+        }
+
+        // Spustenie pri načítaní
+        render();
+    </script>
+</body>
+</html>

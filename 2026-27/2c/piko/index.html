@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reaction Speed</title>
+<style>
+  /* Základ a farby: čierna, biela, červená, zelená */
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{--red:#e11d2e;--green:#18c24a;--black:#0b0b0d;--white:#fff}
+  html,body{height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--black);color:var(--white);overflow:hidden;user-select:none}
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px}
+  .screen.active{display:flex}
+  h1{font-size:clamp(2.2rem,9vw,5rem);letter-spacing:.06em;font-weight:900}
+  h1 span{color:var(--red)} h1 b{color:var(--green)}
+  p{font-size:clamp(1rem,3.5vw,1.3rem);max-width:520px;line-height:1.5;color:#ddd}
+  .bolt{font-size:4rem}
+  .btn{font:inherit;font-weight:900;font-size:clamp(1.3rem,5vw,2rem);letter-spacing:.08em;padding:20px 48px;min-width:260px;border:none;border-radius:16px;cursor:pointer;background:var(--green);color:#000;box-shadow:0 8px 0 #0e7a2c;transition:transform .08s,box-shadow .08s}
+  .btn:active{transform:translateY(6px);box-shadow:0 2px 0 #0e7a2c}
+  .btn.red{background:var(--red);color:#fff;box-shadow:0 8px 0 #8c0f1a}
+  .btn.red:active{box-shadow:0 2px 0 #8c0f1a}
+  .rules{background:#18181c;border:2px solid #2a2a30;border-radius:14px;padding:14px 18px;text-align:left;max-width:520px}
+  .rules li{margin:6px 0 6px 20px;color:#ddd}
+  .best{font-size:1.1rem;color:#ddd}
+  .best strong{color:var(--green);font-size:1.3rem}
+  /* Herná plocha: červená / zelená */
+  #game{cursor:pointer;transition:background .05s}
+  #game.red{background:var(--red)} #game.green{background:var(--green);color:#000}
+  #game.early{background:#111;color:#fff}
+  #gameText{font-size:clamp(2rem,9vw,4.5rem);font-weight:900}
+  #gameSub{font-size:clamp(1rem,3.5vw,1.4rem);opacity:.9}
+  #game.green p{color:#000}
+  .big{font-size:clamp(4rem,20vw,9rem);font-weight:900;color:var(--green);line-height:1}
+  .big small{font-size:.3em;color:#fff}
+  .new{color:var(--red);font-weight:900;letter-spacing:.1em}
+  .history{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .history span{background:#18181c;border:2px solid #2a2a30;border-radius:10px;padding:4px 10px;font-size:.9rem}
+  .history span.top{border-color:var(--green)}
+  .rating{font-size:1.4rem;font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- Úvodná obrazovka -->
+<section id="start" class="screen active">
+  <div class="bolt">⚡</div>
+  <h1><span>REACTION</span> <b>SPEED</b></h1>
+  <p>Otestuj svoju rýchlosť reakcie a prekonaj vlastný rekord!</p>
+  <ul class="rules">
+    <li>Stlač <b>SPUSTIŤ</b> – zobrazí sa červená obrazovka.</li>
+    <li>Keď si pripravený, klikni na ňu a počkaj.</li>
+    <li>Hneď ako sa zmení na <b style="color:var(--green)">zelenú</b>, klikni čo najrýchlejšie!</li>
+    <li>Klik na červenú počas čakania = príliš skoro.</li>
+  </ul>
+  <div class="best" id="bestStart"></div>
+  <button class="btn" id="btnStart">SPUSTIŤ</button>
+</section>
+
+<!-- Herná obrazovka -->
+<section id="game" class="screen red">
+  <div id="gameText">Priprav sa...</div>
+  <p id="gameSub">Klikni, keď budeš pripravený.</p>
+  <button class="btn red" id="btnEarlyAgain" style="display:none">SKÚSIŤ ZNOVA</button>
+</section>
+
+<!-- Výsledok -->
+<section id="result" class="screen">
+  <p>Tvoj reakčný čas</p>
+  <div class="big"><span id="resTime">0</span> <small>ms</small></div>
+  <div class="rating" id="rating"></div>
+  <div class="new" id="newRec" style="display:none">NOVÝ REKORD!</div>
+  <div class="best">Najlepší osobný rekord: <strong id="bestRes">–</strong></div>
+  <div class="history" id="history"></div>
+  <button class="btn" id="btnAgain">HRAŤ ZNOVA</button>
+</section>
+
+<script>
+(function(){
+  // Stav hry: idle, ready (čaká na klik), waiting (červená, náhodné čakanie), go (zelená), done
+  var state = "idle", timer = null, t0 = 0, best = null, history = [], lastDelay = 0;
+  var $ = function(id){return document.getElementById(id);};
+  var game = $("game");
+
+  // Načítanie rekordu (ak je úložisko dostupné)
+  try { var b = parseInt(localStorage.getItem("reactionBest"),10); if(b>0) best = b; } catch(e){}
+
+  function show(id){
+    ["start","game","result"].forEach(function(s){ $(s).classList.toggle("active", s===id); });
+  }
+  function updateBest(){
+    var txt = best ? "Najlepší rekord: <strong>"+best+" ms</strong>" : "";
+    $("bestStart").innerHTML = txt;
+    $("bestRes").textContent = best ? best+" ms" : "–";
+  }
+
+  // Prechod na červenú obrazovku "Priprav sa..."
+  function startRound(){
+    clearTimeout(timer);
+    state = "ready";
+    game.className = "screen active red";
+    $("gameText").textContent = "Priprav sa...";
+    $("gameSub").textContent = "Klikni, keď budeš pripravený.";
+    $("btnEarlyAgain").style.display = "none";
+    show("game");
+  }
+
+  // Po prvom kliknutí: náhodné čakanie 2 – 5 s (pri každom pokuse iné)
+  function beginWait(){
+    state = "waiting";
+    $("gameText").textContent = "Čakaj...";
+    $("gameSub").textContent = "Neklikaj, kým sa nezmení farba!";
+    var delay;
+    do { delay = 2000 + Math.random()*3000; } while(Math.abs(delay-lastDelay) < 300);
+    lastDelay = delay;
+    timer = setTimeout(goGreen, delay);
+  }
+
+  function goGreen(){
+    state = "go";
+    game.className = "screen active green";
+    $("gameText").textContent = "KLIKNI!";
+    $("gameSub").textContent = "";
+    t0 = performance.now(); // čas zmeny farby (meranie po vykreslení)
+    requestAnimationFrame(function(){ t0 = performance.now(); });
+  }
+
+  function tooEarly(){
+    clearTimeout(timer);
+    state = "early";
+    game.className = "screen active early";
+    $("gameText").textContent = "Príliš skoro! Skús to znova.";
+    $("gameSub").textContent = "";
+    $("btnEarlyAgain").style.display = "";
+  }
+
+  function finish(){
+    var ms = Math.round(performance.now() - t0);
+    state = "done"; // ďalšie kliky sa ignorujú
+    var isNew = !best || ms < best;
+    if(isNew){ best = ms; try{ localStorage.setItem("reactionBest", String(best)); }catch(e){} }
+    history.unshift(ms); if(history.length>5) history.pop();
+    $("resTime").textContent = ms;
+    $("newRec").style.display = isNew ? "" : "none";
+    var r = ms<200 ? "⚡ Bleskové reflexy!" : ms<250 ? "🔥 Skvelé!" : ms<350 ? "👍 Dobré" : "🐢 Skús to ešte raz";
+    $("rating").textContent = r;
+    var h = $("history"); h.innerHTML = "";
+    history.forEach(function(v){ var s=document.createElement("span"); s.textContent=v+" ms"; if(v===best) s.className="top"; h.appendChild(s); });
+    updateBest();
+    show("result");
+  }
+
+  // Obsluha kliknutia na hernú plochu
+  function onGame(e){
+    if(e.target.id === "btnEarlyAgain") return;
+    if(state === "ready") beginWait();
+    else if(state === "waiting") tooEarly();
+    else if(state === "go") finish();
+  }
+  // pointerdown = rýchlejšia odozva než click
+  game.addEventListener("pointerdown", function(e){ e.preventDefault(); onGame(e); });
+  $("btnEarlyAgain").addEventListener("click", startRound);
+  $("btnStart").addEventListener("click", startRound);
+  $("btnAgain").addEventListener("click", startRound);
+
+  // Testovací prístup
+  window.__rs = {onGame:onGame, getState:function(){return state;}};
+  updateBest();
+})();
+</script>
+</body>
+</html>

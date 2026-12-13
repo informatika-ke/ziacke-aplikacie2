@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chutné pexeso</title>
+<!--
+  Interpretácia zadania: Chutné pexeso (nápad A) – 12 dvojíc "jedlo (emoji) + krajina pôvodu (názov a vlajka ako inline SVG)".
+  Úvod s krátkym návodom, veselá dúhová téma, reakcia na dvojicu (spokojná/smutná mačka ako emoji, nie obchodná postava),
+  na konci čas, ťahy a lietajúca hviezda nad dúhou, tlačidlo hrať znova.
+-->
+<style>
+/* ===== 1. FARBY A ZÁKLAD ===== */
+:root{
+  --red:#ff4d4d; --orange:#ff9f1c; --yellow:#ffd93d; --green:#4cc96a; --blue:#3fa9f5; --purple:#9b6bff;
+  --ink:#2d2a4a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);min-height:100vh;
+  background:linear-gradient(135deg,#fff6d6,#ffe3f1 45%,#dff1ff);
+  overflow-x:hidden;
+}
+button{font:inherit;cursor:pointer;border:none}
+.screen{display:none;min-height:100vh;min-height:100dvh;padding:14px;flex-direction:column;align-items:center;justify-content:center}
+.screen.active{display:flex}
+.rainbow-bar{height:10px;background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow),var(--green),var(--blue),var(--purple));position:fixed;top:0;left:0;right:0;z-index:5}
+
+/* ===== 2. TLAČIDLÁ ===== */
+.btn{
+  color:#fff;font-weight:800;padding:14px 34px;border-radius:999px;font-size:1.15rem;
+  background:linear-gradient(90deg,var(--red),var(--orange),var(--green),var(--blue),var(--purple));
+  box-shadow:0 5px 0 rgba(0,0,0,.22),0 10px 20px rgba(0,0,0,.15);text-shadow:0 1px 2px rgba(0,0,0,.35);
+  transition:transform .15s;
+}
+.btn:hover{transform:translateY(-2px) scale(1.03)}
+.btn:active{transform:translateY(3px)}
+.btn.ghost{background:#fff;color:var(--ink);text-shadow:none;border:3px solid var(--purple)}
+
+/* ===== 3. ÚVOD A KONIEC ===== */
+.hero{text-align:center;max-width:560px}
+.title{font-size:clamp(2.3rem,9vw,4rem);font-weight:900;line-height:1.05;margin:8px 0 12px}
+.title span:nth-child(1){color:var(--red)}.title span:nth-child(2){color:var(--orange)}.title span:nth-child(3){color:#e8b800}
+.title span:nth-child(4){color:var(--green)}.title span:nth-child(5){color:var(--blue)}.title span:nth-child(6){color:var(--purple)}
+.food-row{font-size:clamp(2rem,8vw,3rem);margin:8px 0 14px;letter-spacing:.15em}
+.how{background:#fff;border-radius:20px;padding:14px 20px;text-align:left;margin:0 auto 20px;box-shadow:0 6px 18px rgba(0,0,0,.1);border:3px solid var(--yellow)}
+.how h2{font-size:1.05rem;margin-bottom:6px}
+.how li{margin:4px 0 4px 20px;font-size:.98rem}
+.stats{display:flex;gap:12px;justify-content:center;margin:14px 0 20px;flex-wrap:wrap}
+.stat{background:#fff;border-radius:18px;padding:8px 20px;min-width:110px;box-shadow:0 4px 12px rgba(0,0,0,.12);border:3px solid var(--blue)}
+.stat small{display:block;opacity:.7;font-size:.8rem}
+.stat b{font-size:1.6rem;font-variant-numeric:tabular-nums}
+.end-buttons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.sky{position:relative;width:min(340px,86vw);height:170px;margin:0 auto 6px;overflow:hidden}
+.sky svg.arc{position:absolute;left:0;bottom:0;width:100%}
+.star{position:absolute;font-size:2.6rem;top:60px;left:-50px;animation:fly 3.4s ease-in-out infinite}
+@keyframes fly{0%{left:-50px;top:110px;transform:rotate(-20deg)}50%{top:10px;transform:rotate(10deg)}100%{left:100%;top:110px;transform:rotate(30deg)}}
+.cheer{font-size:1.2rem;font-weight:700;margin-top:4px}
+
+/* ===== 4. HRACIA PLOCHA ===== */
+#game{justify-content:flex-start;padding-top:20px}
+.hud{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;justify-content:center}
+.hud .stat{min-width:0;padding:4px 16px}
+.hud .stat b{font-size:1.3rem}
+.board{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(6px,1.2vw,12px);
+  width:min(100%,calc((100vh - 150px) * 1.28));margin:0 auto;
+}
+.card{perspective:700px;aspect-ratio:1/1.1;container-type:inline-size;background:none;padding:0}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .5s}
+.card.open .inner,.card.done .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14%;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4cqw;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.face.back{
+  background:repeating-linear-gradient(45deg,var(--red) 0 12px,var(--orange) 12px 24px,var(--yellow) 24px 36px,var(--green) 36px 48px,var(--blue) 48px 60px,var(--purple) 60px 72px);
+  border:4px solid #fff;color:#fff;font-size:30cqw;font-weight:900;text-shadow:0 2px 4px rgba(0,0,0,.45)
+}
+.face.front{background:#fff;transform:rotateY(180deg);border:4px solid var(--c,var(--blue))}
+.emo{font-size:40cqw;line-height:1}
+.flag{width:68%;height:auto;border:1px solid rgba(0,0,0,.25);border-radius:3px;display:block}
+.name{font-weight:800;font-size:12cqw;text-align:center;line-height:1.05;padding:0 4%}
+.card.done .face.front{background:#eaffef;box-shadow:0 0 0 3px var(--green),0 4px 10px rgba(0,0,0,.15)}
+.card.wrong .face.front{background:#ffecec}
+.card:not(.open):not(.done):hover .inner{transform:translateY(-3px)}
+.card.done{pointer-events:none}
+.card.done .inner{animation:hop .5s}
+@keyframes hop{0%,100%{margin-top:0}40%{margin-top:-10px}}
+
+.react{min-height:3.2rem;display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:700;text-align:center}
+.react .big{font-size:2.4rem;animation:pop .35s}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.react .txt{max-width:480px;font-size:.95rem}
+
+@media (max-width:700px){
+  .board{grid-template-columns:repeat(4,1fr);width:min(100%,calc((100vh - 190px) * .62))}
+  .face.back{font-size:26cqw}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="rainbow-bar"></div>
+
+<!-- ===== ÚVODNÁ OBRAZOVKA ===== -->
+<main id="start" class="screen active">
+  <div class="hero">
+    <div class="food-row" aria-hidden="true">🍕 🍣 🥐 🌮</div>
+    <h1 class="title"><span>Chu</span><span>tné</span> <span>pe</span><span>xe</span><span>s</span><span>o</span></h1>
+    <div class="how">
+      <h2>Ako sa hrá</h2>
+      <ul>
+        <li>Otoč dve kartičky.</li>
+        <li>Nájdi dvojicu: jedlo a krajina, odkiaľ pochádza.</li>
+        <li>Správna dvojica ostane odkrytá, nesprávna sa otočí späť.</li>
+        <li>Nájdi všetkých 12 dvojíc čo najrýchlejšie.</li>
+      </ul>
+    </div>
+    <button class="btn" id="btnStart">SPUSTIŤ HRU</button>
+  </div>
+</main>
+
+<!-- ===== HRACIA OBRAZOVKA ===== -->
+<main id="game" class="screen">
+  <div class="hud">
+    <div class="stat"><small>Čas</small><b id="time">00:00</b></div>
+    <div class="stat"><small>Dvojice</small><b id="pairs">0/12</b></div>
+    <div class="stat"><small>Ťahy</small><b id="moves">0</b></div>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="react" id="react"><span class="txt">Otoč prvú kartičku.</span></div>
+</main>
+
+<!-- ===== KONCOVÁ OBRAZOVKA ===== -->
+<main id="end" class="screen">
+  <div class="hero">
+    <div class="sky">
+      <svg class="arc" viewBox="0 0 340 170" aria-hidden="true">
+        <g fill="none" stroke-width="12">
+          <path d="M20 170 A150 150 0 0 1 320 170" stroke="#ff4d4d"/>
+          <path d="M32 170 A138 138 0 0 1 308 170" stroke="#ff9f1c"/>
+          <path d="M44 170 A126 126 0 0 1 296 170" stroke="#ffd93d"/>
+          <path d="M56 170 A114 114 0 0 1 284 170" stroke="#4cc96a"/>
+          <path d="M68 170 A102 102 0 0 1 272 170" stroke="#3fa9f5"/>
+          <path d="M80 170 A90 90 0 0 1 260 170" stroke="#9b6bff"/>
+        </g>
+      </svg>
+      <div class="star">⭐</div>
+    </div>
+    <h1 class="title" style="font-size:clamp(1.8rem,7vw,2.8rem)">Hotovo, výborne!</h1>
+    <div class="cheer">Všetky jedlá sú na správnom mieste 😺</div>
+    <div class="stats">
+      <div class="stat"><small>Tvoj čas</small><b id="endTime">00:00</b></div>
+      <div class="stat"><small>Dvojice</small><b id="endPairs">12/12</b></div>
+      <div class="stat"><small>Ťahy</small><b id="endMoves">0</b></div>
+    </div>
+    <div class="end-buttons">
+      <button class="btn" id="btnAgain">HRAŤ ZNOVA</button>
+      <button class="btn ghost" id="btnHome">ÚVOD</button>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ===== A. DÁTA – tu môžeš meniť jedlá, krajiny a vlajky ===== */
+// food = názov jedla, emoji = obrázok jedla, country = krajina pôvodu,
+// flag = vlajka ako SVG (viewBox 0 0 30 20), fact = krátky fakt zobrazený po nájdení dvojice.
+const PAIRS = [
+  { food: "Pizza", emoji: "🍕", country: "Taliansko", fact: "Pizza v dnešnej podobe vznikla v talianskom Neapole.",
+    flag: '<rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce2b37"/>' },
+  { food: "Sushi", emoji: "🍣", country: "Japonsko", fact: "Sushi je tradičné japonské jedlo z ryže a surovej ryby alebo zeleniny.",
+    flag: '<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>' },
+  { food: "Croissant", emoji: "🥐", country: "Francúzsko", fact: "Croissant patrí k typickým francúzskym raňajkám.",
+    flag: '<rect width="10" height="20" fill="#0055a4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ef4135"/>' },
+  { food: "Praclík", emoji: "🥨", country: "Nemecko", fact: "Praclík je typické nemecké pečivo, hlavne z Bavorska.",
+    flag: '<rect width="30" height="7" fill="#000"/><rect y="7" width="30" height="6.5" fill="#dd0000"/><rect y="13.4" width="30" height="6.6" fill="#ffce00"/>' },
+  { food: "Tacos", emoji: "🌮", country: "Mexiko", fact: "Tacos sú tradičné mexické jedlo z kukuričnej tortilly.",
+    flag: '<rect width="10" height="20" fill="#006847"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce1126"/><circle cx="15" cy="10" r="2.6" fill="#8a6a3b"/>' },
+  { food: "Grécky šalát", emoji: "🥗", country: "Grécko", fact: "Grécky šalát je typický pre Grécko: paradajky, uhorka, olivy a feta.",
+    flag: '<rect width="30" height="20" fill="#0d5eaf"/><g fill="#fff"><rect y="2.22" width="30" height="2.22"/><rect y="6.67" width="30" height="2.22"/><rect y="11.11" width="30" height="2.22"/><rect y="15.56" width="30" height="2.22"/></g><rect width="11.1" height="11.1" fill="#0d5eaf"/><rect x="4.44" width="2.22" height="11.1" fill="#fff"/><rect y="4.44" width="11.1" height="2.22" fill="#fff"/>' },
+  { food: "Paella", emoji: "🥘", country: "Španielsko", fact: "Paella pochádza z oblasti Valencia v Španielsku.",
+    flag: '<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>' },
+  { food: "Guláš", emoji: "🍲", country: "Maďarsko", fact: "Guláš pochádza z Maďarska, pôvodne ho varili pastieri.",
+    flag: '<rect width="30" height="7" fill="#ce2939"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#477050"/>' },
+  { food: "Vafle", emoji: "🧇", country: "Belgicko", fact: "Belgicko je svetovo známe svojimi vaflami.",
+    flag: '<rect width="10" height="20" fill="#000"/><rect x="10" width="10" height="20" fill="#fae042"/><rect x="20" width="10" height="20" fill="#ed2939"/>' },
+  { food: "Kari", emoji: "🍛", country: "India", fact: "Kari je typické pre indickú kuchyňu, varí sa s mnohými koreninami.",
+    flag: '<rect width="30" height="7" fill="#ff9933"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#138808"/><circle cx="15" cy="10" r="2.2" fill="none" stroke="#000080" stroke-width=".7"/>' },
+  { food: "Syrové fondue", emoji: "🧀", country: "Švajčiarsko", fact: "Syrové fondue patrí medzi najznámejšie švajčiarske jedlá.",
+    flag: '<rect width="30" height="20" fill="#fff"/><rect x="5" width="20" height="20" fill="#da291c"/><rect x="13" y="4" width="4" height="12" fill="#fff"/><rect x="9" y="8" width="12" height="4" fill="#fff"/>' },
+  { food: "Kebab", emoji: "🥙", country: "Turecko", fact: "Döner kebab je pokrm pôvodom z Turecka.",
+    flag: '<rect width="30" height="20" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.4" cy="10" r="4" fill="#e30a17"/><polygon points="17,7.6 17.6,9.4 19.5,9.4 18,10.5 18.6,12.3 17,11.2 15.4,12.3 16,10.5 14.5,9.4 16.4,9.4" fill="#fff"/>' }
+];
+const COLORS = ["#ff4d4d","#ff9f1c","#e8b800","#4cc96a","#3fa9f5","#9b6bff"];  // farby rámikov kariet
+const MISMATCH_DELAY = 1100;   // ako dlho (ms) ostanú nesprávne karty otvorené
+
+/* ===== B. POMOCNÉ PREMENNÉ ===== */
+const $ = id => document.getElementById(id);
+let first = null, lock = false, found = 0, moves = 0, started = false, t0 = 0, timer = null;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+}
+function fmt(ms){
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+function shuffle(a){
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function reaction(emoji, text){
+  $("react").innerHTML = '<span class="big">' + emoji + '</span><span class="txt">' + text + '</span>';
+}
+
+/* ===== C. TVORBA KARIET ===== */
+function makeCard(c){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "card";
+  b.dataset.id = c.id;
+  b.dataset.kind = c.kind;
+  b.style.setProperty("--c", COLORS[c.id % COLORS.length]);
+  const p = PAIRS[c.id];
+  let front;
+  if(c.kind === "food") front = '<span class="emo">' + p.emoji + '</span><span class="name">' + p.food + '</span>';
+  else front = '<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="Vlajka: ' + p.country + '">' + p.flag + '</svg><span class="name">' + p.country + '</span>';
+  b.innerHTML = '<div class="inner"><div class="face back">?</div><div class="face front">' + front + '</div></div>';
+  b.addEventListener("click", () => flip(b));
+  return b;
+}
+
+function newGame(){
+  clearInterval(timer);
+  first = null; lock = false; found = 0; moves = 0; started = false;
+  $("time").textContent = "00:00";
+  $("pairs").textContent = "0/" + PAIRS.length;
+  $("moves").textContent = "0";
+  reaction("🍽️", "Otoč prvú kartičku.");
+  const cards = [];
+  PAIRS.forEach((p, i) => {
+    cards.push({ id: i, kind: "food" });
+    cards.push({ id: i, kind: "country" });
+  });
+  const board = $("board");
+  board.innerHTML = "";
+  shuffle(cards).forEach(c => board.appendChild(makeCard(c)));
+  show("game");
+}
+
+/* ===== D. PRIEBEH HRY ===== */
+function flip(card){
+  if(lock || card.classList.contains("open") || card.classList.contains("done")) return;
+  if(!started){
+    started = true;
+    t0 = Date.now();
+    timer = setInterval(() => { $("time").textContent = fmt(Date.now() - t0); }, 250);
+  }
+  card.classList.add("open");
+  if(!first){ first = card; return; }
+
+  const a = first, b = card;
+  first = null;
+  lock = true;
+  moves++;
+  $("moves").textContent = moves;
+  const isPair = a.dataset.id === b.dataset.id && a.dataset.kind !== b.dataset.kind;
+  if(isPair){
+    a.classList.remove("open"); b.classList.remove("open");
+    a.classList.add("done"); b.classList.add("done");
+    found++;
+    $("pairs").textContent = found + "/" + PAIRS.length;
+    reaction("😺", PAIRS[a.dataset.id].fact);
+    lock = false;
+    if(found === PAIRS.length) setTimeout(finish, 1400);
+  } else {
+    a.classList.add("wrong"); b.classList.add("wrong");
+    reaction("😿", "Toto nie je dvojica. Skús znova!");
+    setTimeout(() => {
+      a.classList.remove("open", "wrong"); b.classList.remove("open", "wrong");
+      lock = false;
+    }, MISMATCH_DELAY);
+  }
+}
+
+function finish(){
+  clearInterval(timer);
+  $("endTime").textContent = fmt(Date.now() - t0);
+  $("endPairs").textContent = found + "/" + PAIRS.length;
+  $("endMoves").textContent = moves;
+  show("end");
+}
+
+/* ===== E. TLAČIDLÁ ===== */
+$("btnStart").addEventListener("click", newGame);
+$("btnAgain").addEventListener("click", newGame);
+$("btnHome").addEventListener("click", () => { clearInterval(timer); show("start"); });
+</script>
+</body>
+</html>

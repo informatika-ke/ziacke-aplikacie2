@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HÁDAJ!</title>
+  <style>
+    /* =========================
+       CSS – JEDNODUCHO MENITEĽNÝ VZHĽAD
+       ========================= */
+    :root {
+      --farba-pozadia: #fffdf8;
+      --farba-oranzova: #f28c28;
+      --farba-zlta: #ffd45a;
+      --farba-textu: #252525;
+      --farba-biela: #ffffff;
+      --zaoblenie: 18px;
+      --sirka-obsahu: 850px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--farba-pozadia);
+      color: var(--farba-textu);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    button { font: inherit; cursor: pointer; }
+    .obrazovka {
+      display: none;
+      width: min(100% - 32px, var(--sirka-obsahu));
+      margin: 0 auto;
+      padding: 32px 0;
+    }
+    .obrazovka.aktivna {
+      display: flex;
+      min-height: 100vh;
+      flex-direction: column;
+      justify-content: center;
+    }
+    h1, h2, p { margin-top: 0; }
+    h1 { font-size: clamp(3.2rem, 10vw, 6rem); margin-bottom: 30px; }
+    h2 { font-size: clamp(1.7rem, 5vw, 2.4rem); margin-bottom: 22px; }
+    .stred { text-align: center; align-items: center; }
+    .hlavne-tlacidlo, .vysledkove-tlacidlo {
+      border: 0;
+      border-radius: var(--zaoblenie);
+      background: var(--farba-oranzova);
+      color: var(--farba-biela);
+      padding: 17px 30px;
+      font-weight: bold;
+      font-size: 1.15rem;
+      box-shadow: 0 4px 0 #c96b12;
+    }
+    .hlavne-tlacidlo:hover, .vysledkove-tlacidlo:hover { filter: brightness(1.05); }
+    .kategorie {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .karta-kategorie {
+      border: 2px solid #f1dcae;
+      border-radius: var(--zaoblenie);
+      padding: 14px;
+      background: var(--farba-biela);
+      text-align: left;
+      color: var(--farba-textu);
+      transition: border-color .15s;
+    }
+    .karta-kategorie:hover, .karta-kategorie:focus-visible { border-color: var(--farba-oranzova); }
+    .karta-kategorie img {
+      width: 100%;
+      height: 145px;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #fff1cb;
+      display: block;
+      margin-bottom: 14px;
+    }
+    .karta-kategorie strong { display: block; font-size: 1.1rem; margin-bottom: 7px; }
+    .karta-kategorie span { line-height: 1.4; }
+    .horna-cast { display: flex; justify-content: flex-start; margin-bottom: 12px; }
+    .spat-tlacidlo {
+      border: 0;
+      background: var(--farba-zlta);
+      color: var(--farba-textu);
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-weight: bold;
+    }
+    .cislo-otazky { text-align: center; font-weight: bold; font-size: 1.15rem; margin: 4px 0 18px; }
+    .obrazok-otazky {
+      width: 100%;
+      height: clamp(190px, 34vh, 300px);
+      object-fit: contain;
+      background: #fff1cb;
+      border-radius: var(--zaoblenie);
+      margin-bottom: 18px;
+    }
+    .opis-otazky {
+      text-align: center;
+      font-size: 1.12rem;
+      line-height: 1.55;
+      margin: 0 auto 20px;
+      max-width: 720px;
+    }
+    .moznosti { display: grid; gap: 11px; }
+    .moznost {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      border: 2px solid #f0d7a2;
+      background: var(--farba-biela);
+      color: var(--farba-textu);
+      border-radius: 14px;
+      padding: 14px 17px;
+      min-height: 58px;
+      font-size: 1.03rem;
+    }
+    .moznost:hover:not(:disabled) { border-color: var(--farba-oranzova); background: #fff9ec; }
+    .moznost:disabled { cursor: default; opacity: 1; }
+    .pismeno {
+      flex: 0 0 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      background: var(--farba-zlta);
+      border-radius: 9px;
+      font-weight: bold;
+    }
+    .oznamenie {
+      min-height: 32px;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: bold;
+      margin-top: 15px;
+    }
+    .vysledok-skore { font-size: clamp(2.6rem, 9vw, 4.5rem); font-weight: bold; margin: 8px 0 30px; }
+    .vysledkove-akcie { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+    .nahrada-obrazka {
+      width: 100%;
+      height: clamp(190px, 34vh, 300px);
+      border-radius: var(--zaoblenie);
+      background: #fff1cb;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 20px;
+      margin-bottom: 18px;
+      color: #6b542d;
+    }
+    @media (max-width: 700px) {
+      .kategorie { grid-template-columns: 1fr; }
+      .karta-kategorie { display: grid; grid-template-columns: 112px 1fr; column-gap: 14px; align-items: center; }
+      .karta-kategorie img { grid-row: span 2; height: 100px; margin: 0; }
+      .karta-kategorie strong { align-self: end; }
+      .karta-kategorie span { align-self: start; }
+      .obrazovka { width: min(100% - 24px, var(--sirka-obsahu)); padding: 22px 0; }
+      .hlavne-tlacidlo, .vysledkove-tlacidlo { min-height: 54px; }
+    }
+      .emoji-obrazok { display:flex; align-items:center; justify-content:center; font-size:64px; line-height:1; min-height:110px; background:#f1f3f9; border-radius:12px; }
+    .karta-kategorie .emoji-obrazok { font-size:48px; min-height:90px; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. ÚVODNÁ OBRAZOVKA -->
+  <main>
+    <section id="uvod" class="obrazovka aktivna stred">
+      <h1>HÁDAJ!</h1>
+      <button class="hlavne-tlacidlo" id="spustit">SPUSTIŤ</button>
+    </section>
+
+    <!-- 2. VÝBER KATEGÓRIE -->
+    <section id="vyber" class="obrazovka">
+      <h2 class="stred">Vyber si kategóriu</h2>
+      <div class="kategorie" id="karty-kategorii"></div>
+    </section>
+
+    <!-- 3. HERNÁ OBRAZOVKA -->
+    <section id="hra" class="obrazovka">
+      <div class="horna-cast">
+        <button class="spat-tlacidlo" id="spat">SPÄŤ</button>
+      </div>
+      <div class="cislo-otazky" id="cislo-otazky">OTÁZKA 1/10</div>
+      <div id="priestor-obrazka"></div>
+      <p class="opis-otazky" id="opis-otazky"></p>
+      <div class="moznosti" id="moznosti"></div>
+      <div class="oznamenie" id="oznamenie" aria-live="polite"></div>
+    </section>
+
+    <!-- 4. VÝSLEDKOVÁ OBRAZOVKA -->
+    <section id="vysledok" class="obrazovka stred">
+      <h2>Hra dokončená!</h2>
+      <div class="vysledok-skore" id="skore">0/10</div>
+      <div class="vysledkove-akcie">
+        <button class="vysledkove-tlacidlo" id="znova">ZAHRAŤ ZNOVA</button>
+        <button class="vysledkove-tlacidlo" id="vyber-kategorie">VÝBER KATEGÓRIE</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* =====================================================
+       JAVASCRIPT – ÚDAJE, KTORÉ MÔŽEŠ JEDNODUCHO UPRAVOVAŤ
+       Obrázky vlož do priečinka 03_OBRAZKY.
+       ===================================================== */
+
+    // Tri kategórie a ich úvodné obrázky.
+    const kategorie = [
+      {
+        id: "filmy",
+        nazov: "Filmy a rozprávky",
+        opis: "Uhádni film alebo rozprávku.",
+        obrazok: "kategoria_filmy.jpg"
+      },
+      {
+        id: "geografia",
+        nazov: "Geografia a krajiny",
+        opis: "Spoznaj krajiny a pamiatky.",
+        obrazok: "kategoria_geografia.jpg"
+      },
+      {
+        id: "osobnosti",
+        nazov: "Známe osobnosti",
+        opis: "Uhádni známe osobnosti.",
+        obrazok: "kategoria_osobnosti.jpg"
+      }
+    ];
+
+    // Každá otázka má opis, obrázok, štyri odpovede a index správnej odpovede.
+    // Indexy odpovedí: 0 = A, 1 = B, 2 = C, 3 = D.
+    const otazky = {
+      filmy: [
+        { opis: "Dievča stratí na plese sklenenú črievičku. S pomocou čarovnej kmotričky sa dostane na kráľovský bál.", obrazok: "otazka_01.jpg", odpovede: ["Snehulienka", "Popoluška", "Šípková Ruženka", "Kráska a zviera"], spravna: 1 },
+        { opis: "Mladý čarodejník s jazvou v tvare blesku navštevuje školu čarov a kúziel Rokfort.", obrazok: "otazka_02.jpg", odpovede: ["Percy Jackson", "Harry Potter", "Peter Pan", "Hobit"], spravna: 1 },
+        { opis: "Lev menom Simba sa po smrti svojho otca musí vrátiť a zaujať svoje miesto na Kráľovskej skale.", obrazok: "otazka_03.jpg", odpovede: ["Madagaskar", "Doba ľadová", "Leví kráľ", "Kniha džunglí"], spravna: 2 },
+        { opis: "Drevený chlapec, ktorému pri klamstve rastie nos, túži stať sa skutočným chlapcom.", obrazok: "otazka_04.jpg", odpovede: ["Pinocchio", "Shrek", "Aladin", "Dumbo"], spravna: 0 },
+        { opis: "Ľadová kráľovná Elsa má magickú schopnosť vytvárať sneh a ľad. Jej sestra sa volá Anna.", obrazok: "otazka_05.jpg", odpovede: ["Vaiana", "Ľadové kráľovstvo", "Mulan", "Na vlásku"], spravna: 1 },
+        { opis: "Mimozemšťan sa spriatelí s chlapcom menom Elliott a pokúša sa vrátiť domov.", obrazok: "otazka_06.jpg", odpovede: ["Avatar", "E.T. – Mimozemšťan", "Wall-E", "Toy Story"], spravna: 1 },
+        { opis: "Hračky ožívajú, keď sa na ne nikto nepozerá. Medzi hlavné postavy patria Woody a Buzz Rakeťák.", obrazok: "otazka_07.jpg", odpovede: ["Autá", "Príšerky s.r.o.", "Toy Story", "Hľadá sa Nemo"], spravna: 2 },
+        { opis: "Mladá morská víla túži žiť na súši a zamiluje sa do ľudského princa.", obrazok: "otazka_08.jpg", odpovede: ["Malá morská víla", "Moana", "Pocahontas", "Zvonilka"], spravna: 0 },
+        { opis: "Zelený zlobor žije v močiari a spolu s oslíkom sa vydá zachrániť princeznú Fionu.", obrazok: "otazka_09.jpg", odpovede: ["Grinch", "Shrek", "Hulk", "Gróf Dracula"], spravna: 1 },
+        { opis: "Chlapec Kevin zostane počas Vianoc sám doma a musí ochrániť dom pred dvojicou zlodejov.", obrazok: "otazka_10.jpg", odpovede: ["Vianočná koleda", "Polárny expres", "Sám doma", "Grinch"], spravna: 2 }
+      ],
+      geografia: [
+        { opis: "Táto krajina má hlavné mesto Paríž. Je známa aj Eiffelovou vežou a múzeom Louvre.", obrazok: "otazka_11.jpg", odpovede: ["Taliansko", "Francúzsko", "Španielsko", "Belgicko"], spravna: 1 },
+        { opis: "Na fotografii je známa staroveká stavba v Ríme, ktorá slúžila na gladiátorské zápasy.", obrazok: "otazka_12.jpg", odpovede: ["Akropola", "Koloseum", "Pantheon", "Big Ben"], spravna: 1 },
+        { opis: "Táto krajina má tvar pripomínajúci čižmu. Jej hlavným mestom je Rím.", obrazok: "otazka_13.jpg", odpovede: ["Grécko", "Portugalsko", "Taliansko", "Chorvátsko"], spravna: 2 },
+        { opis: "Veľký čínsky múr je jednou z najznámejších pamiatok tejto ázijskej krajiny.", obrazok: "otazka_14.jpg", odpovede: ["Japonsko", "Čína", "India", "Thajsko"], spravna: 1 },
+        { opis: "Hlavným mestom tejto krajiny je Londýn. Jej vlajka obsahuje červený kríž na bielom podklade a modré prvky.", obrazok: "otazka_15.jpg", odpovede: ["Írsko", "Spojené kráľovstvo", "Dánsko", "Holandsko"], spravna: 1 },
+        { opis: "Socha Krista Spasiteľa sa týči nad mestom Rio de Janeiro v tejto juhoamerickej krajine.", obrazok: "otazka_16.jpg", odpovede: ["Argentína", "Mexiko", "Brazília", "Čile"], spravna: 2 },
+        { opis: "Táto krajina je známa pyramídami v Gíze a riekou Níl.", obrazok: "otazka_17.jpg", odpovede: ["Egypt", "Maroko", "Turecko", "Jordánsko"], spravna: 0 },
+        { opis: "Hlavným mestom tejto krajiny je Tokio. Je známa horou Fudži a rozkvitnutými čerešňami.", obrazok: "otazka_18.jpg", odpovede: ["Južná Kórea", "Japonsko", "Vietnam", "Čína"], spravna: 1 },
+        { opis: "Opera s charakteristickou strechou v tvare plachiet sa nachádza v prístave tohto austrálskeho mesta.", obrazok: "otazka_19.jpg", odpovede: ["Melbourne", "Perth", "Sydney", "Canberra"], spravna: 2 },
+        { opis: "Táto krajina leží v strednej Európe a jej hlavným mestom je Bratislava.", obrazok: "otazka_20.jpg", odpovede: ["Slovinsko", "Slovensko", "Česko", "Rakúsko"], spravna: 1 }
+      ],
+      osobnosti: [
+        { opis: "Bol fyzikom, ktorý vytvoril teóriu relativity. Jeho meno sa často spája so známym vzorcom E = mc².", obrazok: "otazka_21.jpg", odpovede: ["Isaac Newton", "Albert Einstein", "Nikola Tesla", "Galileo Galilei"], spravna: 1 },
+        { opis: "Bola maliarkou z Mexika, známa svojimi autoportrétmi a výrazným umeleckým štýlom.", obrazok: "otazka_22.jpg", odpovede: ["Frida Kahlo", "Marie Curie", "Coco Chanel", "Amelia Earhart"], spravna: 0 },
+        { opis: "Bol britským vedcom, ktorý sformuloval zákony pohybu a zákon všeobecnej gravitácie.", obrazok: "otazka_23.jpg", odpovede: ["Charles Darwin", "Stephen Hawking", "Isaac Newton", "Louis Pasteur"], spravna: 2 },
+        { opis: "Slovenská lyžiarka, ktorá získala olympijské zlato v slalome na zimných olympijských hrách v Pekingu 2022.", obrazok: "otazka_24.jpg", odpovede: ["Petra Vlhová", "Anastasia Kuzminová", "Veronika Zuzulová", "Zuzana Rehák-Štefečeková"], spravna: 0 },
+        { opis: "Bol autorom hier Romeo a Júlia a Hamlet. Považuje sa za jedného z najvýznamnejších dramatikov.", obrazok: "otazka_25.jpg", odpovede: ["Charles Dickens", "William Shakespeare", "Oscar Wilde", "Mark Twain"], spravna: 1 },
+        { opis: "Poľsko-francúzska vedkyňa, ktorá skúmala rádioaktivitu a získala Nobelovu cenu v dvoch vedných odboroch.", obrazok: "otazka_26.jpg", odpovede: ["Ada Lovelace", "Rosalind Franklin", "Marie Curie", "Jane Goodall"], spravna: 2 },
+        { opis: "Bol americkým spevákom prezývaným Kráľ rock and rollu. Medzi jeho známe piesne patrí Jailhouse Rock.", obrazok: "otazka_27.jpg", odpovede: ["Freddie Mercury", "Elvis Presley", "John Lennon", "Michael Jackson"], spravna: 1 },
+        { opis: "Juhoafrický bojovník proti apartheidu, ktorý sa stal prezidentom Juhoafrickej republiky.", obrazok: "otazka_28.jpg", odpovede: ["Nelson Mandela", "Barack Obama", "Martin Luther King Jr.", "Mahatma Gandhi"], spravna: 0 },
+        { opis: "Portugalský futbalista, ktorý je známy aj pod skratkou CR7.", obrazok: "otazka_29.jpg", odpovede: ["Lionel Messi", "Neymar", "Cristiano Ronaldo", "Kylian Mbappé"], spravna: 2 },
+        { opis: "Americká astronautka a učiteľka, ktorá sa stala prvou Američankou vo vesmíre.", obrazok: "otazka_30.jpg", odpovede: ["Sally Ride", "Valentina Tereškovová", "Mae Jemison", "Eileen Collins"], spravna: 0 }
+      ]
+    };
+
+    /* =========================
+       STAV HRY – aktuálne premenné
+       ========================= */
+    let vybranaKategoria = "";
+    let poradieOtazok = [];
+    let aktualnaOtazka = 0;
+    let pocetBodov = 0;
+    let odpovedane = false;
+    let casovac = null;
+
+    // Pomocná funkcia na prepínanie štyroch obrazoviek.
+    function zobrazObrazovku(id) {
+      document.querySelectorAll(".obrazovka").forEach(obrazovka => {
+        obrazovka.classList.remove("aktivna");
+      });
+      document.getElementById(id).classList.add("aktivna");
+    }
+
+    // Premieša pole otázok náhodným poradím.
+    function premiesaj(pole) {
+      const kopia = [...pole];
+      for (let i = kopia.length - 1; i > 0; i--) {
+        const nahodnyIndex = Math.floor(Math.random() * (i + 1));
+        [kopia[i], kopia[nahodnyIndex]] = [kopia[nahodnyIndex], kopia[i]];
+      }
+      return kopia;
+    }
+
+    // Obrázky nahradené emoji (aplikácia nepotrebuje žiadne súbory).
+    const EMOJI_OBRAZKY = {"kategoria_filmy":"🎬","kategoria_geografia":"🌍","kategoria_osobnosti":"⭐","otazka_01":"👠","otazka_02":"⚡","otazka_03":"🦁","otazka_04":"🤥","otazka_05":"❄️","otazka_06":"👽","otazka_07":"🤠","otazka_08":"🧜‍♀️","otazka_09":"🧌","otazka_10":"🏠","otazka_11":"🗼","otazka_12":"🏛️","otazka_13":"🍕","otazka_14":"🏯","otazka_15":"💂","otazka_16":"🌴","otazka_17":"🔺","otazka_18":"🗻","otazka_19":"🎭","otazka_20":"⛰️","otazka_21":"🧠","otazka_22":"🎨","otazka_23":"🍎","otazka_24":"⛷️","otazka_25":"📜","otazka_26":"☢️","otazka_27":"🎸","otazka_28":"✊","otazka_29":"⚽","otazka_30":"🚀"};
+    function zobrazObrazok(nazovSuboru, trieda) {
+      const emoji = EMOJI_OBRAZKY[nazovSuboru.replace(/\.jpg$/, "")] || "❓";
+      return `<div class="emoji-obrazok ${trieda}" role="img" aria-label="Obrázok k otázke">${emoji}</div>`;
+    }
+
+    // Vytvorí grafické karty troch kategórií.
+    function vytvorKartyKategorii() {
+      const priestor = document.getElementById("karty-kategorii");
+      priestor.innerHTML = "";
+      kategorie.forEach(kategoria => {
+        const karta = document.createElement("button");
+        karta.className = "karta-kategorie";
+        karta.innerHTML =
+          zobrazObrazok(kategoria.obrazok, "") +
+          `<strong>${kategoria.nazov}</strong><span>${kategoria.opis}</span>`;
+        karta.addEventListener("click", () => spustiHru(kategoria.id));
+        priestor.appendChild(karta);
+      });
+    }
+
+    // Začne novú hru a vynuluje všetky údaje.
+    function spustiHru(idKategoria) {
+      clearTimeout(casovac);
+      vybranaKategoria = idKategoria;
+      poradieOtazok = premiesaj(otazky[vybranaKategoria]);
+      aktualnaOtazka = 0;
+      pocetBodov = 0;
+      odpovedane = false;
+      zobrazObrazovku("hra");
+      zobrazOtazku();
+    }
+
+    // Zobrazí aktuálnu otázku a štyri možnosti.
+    function zobrazOtazku() {
+      odpovedane = false;
+      const otazka = poradieOtazok[aktualnaOtazka];
+      document.getElementById("cislo-otazky").textContent =
+        `OTÁZKA ${aktualnaOtazka + 1}/10`;
+      document.getElementById("priestor-obrazka").innerHTML =
+        zobrazObrazok(otazka.obrazok, "obrazok-otazky");
+      document.getElementById("opis-otazky").textContent = otazka.opis;
+      document.getElementById("oznamenie").textContent = "";
+
+      const priestor = document.getElementById("moznosti");
+      priestor.innerHTML = "";
+      const pismena = ["A", "B", "C", "D"];
+
+      otazka.odpovede.forEach((odpoved, index) => {
+        const tlacidlo = document.createElement("button");
+        tlacidlo.className = "moznost";
+        tlacidlo.innerHTML = `<span class="pismeno">${pismena[index]}</span><span>${odpoved}</span>`;
+        tlacidlo.addEventListener("click", () => vyhodnotOdpoved(index));
+        priestor.appendChild(tlacidlo);
+      });
+    }
+
+    // Vyhodnotí iba prvý klik; správnu možnosť pri chybe neprezradí.
+    function vyhodnotOdpoved(index) {
+      if (odpovedane) return;
+      odpovedane = true;
+
+      const otazka = poradieOtazok[aktualnaOtazka];
+      const tlacidla = document.querySelectorAll(".moznost");
+      tlacidla.forEach(tlacidlo => tlacidlo.disabled = true);
+
+      if (index === otazka.spravna) {
+        pocetBodov++;
+        document.getElementById("oznamenie").textContent = "Správna odpoveď!";
+      } else {
+        document.getElementById("oznamenie").textContent = "Nesprávna odpoveď.";
+      }
+
+      casovac = setTimeout(() => {
+        aktualnaOtazka++;
+        if (aktualnaOtazka < poradieOtazok.length) {
+          zobrazOtazku();
+        } else {
+          document.getElementById("skore").textContent = `${pocetBodov}/10`;
+          zobrazObrazovku("vysledok");
+        }
+      }, 2000);
+    }
+
+    // Tlačidlá a ich reakcie.
+    document.getElementById("spustit").addEventListener("click", () => {
+      vytvorKartyKategorii();
+      zobrazObrazovku("vyber");
+    });
+
+    document.getElementById("spat").addEventListener("click", () => {
+      clearTimeout(casovac);
+      pocetBodov = 0;
+      aktualnaOtazka = 0;
+      odpovedane = false;
+      zobrazObrazovku("vyber");
+    });
+
+    document.getElementById("znova").addEventListener("click", () => {
+      spustiHru(vybranaKategoria);
+    });
+
+    document.getElementById("vyber-kategorie").addEventListener("click", () => {
+      clearTimeout(casovac);
+      zobrazObrazovku("vyber");
+    });
+  </script>
+</body>
+</html>

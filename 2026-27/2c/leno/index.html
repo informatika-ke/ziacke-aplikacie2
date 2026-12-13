@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumi – Premýšľaj v priestore</title>
+<!--
+  LUMI – zjednodušený plánovač interiéru (pôdorys miestnosti).
+
+  IMPLEMENTOVANÉ: pôdorys miestnosti (3 veľkosti), pridávanie nábytku z katalógu (10 kusov),
+  presúvanie ťahaním (myš aj dotyk), otáčanie (o 15° aj o 90°), mazanie, duplikovanie,
+  magnetická mriežka (zap/vyp), výber farby steny a podlahy + vzor podlahy,
+  automatické aj ručné ukladanie do localStorage, vynulovanie návrhu (vlastné potvrdenie).
+  NIE JE IMPLEMENTOVANÉ: 3D pohľad, dvere a okná, kótovanie, export obrázka/PDF,
+  vlastné rozmery nábytku, katalóg značiek, viac miestností, vrstvy a história (undo).
+  Všetko je jeden súbor bez externých zdrojov; nábytok je kreslený ako SVG tvary.
+-->
+<style>
+  :root { --cream:#f6efe0; --beige:#e8dcc2; --olive:#6b7a3a; --olive2:#55622c; --brown:#4a3728; --line:#cdbf9f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--cream); color:var(--brown); font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  header { padding:14px 18px; background:var(--olive); color:var(--cream); }
+  header h1 { margin:0; font-size:1.6rem; letter-spacing:.15em; }
+  header p { margin:2px 0 0; opacity:.9; font-style:italic; }
+  .layout { display:grid; grid-template-columns:260px 1fr; gap:14px; padding:14px; max-width:1200px; margin:0 auto; }
+  @media (max-width:760px) { .layout { grid-template-columns:1fr; } }
+  .panel { background:#fffaf0; border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:12px; }
+  .panel h2 { margin:0 0 8px; font-size:1rem; color:var(--olive2); }
+  .btn { background:var(--olive); color:#fff; border:0; border-radius:10px; padding:9px 12px; font-size:.95rem; cursor:pointer; min-height:40px; }
+  .btn:hover { background:var(--olive2); }
+  .btn.alt { background:var(--beige); color:var(--brown); }
+  .btn.alt:hover { background:#dccfae; }
+  .btn.danger { background:#9b3d2e; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .btn:focus-visible { outline:3px solid var(--brown); outline-offset:2px; }
+  .cat { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .sw { width:34px; height:34px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px var(--line); cursor:pointer; padding:0; }
+  .sw.on { box-shadow:0 0 0 3px var(--brown); }
+  label { font-size:.9rem; }
+  select { padding:7px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--brown); }
+  #stage { background:#fffaf0; border:1px solid var(--line); border-radius:14px; padding:8px; }
+  #plan { width:100%; height:auto; display:block; touch-action:none; user-select:none; -webkit-user-select:none; background:#d9ccb0; border-radius:8px; }
+  .item { cursor:grab; }
+  .tools { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  #msg { min-height:22px; margin-top:8px; font-size:.9rem; color:var(--olive2); }
+  .confirm { background:#fbe9e5; border:1px solid #9b3d2e; border-radius:10px; padding:10px; margin-top:8px; }
+  .hidden { display:none !important; }
+  .small { font-size:.85rem; opacity:.8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LUMI</h1>
+  <p>Premýšľaj v priestore.</p>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="panel">
+      <h2>Pridať nábytok</h2>
+      <div class="cat" id="catalog"></div>
+    </div>
+    <div class="panel">
+      <h2>Miestnosť</h2>
+      <div class="row"><label for="roomSel">Veľkosť:</label>
+        <select id="roomSel">
+          <option value="small">Malá (4 × 3 m)</option>
+          <option value="medium" selected>Stredná (5 × 4 m)</option>
+          <option value="large">Veľká (6 × 5 m)</option>
+        </select></div>
+      <p class="small" style="margin:10px 0 4px">Farba steny</p>
+      <div class="row" id="wallSw"></div>
+      <p class="small" style="margin:10px 0 4px">Farba podlahy</p>
+      <div class="row" id="floorSw"></div>
+      <p class="small" style="margin:10px 0 4px">Vzor podlahy</p>
+      <select id="patSel" aria-label="Vzor podlahy">
+        <option value="none">Hladká</option>
+        <option value="wood">Drevo (parkety)</option>
+        <option value="tile">Dlaždice</option>
+      </select>
+    </div>
+  </aside>
+
+  <section>
+    <div id="stage">
+      <svg id="plan" aria-label="Pôdorys miestnosti"></svg>
+      <div class="tools">
+        <button class="btn alt" id="bRotL" disabled>⟲ −15°</button>
+        <button class="btn alt" id="bRotR" disabled>⟳ +15°</button>
+        <button class="btn alt" id="bRot90" disabled>↻ 90°</button>
+        <button class="btn alt" id="bDup" disabled>Duplikovať</button>
+        <button class="btn danger" id="bDel" disabled>Zmazať</button>
+        <label style="margin-left:auto"><input type="checkbox" id="snap" checked> Mriežka</label>
+      </div>
+      <div class="tools">
+        <button class="btn" id="bSave">Uložiť návrh</button>
+        <button class="btn alt" id="bReset">Vynulovať</button>
+      </div>
+      <div class="confirm hidden" id="confirmBox">
+        Naozaj vymazať celý návrh?
+        <button class="btn danger" id="bYes">Áno, vynulovať</button>
+        <button class="btn alt" id="bNo">Zrušiť</button>
+      </div>
+      <div id="msg" role="status"></div>
+      <p class="small">Klikni na kus nábytku a ťahaj ho. Dotykom alebo klikom ho vyberieš a môžeš otáčať. Kláves Delete ho zmaže.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ===== Katalóg nábytku: rozmery v cm a kreslenie (stred = 0,0) ===== */
+var CATALOG = {
+  postel: { name:"Posteľ", w:160, h:200, draw:function (w, h) {
+    return '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="6" fill="#8b6b4a"/>' +
+      '<rect x="'+(-w/2+6)+'" y="'+(-h/2+22)+'" width="'+(w-12)+'" height="'+(h-28)+'" rx="4" fill="#f3ead6"/>' +
+      '<rect x="'+(-w/2+14)+'" y="'+(-h/2+30)+'" width="'+(w/2-20)+'" height="40" rx="8" fill="#fff"/>' +
+      '<rect x="'+(6)+'" y="'+(-h/2+30)+'" width="'+(w/2-20)+'" height="40" rx="8" fill="#fff"/>' +
+      '<rect x="'+(-w/2+6)+'" y="'+(-h/2+90)+'" width="'+(w-12)+'" height="'+(h-96)+'" rx="4" fill="#7d8a4a"/>'; } },
+  sedacka: { name:"Sedačka", w:200, h:90, draw:function (w, h) {
+    return '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="12" fill="#8a7f5a"/>' +
+      '<rect x="'+(-w/2+12)+'" y="'+(-h/2+22)+'" width="'+(w-24)+'" height="'+(h-30)+'" rx="8" fill="#a99d72"/>' +
+      '<line x1="0" y1="'+(-h/2+22)+'" x2="0" y2="'+(h/2-8)+'" stroke="#8a7f5a" stroke-width="3"/>'; } },
+  stol: { name:"Stôl", w:120, h:80, draw:function (w, h) {
+    return '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="6" fill="#a47c52"/>' +
+      '<rect x="'+(-w/2+6)+'" y="'+(-h/2+6)+'" width="'+(w-12)+'" height="'+(h-12)+'" rx="4" fill="none" stroke="#c9a679" stroke-width="2"/>'; } },
+  stolicka: { name:"Stolička", w:45, h:45, draw:function (w, h) {
+    return '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="6" fill="#7a5a3a"/>' +
+      '<rect x="'+(-w/2+4)+'" y="'+(-h/2+4)+'" width="'+(w-8)+'" height="'+(h-18)+'" rx="4" fill="#b08d63"/>'; } },
+  skrina: { name:"Skriňa", w:120, h:55, draw:function (w, h) {
+    return '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="3" fill="#6f5a45"/>' +
+      '<line x1="0" y1="'+(-h/2)+'" x2="0" y2="'+(h/2)+'" stroke="#4a3728" stroke-width="2"/>' +
+      '<circle cx="-8" cy="'+(h/2-8)+'" r="3" fill="#d8c8a8"/><circle cx="8" cy="'+(h/2-8)+'" r="3" fill="#d8c8a8"/>'; } },
+  psaci: { name:"Písací stôl", w:140, h:70, draw:function (w, h) {
+    return '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="4" fill="#b99a6d"/>' +
+      '<rect x="-20" y="'+(-h/2+8)+'" width="40" height="26" rx="2" fill="#333"/>' +
+      '<rect x="'+(w/2-40)+'" y="'+(-h/2+4)+'" width="36" height="'+(h-8)+'" rx="3" fill="#a07f52"/>'; } },
+  tv: { name:"TV stolík", w:140, h:40, draw:function (w, h) {
+    return '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="4" fill="#5e4a38"/>' +
+      '<rect x="-35" y="'+(-h/2+6)+'" width="70" height="8" rx="2" fill="#222"/>'; } },
+  koberec: { name:"Koberec", w:200, h:140, draw:function (w, h) {
+    return '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="10" fill="#c9b27c" opacity=".9"/>' +
+      '<rect x="'+(-w/2+10)+'" y="'+(-h/2+10)+'" width="'+(w-20)+'" height="'+(h-20)+'" rx="6" fill="none" stroke="#8a7f5a" stroke-width="3" stroke-dasharray="8 5"/>'; } },
+  rastlina: { name:"Rastlina", w:50, h:50, draw:function (w, h) {
+    return '<circle r="25" fill="#8b5e3c"/><circle r="22" fill="#5b3a22"/>' +
+      '<circle cx="-6" cy="-6" r="13" fill="#5f8a3a"/><circle cx="8" cy="-3" r="12" fill="#4f7a2e"/><circle cx="0" cy="9" r="12" fill="#6c9a45"/>'; } },
+  stolik: { name:"Konferenčný stolík", w:90, h:90, draw:function (w, h) {
+    return '<circle r="45" fill="#a47c52"/><circle r="38" fill="none" stroke="#c9a679" stroke-width="3"/>'; } }
+};
+
+var WALLS  = ["#f1e6d0", "#d9c9a3", "#a9b58a", "#e8c9b0", "#c7d5d6", "#ffffff"];
+var FLOORS = ["#c8a46e", "#a67c52", "#d9cdb4", "#9a9a92", "#7b6a56", "#b9c4a0"];
+var ROOMS  = { small:[400, 300], medium:[500, 400], large:[600, 500] };
+var WALL_T = 20; // hrúbka steny v cm
+var KEY = "lumi-navrh-v1";
+
+/* ===== Stav ===== */
+var state = { room:"medium", wall:WALLS[0], floor:FLOORS[0], pat:"wood", items:[] };
+var selected = null, nextId = 1, drag = null;
+var plan = document.getElementById("plan");
+var NS = "http://www.w3.org/2000/svg";
+
+function $(id) { return document.getElementById(id); }
+function say(t) { $("msg").textContent = t; }
+function snapOn() { return $("snap").checked; }
+function findItem(id) { for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i]; return null; }
+
+/* ===== Vykreslenie ===== */
+function render() {
+  var rw = ROOMS[state.room][0], rh = ROOMS[state.room][1];
+  var W = rw + 2 * WALL_T, H = rh + 2 * WALL_T;
+  plan.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var s = '<defs>' +
+    '<pattern id="pWood" width="100" height="40" patternUnits="userSpaceOnUse"><rect width="100" height="40" fill="none"/><path d="M0 0H100M0 20H100M50 0V20M0 20V40M100 20V40" stroke="#000" stroke-opacity=".18" stroke-width="1.5" fill="none"/></pattern>' +
+    '<pattern id="pTile" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M0 0H50V50" stroke="#000" stroke-opacity=".2" stroke-width="1.5" fill="none"/></pattern>' +
+    '</defs>';
+  s += '<rect width="' + W + '" height="' + H + '" fill="' + state.wall + '"/>';
+  s += '<rect x="' + WALL_T + '" y="' + WALL_T + '" width="' + rw + '" height="' + rh + '" fill="' + state.floor + '" stroke="#4a3728" stroke-width="2"/>';
+  if (state.pat === "wood") s += '<rect x="' + WALL_T + '" y="' + WALL_T + '" width="' + rw + '" height="' + rh + '" fill="url(#pWood)"/>';
+  if (state.pat === "tile") s += '<rect x="' + WALL_T + '" y="' + WALL_T + '" width="' + rw + '" height="' + rh + '" fill="url(#pTile)"/>';
+  // Poradie kreslenia: koberce dole, ostatné nad nimi
+  var order = state.items.slice().sort(function (a, b) { return (a.type === "koberec" ? 0 : 1) - (b.type === "koberec" ? 0 : 1); });
+  order.forEach(function (it) {
+    var c = CATALOG[it.type];
+    s += '<g class="item" data-id="' + it.id + '" transform="translate(' + it.x + ' ' + it.y + ') rotate(' + it.rot + ')">' +
+      c.draw(c.w, c.h) +
+      (it.id === selected ? '<rect x="' + (-c.w / 2 - 4) + '" y="' + (-c.h / 2 - 4) + '" width="' + (c.w + 8) + '" height="' + (c.h + 8) + '" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="8 5"/>' : '') +
+      '</g>';
+  });
+  plan.innerHTML = s;
+  ["bRotL", "bRotR", "bRot90", "bDup", "bDel"].forEach(function (b) { $(b).disabled = selected === null; });
+}
+
+/* Polovičné rozmery otočeného kusu (pre udržanie v miestnosti) */
+function halfExtent(it) {
+  var c = CATALOG[it.type], r = it.rot * Math.PI / 180;
+  var cs = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
+  return [(c.w * cs + c.h * sn) / 2, (c.w * sn + c.h * cs) / 2];
+}
+function clampItem(it) {
+  var rw = ROOMS[state.room][0], rh = ROOMS[state.room][1], e = halfExtent(it);
+  it.x = Math.max(WALL_T + e[0], Math.min(WALL_T + rw - e[0], it.x));
+  it.y = Math.max(WALL_T + e[1], Math.min(WALL_T + rh - e[1], it.y));
+}
+function snapVal(v) { return snapOn() ? Math.round(v / 10) * 10 : Math.round(v); }
+
+/* ===== Akcie s nábytkom ===== */
+function addItem(type) {
+  var rw = ROOMS[state.room][0], rh = ROOMS[state.room][1];
+  var it = { id:nextId++, type:type, x:WALL_T + rw / 2, y:WALL_T + rh / 2, rot:0 };
+  // jemný posun, aby sa nové kusy neskrývali presne na sebe
+  var off = (state.items.length % 6) * 15; it.x += off; it.y += off;
+  clampItem(it);
+  state.items.push(it); selected = it.id; render(); persist();
+  say(CATALOG[type].name + " pridaný.");
+}
+function rotateSel(d) {
+  var it = findItem(selected); if (!it) return;
+  it.rot = ((it.rot + d) % 360 + 360) % 360; clampItem(it); render(); persist();
+}
+function deleteSel() {
+  if (selected === null) return;
+  state.items = state.items.filter(function (i) { return i.id !== selected; });
+  selected = null; render(); persist(); say("Kus nábytku zmazaný.");
+}
+function dupSel() {
+  var it = findItem(selected); if (!it) return;
+  var cp = { id:nextId++, type:it.type, x:it.x + 20, y:it.y + 20, rot:it.rot };
+  clampItem(cp); state.items.push(cp); selected = cp.id; render(); persist(); say("Kus duplikovaný.");
+}
+
+/* ===== Ťahanie (myš aj dotyk cez pointer eventy) ===== */
+function toSvg(e) {
+  var r = plan.getBoundingClientRect(), vb = plan.viewBox.baseVal;
+  return { x:(e.clientX - r.left) * vb.width / r.width, y:(e.clientY - r.top) * vb.height / r.height };
+}
+plan.addEventListener("pointerdown", function (e) {
+  var g = e.target.closest ? e.target.closest(".item") : null;
+  if (!g) { selected = null; render(); return; }
+  var id = parseInt(g.getAttribute("data-id"), 10), it = findItem(id), p = toSvg(e);
+  selected = id;
+  drag = { id:id, dx:it.x - p.x, dy:it.y - p.y, moved:false };
+  render();
+  e.preventDefault();
+});
+window.addEventListener("pointermove", function (e) {
+  if (!drag) return;
+  var it = findItem(drag.id), p = toSvg(e);
+  it.x = snapVal(p.x + drag.dx); it.y = snapVal(p.y + drag.dy);
+  clampItem(it); drag.moved = true;
+  var g = plan.querySelector('.item[data-id="' + it.id + '"]');
+  if (g) g.setAttribute("transform", "translate(" + it.x + " " + it.y + ") rotate(" + it.rot + ")");
+});
+function endDrag() { if (drag) { var m = drag.moved; drag = null; if (m) persist(); } }
+window.addEventListener("pointerup", endDrag);
+window.addEventListener("pointercancel", endDrag);
+window.addEventListener("keydown", function (e) {
+  if ((e.key === "Delete" || e.key === "Backspace") && selected !== null && e.target.tagName !== "SELECT") { deleteSel(); e.preventDefault(); }
+});
+
+/* ===== Ukladanie do localStorage ===== */
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch (err) { return false; }
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY); if (!raw) return false;
+    var d = JSON.parse(raw);
+    if (!d || !ROOMS[d.room] || !Array.isArray(d.items)) return false;
+    state.room = d.room; state.wall = d.wall; state.floor = d.floor; state.pat = d.pat || "none";
+    state.items = d.items.filter(function (i) { return CATALOG[i.type]; });
+    state.items.forEach(function (i) { if (i.id >= nextId) nextId = i.id + 1; });
+    return true;
+  } catch (err) { return false; }
+}
+
+/* ===== Ovládacie prvky ===== */
+function buildUI() {
+  var cat = $("catalog");
+  Object.keys(CATALOG).forEach(function (k) {
+    var b = document.createElement("button");
+    b.className = "btn alt"; b.type = "button"; b.setAttribute("data-add", k); b.textContent = "+ " + CATALOG[k].name;
+    b.onclick = function () { addItem(k); };
+    cat.appendChild(b);
+  });
+  function swatches(boxId, list, key) {
+    var box = $(boxId); box.innerHTML = "";
+    list.forEach(function (c) {
+      var b = document.createElement("button");
+      b.className = "sw" + (state[key] === c ? " on" : ""); b.type = "button"; b.style.background = c;
+      b.setAttribute("aria-label", "Farba " + c);
+      b.onclick = function () { state[key] = c; swatches(boxId, list, key); render(); persist(); };
+      box.appendChild(b);
+    });
+  }
+  swatches("wallSw", WALLS, "wall"); swatches("floorSw", FLOORS, "floor");
+  $("roomSel").value = state.room; $("patSel").value = state.pat;
+  $("roomSel").onchange = function () {
+    state.room = this.value; state.items.forEach(clampItem); render(); persist();
+  };
+  $("patSel").onchange = function () { state.pat = this.value; render(); persist(); };
+}
+$("bRotL").onclick = function () { rotateSel(-15); };
+$("bRotR").onclick = function () { rotateSel(15); };
+$("bRot90").onclick = function () { rotateSel(90); };
+$("bDel").onclick = deleteSel;
+$("bDup").onclick = dupSel;
+$("bSave").onclick = function () { say(persist() ? "Návrh bol uložený v tomto prehliadači." : "Uloženie sa nepodarilo (úložisko je zablokované)."); };
+$("bReset").onclick = function () { $("confirmBox").classList.remove("hidden"); };
+$("bNo").onclick = function () { $("confirmBox").classList.add("hidden"); };
+$("bYes").onclick = function () {
+  state = { room:"medium", wall:WALLS[0], floor:FLOORS[0], pat:"wood", items:[] };
+  selected = null; nextId = 1;
+  try { localStorage.removeItem(KEY); } catch (err) {}
+  $("confirmBox").classList.add("hidden");
+  buildSwatchesAgain(); render(); say("Návrh bol vynulovaný.");
+};
+function buildSwatchesAgain() { $("catalog").innerHTML = ""; buildUI(); }
+
+/* ===== Štart ===== */
+var restored = load();
+buildUI(); render();
+if (restored) say("Načítaný posledný uložený návrh.");
+</script>
+</body>
+</html>

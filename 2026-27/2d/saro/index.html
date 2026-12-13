@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarMix – autokvíz</title>
+<!--
+  Interpretácia zadania: z návrhu som vybral nápad "CarMix" (kvíz so 4 možnosťami, časomierou a bodovaním; druhý pokus za menej bodov).
+  Logá a fotografie áut sa nedali použiť, preto sú autá a súčiastky nakreslené ako vlastné inline SVG a otázky sa pýtajú na typ karosérie, súčiastky a zaujímavosti z dejín (bez značiek na obrázkoch).
+-->
+<style>
+  :root{
+    --bg1:#0f1420; --bg2:#1b2236; --card:#222b44; --line:#33405f;
+    --text:#eef2fb; --muted:#9aa7c4; --accent:#ff7a1a; --accent2:#ffb020;
+    --good:#22c55e; --bad:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--text);
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100vh; display:flex; justify-content:center; padding:16px;
+  }
+  /* cesta na spodku stránky */
+  body::after{
+    content:""; position:fixed; left:0; right:0; bottom:0; height:46px; pointer-events:none;
+    background:repeating-linear-gradient(90deg,transparent 0 40px,#ffffff22 40px 70px) center 22px/100% 4px no-repeat, #0a0e18;
+  }
+  #app{width:100%; max-width:720px; position:relative; z-index:1; padding-bottom:50px}
+  .screen{display:none; animation:fade .35s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+  h1{font-size:clamp(2rem,8vw,3.2rem); margin:.2em 0 .1em; text-align:center; letter-spacing:1px}
+  h1 span{color:var(--accent)}
+  .sub{text-align:center; color:var(--muted); margin:0 0 14px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; box-shadow:0 10px 30px #0006}
+  .showcase{background:radial-gradient(circle at 50% 100%,#2d3a5e,#1a2238); border-radius:16px; padding:10px; margin:10px 0 16px}
+  .showcase svg{width:100%; height:auto; display:block; max-height:220px}
+  .showcase .car-anim{animation:drive .6s ease}
+  @keyframes drive{from{transform:translateX(-30px); opacity:0}to{transform:none; opacity:1}}
+  .label{color:var(--muted); font-size:.9rem; margin:10px 0 6px}
+  .levels{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+  .lvl{background:#18203a; border:2px solid var(--line); color:var(--text); border-radius:12px; padding:10px 6px; cursor:pointer; font-size:1rem; font-weight:600}
+  .lvl small{display:block; color:var(--muted); font-weight:400; margin-top:2px}
+  .lvl.sel{border-color:var(--accent); background:#2a2236}
+  .btn{display:block; width:100%; margin-top:16px; padding:14px; font-size:1.2rem; font-weight:800; border:0; border-radius:14px; cursor:pointer;
+       color:#1a1206; background:linear-gradient(135deg,var(--accent2),var(--accent)); box-shadow:0 6px 0 #b4510a}
+  .btn:active{transform:translateY(3px); box-shadow:0 3px 0 #b4510a}
+  .rules{font-size:.92rem; color:var(--muted); line-height:1.5; margin:12px 0 0; padding-left:18px}
+  /* hra */
+  .top{display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:700; margin-bottom:8px}
+  .pill{background:#18203a; border:1px solid var(--line); border-radius:999px; padding:6px 14px}
+  .timer{height:12px; background:#18203a; border-radius:99px; overflow:hidden; border:1px solid var(--line); margin-bottom:12px}
+  .timer i{display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--good),var(--accent2),var(--bad)); background-size:300% 100%; transition:width .1s linear}
+  .question{font-size:1.2rem; font-weight:700; margin:6px 0 10px; line-height:1.35}
+  .visual{background:#fff1; border-radius:14px; padding:8px; margin-bottom:12px; display:none}
+  .visual.on{display:block}
+  .visual svg{width:100%; max-height:190px; display:block}
+  .opts{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  @media (max-width:520px){.opts{grid-template-columns:1fr}}
+  .opt{background:#18203a; color:var(--text); border:2px solid var(--line); border-radius:12px; padding:14px 12px; font-size:1.02rem; cursor:pointer; text-align:left; min-height:56px}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt.good{background:#14532d; border-color:var(--good)}
+  .opt.bad{background:#7f1d1d; border-color:var(--bad)}
+  .opt:disabled{cursor:default}
+  .fb{margin-top:12px; padding:12px; border-radius:12px; background:#18203a; display:none; line-height:1.45}
+  .fb.on{display:block}
+  .fb b.g{color:var(--good)} .fb b.r{color:var(--bad)}
+  .next{display:none}
+  .next.on{display:block}
+  /* koniec */
+  .big{font-size:3.4rem; font-weight:900; text-align:center; color:var(--accent2); margin:4px 0}
+  .medal{font-size:3rem; text-align:center}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0}
+  .stat{background:#18203a; border-radius:12px; padding:10px; text-align:center}
+  .stat b{display:block; font-size:1.4rem}
+  .stat span{color:var(--muted); font-size:.85rem}
+  .verdict{text-align:center; font-size:1.1rem}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ÚVOD -->
+  <section id="scrStart" class="screen active">
+    <h1>Car<span>Mix</span></h1>
+    <p class="sub">Autokvíz pre fanúšikov áut a ich dejín</p>
+    <div class="card">
+      <div class="showcase" id="showcase"></div>
+      <div class="label">Vyber úroveň (čas na otázku):</div>
+      <div class="levels" id="levels"></div>
+      <ul class="rules">
+        <li>10 otázok, ku každej 4 možnosti.</li>
+        <li>Správne na prvý pokus: 100 bodov + bonus za rýchlosť.</li>
+        <li>Pri chybe máš druhý pokus, ale iba za 40 bodov.</li>
+      </ul>
+      <button class="btn" id="btnStart">SPUSTIŤ</button>
+    </div>
+  </section>
+
+  <!-- HRA -->
+  <section id="scrGame" class="screen">
+    <div class="card">
+      <div class="top">
+        <span class="pill" id="qNum">1 / 10</span>
+        <span class="pill" id="timeTxt">15 s</span>
+        <span class="pill">Body: <span id="score">0</span></span>
+      </div>
+      <div class="timer"><i id="timerBar"></i></div>
+      <div class="question" id="qText"></div>
+      <div class="visual" id="qVisual"></div>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+      <button class="btn next" id="btnNext">ĎALŠIA OTÁZKA</button>
+    </div>
+  </section>
+
+  <!-- VÝSLEDOK -->
+  <section id="scrEnd" class="screen">
+    <div class="card">
+      <div class="medal" id="medal"></div>
+      <h1 style="font-size:2rem">Cieľová rovinka!</h1>
+      <div class="big" id="finalScore">0</div>
+      <p class="sub">bodov z <span id="maxScore"></span></p>
+      <div class="stats">
+        <div class="stat"><b id="stOk1">0</b><span>správne na 1. pokus</span></div>
+        <div class="stat"><b id="stOk2">0</b><span>správne na 2. pokus</span></div>
+        <div class="stat"><b id="stBad">0</b><span>nesprávne / čas vypršal</span></div>
+        <div class="stat"><b id="stLvl"></b><span>úroveň</span></div>
+      </div>
+      <p class="verdict" id="verdict"></p>
+      <button class="btn" id="btnAgain">HRAŤ ZNOVA</button>
+    </div>
+  </section>
+</div>
+
+<script>
+// =====================================================================
+//  DÁTA (tu môžeš meniť a dopĺňať)
+// =====================================================================
+
+// Úrovne: názov a čas na otázku v sekundách
+var LEVELS = [
+  { name: "Ľahká",  time: 25 },
+  { name: "Stredná", time: 15 },
+  { name: "Ťažká",  time: 10 }
+];
+var QUESTIONS_PER_GAME = 10;
+
+// Typy karosérie – kreslené obrázky (kľúč musí sedieť s funkciou carSVG)
+var BODY_TYPES = {
+  sedan: "Sedan", hatch: "Hatchback", suv: "SUV", pickup: "Pickup",
+  sport: "Kupé / športové auto", van: "Minivan / dodávka"
+};
+var BODY_FACTS = {
+  sedan: "Sedan má oddelený kufor, ktorý vystupuje za zadným oknom.",
+  hatch: "Hatchback má sklopený zadný profil a veľké piate dvere (kufor je spojený s kabínou).",
+  suv: "SUV je vyššie postavené auto s väčšou svetlou výškou.",
+  pickup: "Pickup má vzadu otvorenú nákladnú plochu.",
+  sport: "Kupé a športové autá majú nízku, dlhú a aerodynamickú siluetu.",
+  van: "Minivan a dodávka majú vysokú kabínu s veľkým vnútorným priestorom."
+};
+
+// Súčiastky – kreslené obrázky
+var PARTS = {
+  disc: "Brzdový kotúč", wheel: "Koleso s pneumatikou", wheelsteer: "Volant",
+  battery: "Akumulátor (batéria)", gauge: "Rýchlomer (tachometer)", gear: "Ozubené koleso"
+};
+var PART_FACTS = {
+  disc: "Brzdový kotúč sa pri brzdení stláča brzdovými doštičkami a mení pohyb na teplo.",
+  wheel: "Pneumatika je jediná časť auta, ktorá sa dotýka vozovky.",
+  wheelsteer: "Volantom vodič riadi smer jazdy.",
+  battery: "Akumulátor dodáva prúd na štartovanie a napájanie elektroniky.",
+  gauge: "Rýchlomer ukazuje okamžitú rýchlosť auta, najčastejšie v km/h.",
+  gear: "Ozubené kolesá v prevodovke prenášajú a menia otáčky a krútiaci moment."
+};
+
+// Textové otázky: q = otázka, a = správna odpoveď, w = 3 nesprávne, f = zaujímavosť po odpovedi
+var TEXT_QUESTIONS = [
+  { q:"Kto zostrojil roku 1886 Patent-Motorwagen, považovaný za prvé auto so spaľovacím motorom?", a:"Karl Benz", w:["Henry Ford","Rudolf Diesel","Enzo Ferrari"], f:"Karl Benz si svoj trojkolesový Patent-Motorwagen dal patentovať v roku 1886." },
+  { q:"Kto zaviedol v automobilke pásovú výrobu, vďaka ktorej bolo Ford Model T lacné?", a:"Henry Ford", w:["Karl Benz","Ferdinand Porsche","Louis Renault"], f:"Henry Ford zaviedol pohyblivý montážny pás v roku 1913." },
+  { q:"Aké sú štyri takty štvortaktného motora v správnom poradí?", a:"nasávanie, stláčanie, expanzia (práca), výfuk", w:["výfuk, nasávanie, expanzia, stláčanie","stláčanie, výfuk, nasávanie, expanzia","expanzia, nasávanie, výfuk, stláčanie"], f:"Za jeden pracovný cyklus sa piest pohybuje štyrikrát (dva otáčky kľukového hriadeľa)." },
+  { q:"Na čo slúži systém ABS?", a:"Zabraňuje zablokovaniu kolies pri brzdení", w:["Zvyšuje výkon motora","Zabezpečuje automatické parkovanie","Znižuje spotrebu paliva"], f:"Vďaka ABS sa auto dá pri prudkom brzdení stále riadiť." },
+  { q:"Čo robí alternátor (dynamo) v aute?", a:"Vyrába elektrický prúd a nabíja akumulátor", w:["Chladí motor","Vstrekuje palivo do valcov","Tlmí nárazy kolies"], f:"Alternátor poháňa motor cez remeň a za jazdy dobíja batériu." },
+  { q:"Aká súčiastka tlmí kmitanie kolies a zlepšuje komfort a stabilitu auta?", a:"Tlmič", w:["Spojka","Katalyzátor","Chladič"], f:"Opotrebované tlmiče predlžujú brzdnú dráhu a zhoršujú držanie stopy." },
+  { q:"Čo znižuje množstvo škodlivých látok vo výfukových plynoch?", a:"Katalyzátor", w:["Alternátor","Rozdeľovač","Tlmič"], f:"Katalyzátor premieňa napríklad oxid uhoľnatý a oxidy dusíka na menej škodlivé látky." },
+  { q:"Čo robí spojka v aute s manuálnou prevodovkou?", a:"Oddeľuje motor od prevodovky pri radení", w:["Chladí brzdy","Ovláda stieračky","Vstrekuje naftu"], f:"Pri radení rýchlostí vodič spojku stlačí pedálom." },
+  { q:"Čo robí turbodúchadlo (turbo)?", a:"Vháňa do motora viac vzduchu, a tým zvyšuje jeho výkon", w:["Chladí kabínu","Nabíja batériu","Znižuje hlučnosť výfuku"], f:"Turbo využíva energiu výfukových plynov na roztočenie kompresora." },
+  { q:"Čo je to hybridné auto?", a:"Auto so spaľovacím aj elektrickým motorom", w:["Auto na vodu","Auto iba s dvoma nápravami","Auto bez prevodovky"], f:"Hybridy môžu časť jazdy absolvovať na elektrinu a brzdením dobíjajú batériu." },
+  { q:"Aká je základná povolená rýchlosť osobných áut v obci na Slovensku?", a:"50 km/h", w:["30 km/h","60 km/h","70 km/h"], f:"Mimo obce je to 90 km/h a na diaľnici najviac 130 km/h." },
+  { q:"Akú minimálnu hĺbku dezénu musia mať letné pneumatiky podľa zákona?", a:"1,6 mm", w:["0,5 mm","3 mm","5 mm"], f:"Pre bezpečnosť sa odporúča meniť pneumatiky skôr, najmä pri dažďovom počasí." },
+  { q:"V akej jednotke sa najčastejšie udáva kapacita batérie elektromobilu?", a:"kWh (kilowatthodina)", w:["km/h","litre","newtonmeter"], f:"Čím viac kWh, tým dlhší dojazd (pri rovnakej spotrebe)." },
+  { q:"Čo má dieselový motor namiesto zapaľovacích sviečok na zapálenie zmesi?", a:"Vznieti sa vďaka vysokému stlačeniu vzduchu", w:["Zapaľuje sa iskrou z alternátora","Zapaľuje sa tlakom chladiacej kvapaliny","Zapaľuje sa pomocou turbodúchadla"], f:"Podľa Rudolfa Diesela, ktorý tento motor vynašiel v 90. rokoch 19. storočia." },
+  { q:"Aký motor má nezvyčajné rotačné piesty a nesie meno nemeckého vynálezcu?", a:"Wankelov motor", w:["Stirlingov motor","Boxerový motor","Radový šesťvalec"], f:"Wankelov rotačný motor použili napríklad niektoré autá Mazda." },
+  { q:"Koľko valcov má motor typu V8?", a:"8", w:["4","6","12"], f:"Valce sú usporiadané do dvoch radov v tvare písmena V." },
+  { q:"Aké preteky vytrvalosti sa jazdia už od roku 1923 v severozápadnom Francúzsku?", a:"24 hodín Le Mans", w:["Rely Dakar","Indianapolis 500","Monacká Grand Prix"], f:"Posádky sa striedajú za volantom celých 24 hodín." },
+  { q:"Aké auto sa prvýkrát použilo na povrchu Mesiaca v roku 1971 (Apollo 15)?", a:"Lunárne vozidlo (Lunar Roving Vehicle)", w:["Model T","Mini Cooper","Trabant"], f:"Lunárne vozidlo bolo elektrické a skladalo sa do modulu pristávacej lode." },
+  { q:"Kde sa nachádza motor v klasickom športovom aute Porsche 911?", a:"Vzadu za zadnou nápravou", w:["Uprostred pod sedadlami","Vpredu pod kapotou","V kufri vpredu"], f:"Zadný motor je typickou črtou modelu 911 od roku 1963." },
+  { q:"Z ktorej krajiny pochádza automobilka Volvo?", a:"Zo Švédska", w:["Z Nórska","Z Talianska","Z Francúzska"], f:"Volvo je známe dôrazom na bezpečnosť, napríklad trojbodový bezpečnostný pás." },
+  { q:"Z ktorej krajiny pochádza automobilka Škoda?", a:"Z Česka (Mladá Boleslav)", w:["Zo Slovenska","Z Poľska","Z Maďarska"], f:"Firma vznikla roku 1895 pod názvom Laurin & Klement." },
+  { q:"Z ktorej krajiny pochádza automobilka Toyota?", a:"Z Japonska", w:["Z Južnej Kórey","Z Číny","Z Nemecka"], f:"Toyota patrí k najväčším výrobcom áut na svete." },
+  { q:"Z ktorej krajiny pochádza automobilka Fiat?", a:"Z Talianska", w:["Zo Španielska","Z Francúzska","Z Rumunska"], f:"Fiat vznikol v Turíne v roku 1899." },
+  { q:"Ktorá krajina vyrába na jedného obyvateľa najviac áut na svete?", a:"Slovensko", w:["Nemecko","Japonsko","Francúzsko"], f:"Na Slovensku sa vyrába viac než milión áut ročne, automobilky majú závody pri Bratislave, v Trnave, Nitre a Žiline." },
+  { q:"Čo znamená skratka ESP v aute?", a:"Elektronický stabilizačný program", w:["Extra sedadlový pohon","Elektrické stieračky a pneumatiky","Energetický systém pohonu"], f:"ESP brzdí jednotlivé kolesá, aby zabránil šmyku." },
+  { q:"Na čo slúži chladič v aute?", a:"Odvádza teplo z chladiacej kvapaliny motora", w:["Ochladzuje pneumatiky","Chladí iba kabínu pre pasažierov","Znižuje tlak v nádrži"], f:"Bez chladenia by sa motor prehrial a poškodil." },
+  { q:"Čo ukazuje otáčkomer?", a:"Otáčky motora za minútu", w:["Rýchlosť auta","Množstvo paliva","Teplotu pneumatík"], f:"Otáčky sa udávajú v ot./min (rpm)." },
+  { q:"Aký pohon majú elektromobily?", a:"Elektromotor napájaný z batérie", w:["Parný kotol","Plynová turbína","Veterný pohon"], f:"Elektromotor má už od nulových otáčok veľký krútiaci moment, preto elektromobily prudko zrýchľujú." },
+  { q:"Ktorá súčiastka pri brzdení stláča brzdový kotúč a spomaľuje koleso?", a:"Brzdové doštičky", w:["Zapaľovacia sviečka","Tlmič výfuku","Remeň rozvodov"], f:"Brzdové doštičky sa opotrebúvajú a treba ich pravidelne vymieňať." }
+];
+
+// =====================================================================
+//  KRESLENIE AUT A SÚČIASTOK (vlastné SVG)
+// =====================================================================
+var CAR_COLORS = ["#e63946","#2a9df4","#ffb020","#22c55e","#a855f7","#f97316","#e5e7eb","#14b8a6"];
+
+// jedno koleso
+function wheelSVG(cx, cy, r){
+  return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#111"/>' +
+         '<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.62)+'" fill="#c9d1e0"/>' +
+         '<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.2)+'" fill="#555"/>';
+}
+// auto zboku podľa typu karosérie
+function carSVG(type, color){
+  var body, glass, wheels;
+  if(type==="sedan"){
+    body="M18 98 L18 82 Q20 74 38 72 L88 67 L112 42 Q116 38 124 38 L176 38 Q184 38 190 44 L208 66 L270 70 Q284 74 284 88 L284 98 Z";
+    glass='<path d="M98 66 L116 44 L146 44 L146 66 Z M152 44 L176 44 L196 64 L152 66 Z" fill="#cfe8ff"/>';
+    wheels=wheelSVG(66,98,18)+wheelSVG(238,98,18);
+  } else if(type==="hatch"){
+    body="M30 98 L30 82 Q32 74 48 72 L96 66 L120 42 Q124 38 132 38 L205 38 Q214 40 222 54 L264 74 Q274 78 274 90 L274 98 Z";
+    glass='<path d="M104 65 L122 44 L158 44 L158 65 Z M164 44 L204 44 L216 56 L222 65 L164 65 Z" fill="#cfe8ff"/>';
+    wheels=wheelSVG(74,98,18)+wheelSVG(228,98,18);
+  } else if(type==="sport"){
+    body="M14 98 L14 88 Q16 82 34 80 L100 74 L140 56 Q146 52 156 52 L196 52 Q206 54 214 64 L232 74 L276 80 Q290 84 290 94 L290 98 Z";
+    glass='<path d="M114 72 L142 58 L158 58 L158 72 Z M164 58 L196 58 L206 66 L212 72 L164 72 Z" fill="#cfe8ff"/>';
+    wheels=wheelSVG(62,98,17)+wheelSVG(242,98,17);
+  } else if(type==="suv"){
+    body="M22 100 L22 72 Q24 64 42 62 L84 58 L106 30 Q110 26 118 26 L226 26 Q236 26 240 34 L254 58 L270 62 Q282 66 282 80 L282 100 Z";
+    glass='<path d="M92 56 L110 32 L150 32 L150 56 Z M156 32 L224 32 L240 56 L156 56 Z" fill="#cfe8ff"/>';
+    wheels=wheelSVG(70,100,21)+wheelSVG(236,100,21);
+  } else if(type==="pickup"){
+    body="M14 98 L14 78 Q16 70 34 68 L82 64 L104 40 Q108 36 116 36 L158 36 Q166 36 170 44 L178 62 L188 62 L188 50 L286 50 L286 98 Z";
+    glass='<path d="M92 62 L108 42 L136 42 L136 62 Z M142 42 L158 42 L168 62 L142 62 Z" fill="#cfe8ff"/><path d="M196 56 L278 56 L278 64 L196 64 Z" fill="#00000055"/>';
+    wheels=wheelSVG(62,98,20)+wheelSVG(236,98,20);
+  } else { // van
+    body="M20 98 L20 62 Q22 54 40 52 L70 50 L100 28 Q104 24 112 24 L262 24 Q280 24 280 40 L280 98 Z";
+    glass='<path d="M80 50 L102 30 L132 30 L132 50 Z M140 30 L190 30 L190 50 L140 50 Z M198 30 L258 30 L258 50 L198 50 Z" fill="#cfe8ff"/>';
+    wheels=wheelSVG(68,98,19)+wheelSVG(236,98,19);
+  }
+  return '<svg viewBox="0 0 300 130" role="img" aria-label="auto">' +
+    '<ellipse cx="150" cy="120" rx="130" ry="7" fill="#0006"/>' +
+    '<path d="'+body+'" fill="'+color+'" stroke="#0007" stroke-width="2" stroke-linejoin="round"/>' + glass +
+    '<rect x="14" y="94" width="276" height="5" fill="#0004"/>' + wheels + '</svg>';
+}
+// súčiastky
+function partSVG(key){
+  var s='<svg viewBox="0 0 120 120" role="img" aria-label="súčiastka">', i, a, x, y;
+  if(key==="disc"){
+    s+='<circle cx="60" cy="60" r="52" fill="#9aa4b8" stroke="#5b6478" stroke-width="3"/><circle cx="60" cy="60" r="22" fill="#6b7489"/>';
+    for(i=0;i<10;i++){ a=i*Math.PI/5; x=60+36*Math.cos(a); y=60+36*Math.sin(a); s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4" fill="#2b3142"/>'; }
+    for(i=0;i<5;i++){ a=i*2*Math.PI/5; x=60+13*Math.cos(a); y=60+13*Math.sin(a); s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="#2b3142"/>'; }
+    s+='<circle cx="60" cy="60" r="5" fill="#2b3142"/>';
+  } else if(key==="wheel"){
+    s+='<circle cx="60" cy="60" r="54" fill="#15171c"/>';
+    for(i=0;i<24;i++){ a=i*Math.PI/12; s+='<line x1="'+(60+49*Math.cos(a)).toFixed(1)+'" y1="'+(60+49*Math.sin(a)).toFixed(1)+'" x2="'+(60+54*Math.cos(a)).toFixed(1)+'" y2="'+(60+54*Math.sin(a)).toFixed(1)+'" stroke="#3a3f4b" stroke-width="3"/>'; }
+    s+='<circle cx="60" cy="60" r="34" fill="#c9d1e0"/><circle cx="60" cy="60" r="28" fill="#2b3142"/>';
+    for(i=0;i<5;i++){ a=i*2*Math.PI/5-Math.PI/2; s+='<path d="M60 60 L'+(60+28*Math.cos(a-0.22)).toFixed(1)+' '+(60+28*Math.sin(a-0.22)).toFixed(1)+' L'+(60+28*Math.cos(a+0.22)).toFixed(1)+' '+(60+28*Math.sin(a+0.22)).toFixed(1)+' Z" fill="#c9d1e0"/>'; }
+    s+='<circle cx="60" cy="60" r="8" fill="#9aa4b8"/>';
+  } else if(key==="wheelsteer"){
+    s+='<circle cx="60" cy="60" r="46" fill="none" stroke="#2b3142" stroke-width="11"/><circle cx="60" cy="60" r="46" fill="none" stroke="#6b7489" stroke-width="3"/>' +
+       '<path d="M16 60 L44 62 M104 60 L76 62 M60 106 L60 76" stroke="#2b3142" stroke-width="10" stroke-linecap="round"/>' +
+       '<circle cx="60" cy="60" r="15" fill="#3b4256" stroke="#6b7489" stroke-width="3"/>';
+  } else if(key==="battery"){
+    s+='<rect x="8" y="38" width="104" height="66" rx="6" fill="#2b3142" stroke="#6b7489" stroke-width="3"/>' +
+       '<rect x="22" y="26" width="18" height="14" fill="#9aa4b8"/><rect x="80" y="26" width="18" height="14" fill="#9aa4b8"/>' +
+       '<text x="31" y="76" font-size="28" fill="#ef4444" text-anchor="middle" font-weight="900">+</text>' +
+       '<text x="89" y="76" font-size="28" fill="#60a5fa" text-anchor="middle" font-weight="900">–</text>' +
+       '<rect x="20" y="86" width="80" height="8" rx="3" fill="#ffb020"/>';
+  } else if(key==="gauge"){
+    s+='<circle cx="60" cy="60" r="54" fill="#1b2236" stroke="#9aa4b8" stroke-width="5"/>';
+    for(i=0;i<=10;i++){ a=(Math.PI*0.75)+i*(Math.PI*1.5/10); s+='<line x1="'+(60+40*Math.cos(a)).toFixed(1)+'" y1="'+(60+40*Math.sin(a)).toFixed(1)+'" x2="'+(60+48*Math.cos(a)).toFixed(1)+'" y2="'+(60+48*Math.sin(a)).toFixed(1)+'" stroke="'+(i>8?"#ef4444":"#eef2fb")+'" stroke-width="3"/>'; }
+    a=Math.PI*0.75+6.2*(Math.PI*1.5/10);
+    s+='<line x1="60" y1="60" x2="'+(60+38*Math.cos(a)).toFixed(1)+'" y2="'+(60+38*Math.sin(a)).toFixed(1)+'" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round"/>' +
+       '<circle cx="60" cy="60" r="6" fill="#eef2fb"/><text x="60" y="96" font-size="13" fill="#9aa7c4" text-anchor="middle" font-weight="700">km/h</text>';
+  } else { // gear
+    var d="", n=12;
+    for(i=0;i<n;i++){
+      var a0=i*2*Math.PI/n, w=Math.PI/n*0.55, R=52, r=41;
+      d+=(i?"L":"M")+(60+r*Math.cos(a0-w*1.2)).toFixed(1)+" "+(60+r*Math.sin(a0-w*1.2)).toFixed(1)+" ";
+      d+="L"+(60+R*Math.cos(a0-w*0.7)).toFixed(1)+" "+(60+R*Math.sin(a0-w*0.7)).toFixed(1)+" ";
+      d+="L"+(60+R*Math.cos(a0+w*0.7)).toFixed(1)+" "+(60+R*Math.sin(a0+w*0.7)).toFixed(1)+" ";
+      d+="L"+(60+r*Math.cos(a0+w*1.2)).toFixed(1)+" "+(60+r*Math.sin(a0+w*1.2)).toFixed(1)+" ";
+    }
+    s+='<path d="'+d+'Z" fill="#9aa4b8" stroke="#5b6478" stroke-width="3"/><circle cx="60" cy="60" r="26" fill="#1b2236"/><circle cx="60" cy="60" r="12" fill="#9aa4b8"/>';
+  }
+  return s+'</svg>';
+}
+
+// =====================================================================
+//  LOGIKA HRY
+// =====================================================================
+var $ = function(id){ return document.getElementById(id); };
+var state = { level:1, list:[], idx:0, score:0, ok1:0, ok2:0, bad:0, timeLeft:0, total:0, tries:0, locked:false, timerId:null };
+
+function shuffle(arr){
+  var a = arr.slice(), i, j, t;
+  for(i=a.length-1;i>0;i--){ j=Math.floor(Math.random()*(i+1)); t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function show(id){
+  ["scrStart","scrGame","scrEnd"].forEach(function(s){ $(s).classList.toggle("active", s===id); });
+}
+
+// Zostaví zoznam otázok: miešajú sa textové, karosériové a súčiastkové otázky
+function buildQuestions(){
+  var pool = [], k, keys;
+  TEXT_QUESTIONS.forEach(function(t){
+    pool.push({ q:t.q, a:t.a, opts:shuffle([t.a].concat(t.w)), f:t.f, visual:"" });
+  });
+  keys = Object.keys(BODY_TYPES);
+  keys.forEach(function(key){
+    var wrong = shuffle(keys.filter(function(x){return x!==key;})).slice(0,3).map(function(x){return BODY_TYPES[x];});
+    pool.push({ q:"Aký typ karosérie je na obrázku?", a:BODY_TYPES[key], opts:shuffle([BODY_TYPES[key]].concat(wrong)),
+      f:BODY_FACTS[key], visual:carSVG(key, CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)]) });
+  });
+  keys = Object.keys(PARTS);
+  keys.forEach(function(key){
+    var wrong = shuffle(keys.filter(function(x){return x!==key;})).slice(0,3).map(function(x){return PARTS[x];});
+    pool.push({ q:"Čo je na obrázku?", a:PARTS[key], opts:shuffle([PARTS[key]].concat(wrong)),
+      f:PART_FACTS[key], visual:partSVG(key) });
+  });
+  // zaručí aspoň 2 obrazové otázky v hre
+  var pics = shuffle(pool.filter(function(p){return p.visual;})).slice(0,3);
+  var rest = shuffle(pool.filter(function(p){return !p.visual;})).slice(0, QUESTIONS_PER_GAME - pics.length);
+  return shuffle(pics.concat(rest));
+}
+
+// ----- úvodná obrazovka -----
+var showTypes = Object.keys(BODY_TYPES), showIdx = 0, showTimer = null;
+function showCar(){
+  var k = showTypes[showIdx % showTypes.length], c = CAR_COLORS[(showIdx*3) % CAR_COLORS.length];
+  $("showcase").innerHTML = '<div class="car-anim">'+carSVG(k,c)+'</div>';
+  showIdx++;
+}
+function initStart(){
+  var box = $("levels"); box.innerHTML = "";
+  LEVELS.forEach(function(l,i){
+    var b = document.createElement("button");
+    b.className = "lvl" + (i===state.level?" sel":"");
+    b.innerHTML = l.name + "<small>" + l.time + " s</small>";
+    b.onclick = function(){ state.level = i; initStart(); };
+    box.appendChild(b);
+  });
+}
+function startRotation(){
+  stopRotation(); showCar();
+  showTimer = setInterval(showCar, 2200);
+}
+function stopRotation(){ if(showTimer){ clearInterval(showTimer); showTimer=null; } }
+
+// ----- hra -----
+function startGame(){
+  stopRotation();
+  state.list = buildQuestions(); state.idx = 0; state.score = 0; state.ok1 = 0; state.ok2 = 0; state.bad = 0;
+  $("score").textContent = "0";
+  show("scrGame");
+  loadQuestion();
+}
+function loadQuestion(){
+  var q = state.list[state.idx];
+  state.tries = 0; state.locked = false;
+  state.total = LEVELS[state.level].time; state.timeLeft = state.total;
+  $("qNum").textContent = (state.idx+1) + " / " + state.list.length;
+  $("qText").textContent = q.q;
+  var v = $("qVisual");
+  v.innerHTML = q.visual; v.classList.toggle("on", !!q.visual);
+  var box = $("opts"); box.innerHTML = "";
+  q.opts.forEach(function(text){
+    var b = document.createElement("button");
+    b.className = "opt"; b.textContent = text;
+    b.onclick = function(){ choose(b, text); };
+    box.appendChild(b);
+  });
+  $("fb").className = "fb"; $("fb").innerHTML = "";
+  $("btnNext").classList.remove("on");
+  $("btnNext").textContent = (state.idx === state.list.length-1) ? "ZOBRAZIŤ VÝSLEDOK" : "ĎALŠIA OTÁZKA";
+  tickDraw();
+  clearInterval(state.timerId);
+  state.timerId = setInterval(tick, 100);
+}
+function tickDraw(){
+  $("timeTxt").textContent = Math.ceil(state.timeLeft) + " s";
+  $("timerBar").style.width = Math.max(0, state.timeLeft/state.total*100) + "%";
+}
+function tick(){
+  state.timeLeft -= 0.1;
+  if(state.timeLeft <= 0){ state.timeLeft = 0; tickDraw(); finishQuestion(false, "Čas vypršal!"); return; }
+  tickDraw();
+}
+function choose(btn, text){
+  if(state.locked) return;
+  var q = state.list[state.idx];
+  state.tries++;
+  if(text === q.a){
+    var pts;
+    if(state.tries === 1){ pts = 100 + Math.round(state.timeLeft/state.total*50); state.ok1++; }
+    else { pts = 40; state.ok2++; }
+    state.score += pts; $("score").textContent = state.score;
+    btn.classList.add("good");
+    finishQuestion(true, "Správne! +" + pts + " bodov.");
+  } else {
+    btn.classList.add("bad"); btn.disabled = true;
+    if(state.tries === 1){
+      // druhý pokus za menej bodov
+      $("fb").className = "fb on";
+      $("fb").innerHTML = '<b class="r">Nesprávne.</b> Máš ešte jeden pokus, ale už len za 40 bodov.';
+    } else {
+      finishQuestion(false, "Nesprávne.");
+    }
+  }
+}
+// ukončí otázku: zamkne tlačidlá, ukáže správnu odpoveď a zaujímavosť
+function finishQuestion(correct, msg){
+  clearInterval(state.timerId); state.locked = true;
+  var q = state.list[state.idx];
+  if(!correct) state.bad++;
+  Array.prototype.forEach.call($("opts").children, function(b){
+    b.disabled = true;
+    if(b.textContent === q.a) b.classList.add("good");
+  });
+  var fb = $("fb"); fb.className = "fb on";
+  fb.innerHTML = '<b class="' + (correct?"g":"r") + '">' + msg + '</b>' +
+    (correct ? "" : " Správna odpoveď: <b>" + q.a + "</b>.") + "<br>Zaujímavosť: " + q.f;
+  $("btnNext").classList.add("on");
+}
+function nextQuestion(){
+  state.idx++;
+  if(state.idx >= state.list.length) endGame(); else loadQuestion();
+}
+function endGame(){
+  clearInterval(state.timerId);
+  var max = state.list.length * 150;
+  $("finalScore").textContent = state.score; $("maxScore").textContent = max;
+  $("stOk1").textContent = state.ok1; $("stOk2").textContent = state.ok2; $("stBad").textContent = state.bad;
+  $("stLvl").textContent = LEVELS[state.level].name;
+  var p = state.score / max, medal, text;
+  if(p >= 0.75){ medal="🏆"; text="Skutočný majster volantu! Autá nemajú pred tebou tajomstvá."; }
+  else if(p >= 0.5){ medal="🥈"; text="Skvelá jazda! Ešte pár kôl a budeš automechanik roka."; }
+  else if(p >= 0.3){ medal="🥉"; text="Dobrý štart. Trochu tréningu a pôjdeš rýchlejšie."; }
+  else { medal="🔧"; text="Zatiaľ sa len zahrievaš. Skús to znova!"; }
+  $("medal").textContent = medal; $("verdict").textContent = text;
+  show("scrEnd");
+}
+function backToStart(){
+  show("scrStart"); initStart(); startRotation();
+}
+
+$("btnStart").onclick = startGame;
+$("btnNext").onclick = nextQuestion;
+$("btnAgain").onclick = backToStart;
+initStart(); startRotation();
+</script>
+</body>
+</html>

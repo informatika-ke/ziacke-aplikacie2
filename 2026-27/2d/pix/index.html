@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boogenre – uhádni žáner knihy</title>
+<!--
+  Interpretácia zadania: z návrhu som vybral Nápad B (Boogenre) – hráč hádá žáner knihy podľa obálky, 10 otázok, jedna chyba = koniec hry.
+  Skutočné obálky ani fotky sa nedali použiť, preto sú obálky nakreslené vlastným SVG/emoji a názvy kníh sú vymyslené.
+-->
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:Georgia,"Palatino Linotype",serif;color:#fff;background:#1b1446;overflow-x:hidden}
+  /* fantasy pozadie: obloha, kopce, lúka */
+  .bg{position:fixed;inset:0;z-index:-1;background:linear-gradient(#2a1a6e,#6a3fa0 45%,#e58fb0 70%,#f6c177 78%)}
+  .bg svg{position:absolute;bottom:0;left:0;width:100%;height:60%}
+  .star{position:absolute;color:#fff6c0;animation:tw 2.5s infinite alternate}
+  @keyframes tw{from{opacity:.2}to{opacity:1}}
+  .fl{position:absolute;font-size:44px;animation:fly 9s ease-in-out infinite alternate}
+  @keyframes fly{from{transform:translate(0,0)}to{transform:translate(40px,-25px)}}
+  main{max-width:640px;margin:0 auto;padding:16px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+  .card{background:rgba(20,10,60,.72);border:2px solid #f6c177;border-radius:18px;padding:20px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+  h1{font-size:clamp(38px,9vw,60px);margin:6px 0;color:#ffd77a;text-shadow:0 3px 0 #7b2d8e,0 0 20px #ffb347;letter-spacing:2px}
+  p{line-height:1.5}
+  .btn{font:inherit;font-size:20px;font-weight:bold;color:#2b1650;background:linear-gradient(#ffe08a,#f2a93b);border:0;border-radius:30px;padding:12px 34px;cursor:pointer;box-shadow:0 4px 0 #a5641a;margin-top:10px}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a5641a}
+  .hidden{display:none!important}
+  .top{display:flex;justify-content:space-between;font-size:18px;margin-bottom:8px}
+  .bar{height:8px;background:#ffffff33;border-radius:5px;overflow:hidden;margin-bottom:10px}
+  .bar i{display:block;height:100%;background:#ffd77a;width:0;transition:width .3s}
+  #cover{width:min(52vw,190px);height:auto;border-radius:6px;box-shadow:0 8px 20px #000a;margin:6px auto;display:block}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .opt{font:inherit;font-size:18px;color:#fff;background:#3d2a8a;border:2px solid #9a7be0;border-radius:12px;padding:12px 6px;cursor:pointer}
+  .opt:hover:not(:disabled){background:#5a3fc0}
+  .opt.ok{background:#2e9e4f;border-color:#9bf0b3}
+  .opt.bad{background:#b3261e;border-color:#ffaaa0}
+  .msg{min-height:28px;font-size:20px;margin-top:10px;font-weight:bold}
+  /* obrazovka prehry */
+  #lose{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+  #lose h2{font-size:clamp(60px,18vw,120px);margin:0;color:#ff4d4d;text-shadow:0 0 30px #f00}
+  /* konfety */
+  .conf{position:fixed;top:-20px;width:10px;height:14px;z-index:9;pointer-events:none;animation:fall 2.2s linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.8}}
+  @media(max-width:420px){.opt{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <span class="star" style="left:10%;top:8%">✦</span><span class="star" style="left:70%;top:5%">✧</span>
+  <span class="star" style="left:40%;top:15%">✦</span><span class="star" style="left:88%;top:20%">✧</span>
+  <span class="fl" style="left:6%;top:22%">🐉</span><span class="fl" style="right:6%;top:36%;animation-delay:-3s">🦄</span>
+  <svg viewBox="0 0 400 200" preserveAspectRatio="none">
+    <path d="M0 120 Q80 40 170 110 T400 90 V200 H0Z" fill="#4c9a5a"/>
+    <path d="M0 150 Q120 90 250 140 T400 130 V200 H0Z" fill="#3a8a4a"/>
+    <path d="M0 180 Q150 140 400 175 V200 H0Z" fill="#2d6f3b"/>
+  </svg>
+</div>
+
+<main>
+  <!-- úvod -->
+  <section id="intro" class="card">
+    <div style="font-size:48px">🐉 🏰 📖</div>
+    <h1>Boogenre</h1>
+    <p>Pozri sa na obálku knihy a vyber správny žáner.<br>
+       Čaká ťa <b id="nq">10</b> otázok. Za každú správnu odpoveď dostaneš bod.<br>
+       Pozor – jedna chyba a hra sa začne od začiatku!</p>
+    <button class="btn" id="start">Spustiť</button>
+  </section>
+
+  <!-- hra -->
+  <section id="game" class="card hidden">
+    <div class="top"><span id="qn">Otázka 1/10</span><span>⭐ <b id="sc">0</b></span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div id="coverbox"></div>
+    <p style="margin:6px 0 0">Aký žáner má táto kniha?</p>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg"></div>
+    <button class="btn hidden" id="next">Ďalšia otázka</button>
+  </section>
+
+  <!-- koniec: výhra -->
+  <section id="win" class="card hidden">
+    <div style="font-size:60px">🏆🐉🎉</div>
+    <h1>GRATULUJEM!</h1>
+    <p>Uhádol si všetkých 10 žánrov bez jedinej chyby.<br>Skóre: <b id="fs">10</b>/10</p>
+    <button class="btn" id="again1">Hrať znova</button>
+  </section>
+</main>
+
+<!-- prehra -->
+<div id="lose" class="hidden">
+  <h2>ZLE!</h2>
+  <p style="font-size:20px">Správny žáner knihy <b id="lt"></b> bol: <b id="la" style="color:#ffd77a"></b></p>
+  <p>Získal si <b id="ls">0</b> bodov. Hra sa začne odznova.</p>
+  <button class="btn" id="again2">Hrať znova</button>
+</div>
+
+<script>
+// ===== DÁTA (sem môžeš pridávať a meniť) =====
+// Žánre: kľúč -> názov a farby obálky
+const ZANRE = {
+  fantasy:  {nazov:"Fantasy",      c1:"#3b1d7a", c2:"#c05bd0"},
+  scifi:    {nazov:"Sci-fi",       c1:"#04122e", c2:"#1565c0"},
+  krimi:    {nazov:"Detektívka",   c1:"#1c1c1c", c2:"#7a5b2e"},
+  romanca:  {nazov:"Romantika",    c1:"#a1204e", c2:"#ff8fb1"},
+  horor:    {nazov:"Horor",        c1:"#120a0a", c2:"#5b0f0f"},
+  dobro:    {nazov:"Dobrodružstvo",c1:"#0b5d6b", c2:"#f2c14e"}
+};
+// Knihy (názvy sú vymyslené): názov, žáner
+const KNIHY = [
+  {t:"Dračí kameň",          z:"fantasy"},
+  {t:"Hviezdny kurz",        z:"scifi"},
+  {t:"Prípad zmiznutého kľúča", z:"krimi"},
+  {t:"Srdce na tri dni",     z:"romanca"},
+  {t:"Dom pri čiernom jazere", z:"horor"},
+  {t:"Poklad ostrova Mlh",   z:"dobro"},
+  {t:"Čarodejova veža",      z:"fantasy"},
+  {t:"Posledná kolónia",     z:"scifi"},
+  {t:"Stopy v daždi",        z:"krimi"},
+  {t:"List z Paríža",        z:"romanca"},
+  {t:"Šepot v pivnici",      z:"horor"},
+  {t:"Cesta za zlatou riekou", z:"dobro"}
+];
+const POCET = 10; // počet otázok
+
+// ===== OBÁLKY (vlastné SVG) =====
+// Scény pre jednotlivé žánre (200x280)
+const SCENY = {
+  fantasy:'<circle cx="150" cy="60" r="22" fill="#fff3b0"/><path d="M0 230 L40 150 L70 200 L110 130 L160 220 L200 170 V280 H0Z" fill="#2a1259"/><rect x="85" y="150" width="30" height="50" fill="#1b0b3d"/><path d="M80 150 L100 120 L120 150Z" fill="#1b0b3d"/><text x="100" y="125" font-size="60" text-anchor="middle">🐉</text><text x="30" y="110" font-size="18">✨</text><text x="160" y="140" font-size="16">✨</text>',
+  scifi:'<circle cx="40" cy="50" r="1.5" fill="#fff"/><circle cx="170" cy="30" r="1.5" fill="#fff"/><circle cx="120" cy="80" r="1.5" fill="#fff"/><circle cx="60" cy="110" r="1.5" fill="#fff"/><circle cx="130" cy="170" r="75" fill="#e0782f"/><ellipse cx="130" cy="170" rx="110" ry="14" fill="none" stroke="#ffd9a0" stroke-width="4" transform="rotate(-18 130 170)"/><text x="70" y="140" font-size="52" text-anchor="middle">🚀</text><text x="165" y="60" font-size="26">🛸</text>',
+  krimi:'<rect x="0" y="190" width="200" height="90" fill="#0d0d0d"/><circle cx="150" cy="60" r="28" fill="#e8d9a8"/><path d="M60 280 V210 Q60 160 100 160 Q140 160 140 210 V280Z" fill="#000"/><circle cx="100" cy="140" r="20" fill="#000"/><path d="M75 128 H125 L118 118 H82Z" fill="#000"/><text x="55" y="100" font-size="50">🔍</text><text x="150" y="240" font-size="22">👣</text>',
+  romanca:'<text x="100" y="105" font-size="86" text-anchor="middle">❤️</text><text x="40" y="60" font-size="26">💕</text><text x="140" y="50" font-size="22">💕</text><text x="60" y="190" font-size="30">🌹</text><text x="125" y="195" font-size="30">🌹</text><path d="M0 240 Q100 200 200 240 V280 H0Z" fill="#fff2" />',
+  horor:'<circle cx="140" cy="55" r="30" fill="#e9e2c8"/><path d="M60 230 V150 L100 110 L140 150 V230Z" fill="#000"/><rect x="92" y="190" width="16" height="40" fill="#d9a400"/><rect x="72" y="160" width="14" height="18" fill="#d9a400"/><text x="30" y="90" font-size="34">🦇</text><text x="150" y="250" font-size="30">💀</text><path d="M0 235 H200 V280 H0Z" fill="#000"/>',
+  dobro:'<circle cx="150" cy="55" r="24" fill="#ffe27a"/><path d="M0 200 Q50 180 100 200 T200 200 V280 H0Z" fill="#0a3f4a"/><path d="M0 235 Q50 215 100 235 T200 235 V280 H0Z" fill="#0e7c8a"/><text x="100" y="190" font-size="76" text-anchor="middle">⛵</text><text x="30" y="110" font-size="28">🧭</text><text x="150" y="250" font-size="30">🗺️</text>'
+};
+// Rozdelí dlhší názov na 2 riadky
+function zalom(t){
+  const s = t.split(" "); if (t.length < 14) return [t];
+  let best = 1, d = 99;
+  for (let i = 1; i < s.length; i++){ const a = s.slice(0,i).join(" ").length, b = s.slice(i).join(" ").length; if (Math.abs(a-b) < d){ d = Math.abs(a-b); best = i; } }
+  return [s.slice(0,best).join(" "), s.slice(best).join(" ")];
+}
+function obalka(k){
+  const g = ZANRE[k.z];
+  const r = zalom(k.t).map((l,i)=>'<text x="100" y="'+(34+i*20)+'" font-size="'+(k.t.length>20?15:18)+'" font-weight="bold" fill="#fff" text-anchor="middle" font-family="Georgia,serif" stroke="#0006" stroke-width=".6">'+l+'</text>').join("");
+  return '<svg id="cover" viewBox="0 0 200 280" role="img" aria-label="Obálka knihy '+k.t+'">'
+    +'<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+g.c1+'"/><stop offset="1" stop-color="'+g.c2+'"/></linearGradient></defs>'
+    +'<rect width="200" height="280" fill="url(#gr)"/>'+SCENY[k.z]
+    +'<rect x="0" y="0" width="200" height="62" fill="#0006"/>'+r
+    +'<rect x="4" y="4" width="192" height="272" fill="none" stroke="#ffffff88" stroke-width="2"/>'
+    +'<rect x="0" y="0" width="10" height="280" fill="#0004"/></svg>';
+}
+
+// ===== HRA =====
+const $ = id => document.getElementById(id);
+let otazky = [], idx = 0, body = 0, zamknute = false;
+function mix(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function ukaz(id){ ["intro","game","win"].forEach(x=>$(x).classList.toggle("hidden", x!==id)); }
+
+function konfety(n){
+  const f = ["#ffd77a","#ff5d8f","#6ee7b7","#7cc4ff","#c084fc"];
+  for (let i=0;i<n;i++){
+    const e = document.createElement("i"); e.className="conf";
+    e.style.left = Math.random()*100+"vw"; e.style.background = f[i%f.length];
+    e.style.animationDelay = Math.random()*.6+"s";
+    document.body.appendChild(e); setTimeout(()=>e.remove(), 3200);
+  }
+}
+function zacni(){
+  otazky = mix(KNIHY).slice(0, POCET); idx = 0; body = 0;
+  $("lose").classList.add("hidden"); ukaz("game"); nacitaj();
+}
+function nacitaj(){
+  zamknute = false;
+  const k = otazky[idx];
+  $("qn").textContent = "Otázka "+(idx+1)+"/"+otazky.length;
+  $("sc").textContent = body;
+  $("prog").style.width = (idx/otazky.length*100)+"%";
+  $("coverbox").innerHTML = obalka(k);
+  $("msg").textContent = ""; $("next").classList.add("hidden");
+  // 4 možnosti: správny žáner + 3 iné
+  const ine = mix(Object.keys(ZANRE).filter(z=>z!==k.z)).slice(0,3);
+  const mo = mix([k.z].concat(ine));
+  $("opts").innerHTML = "";
+  mo.forEach(z=>{
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = ZANRE[z].nazov; b.dataset.z = z;
+    b.onclick = ()=>odpoved(b, z);
+    $("opts").appendChild(b);
+  });
+}
+function odpoved(b, z){
+  if (zamknute) return; zamknute = true;
+  const k = otazky[idx];
+  document.querySelectorAll(".opt").forEach(x=>{ x.disabled = true; if (x.dataset.z===k.z) x.classList.add("ok"); });
+  if (z === k.z){
+    body++; $("sc").textContent = body; konfety(40);
+    $("msg").textContent = "Správne! 🎉";
+    $("next").textContent = (idx+1 === otazky.length) ? "Dokončiť" : "Ďalšia otázka";
+    $("next").classList.remove("hidden");
+  } else {
+    b.classList.add("bad");
+    setTimeout(prehra, 900);
+  }
+}
+function prehra(){
+  const k = otazky[idx];
+  $("lt").textContent = "„"+k.t+"“"; $("la").textContent = ZANRE[k.z].nazov; $("ls").textContent = body;
+  $("lose").classList.remove("hidden");
+}
+function dalej(){
+  idx++;
+  if (idx >= otazky.length){ $("fs").textContent = body; $("prog").style.width="100%"; ukaz("win"); konfety(120); }
+  else nacitaj();
+}
+$("nq").textContent = POCET;
+$("start").onclick = zacni; $("next").onclick = dalej;
+$("again1").onclick = zacni; $("again2").onclick = zacni;
+</script>
+</body>
+</html>

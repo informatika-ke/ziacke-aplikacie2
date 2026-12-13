@@ -1,0 +1,489 @@
+﻿HTML
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uhádni žáner hry</title>
+    <style>
+        :root {
+            --bg-color: #0f1016;
+            --card-bg: #181920;
+            --text-color: #f3f4f6;
+            --primary-color: #6366f1;
+            --primary-hover: #4f46e5;
+            --correct-color: #22c55e;
+            --wrong-color: #ef4444;
+            --button-bg: #2d2d38;
+            --button-hover: #3f3f4e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            cursor: none;
+        }
+
+        /* zameriavač ako kurzor myši */
+        .crosshair-cursor {
+            position: fixed;
+            width: 16px;
+            height: 16px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .crosshair-cursor::before,
+        .crosshair-cursor::after {
+            content: '';
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 2px black;
+        }
+
+        .crosshair-cursor::before {
+            top: 6px;
+            left: 0;
+            width: 16px;
+            height: 4px;
+        }
+
+        .crosshair-cursor::after {
+            top: 0;
+            left: 6px;
+            width: 4px;
+            height: 16px;
+        }
+
+        /* Zväčšený obdĺžnik pre Achievement vľavo hore */
+        .achievement-popup {
+            position: fixed;
+            top: -120px;
+            left: 20px;
+            background: linear-gradient(135deg, #1e1e24, #2d2d38);
+            border-left: 6px solid #22c55e;
+            color: white;
+            padding: 20px 25px;
+            border-radius: 12px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+            z-index: 1000;
+            transition: top 0.5s ease-in-out;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            pointer-events: none;
+            min-width: 280px;
+        }
+
+        .achievement-popup.show {
+            top: 20px;
+        }
+
+        .achievement-icon {
+            font-size: 38px;
+        }
+
+        .achievement-text h4 {
+            margin: 0 0 5px 0;
+            font-size: 1rem;
+            color: #22c55e;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .achievement-text p {
+            margin: 0;
+            font-size: 1.1rem;
+            color: #f3f4f6;
+            font-weight: 600;
+        }
+
+        /* Animované pozadie s výrazne väčšími predmetmi */
+        .gaming-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .bg-item {
+            position: absolute;
+            display: block;
+            list-style: none;
+            bottom: -150px;
+            animation: animate linear infinite;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes animate {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateY(-1200px) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* Zväčšené veľkosti emoji v pozadí */
+        .bg-item:nth-child(1) { left: 8%; font-size: 45px; animation-duration: 7s; animation-delay: 0s; }
+        .bg-item:nth-child(2) { left: 22%; font-size: 70px; animation-duration: 10s; animation-delay: 1s; }
+        .bg-item:nth-child(3) { left: 40%; font-size: 50px; animation-duration: 6s; animation-delay: 2s; }
+        .bg-item:nth-child(4) { left: 58%; font-size: 65px; animation-duration: 8s; animation-delay: 0.5s; }
+        .bg-item:nth-child(5) { left: 75%; font-size: 80px; animation-duration: 11s; animation-delay: 3s; }
+        .bg-item:nth-child(6) { left: 88%; font-size: 55px; animation-duration: 7s; animation-delay: 1.5s; }
+
+        .app-container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+            text-align: center;
+            box-sizing: border-box;
+            margin: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            z-index: 1;
+        }
+
+        h1 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 2rem;
+            color: var(--primary-color);
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(99, 102, 241, 0.3);
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            color: #9ca3af;
+        }
+
+        .image-container {
+            width: 100%;
+            height: 300px;
+            background-color: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #2d2d38;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background-color: var(--button-bg);
+            color: var(--text-color);
+            border: none;
+            padding: 15px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            font-weight: 600;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: var(--button-hover);
+            transform: translateY(-2px);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-color) !important;
+            color: white;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-color) !important;
+            color: white;
+        }
+
+        .controls-container {
+            margin-top: 15px;
+        }
+
+        .action-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: none;
+            width: 100%;
+        }
+
+        .action-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .final-screen {
+            display: none;
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .final-screen h2 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            color: #22c55e;
+            text-shadow: 0 0 15px rgba(34, 197, 94, 0.4);
+        }
+
+        .final-badge {
+            font-size: 50px;
+            margin: 15px 0;
+        }
+
+        .final-screen p {
+            font-size: 1.15rem;
+            margin-bottom: 20px;
+            color: #d1d5db;
+        }
+
+        .stats-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="crosshair-cursor" id="crosshair"></div>
+
+    <!-- Zväčšený Achievement Popup vľavo hore -->
+    <div class="achievement-popup" id="achievement-popup">
+        <div class="achievement-icon" id="ach-icon">🏆</div>
+        <div class="achievement-text">
+            <h4>Odomknutý úspech!</h4>
+            <p id="ach-message">Prešiel si 3 otázky!</p>
+        </div>
+    </div>
+
+    <div class="gaming-background">
+        <div class="bg-item">⚔️</div>
+        <div class="bg-item">🛡️</div>
+        <div class="bg-item">💎</div>
+        <div class="bg-item">🔫</div>
+        <div class="bg-item">❤️</div>
+        <div class="bg-item">⚡</div>
+    </div>
+
+    <div class="app-container">
+        <h1>Uhádni žáner hry</h1>
+        <p style="text-align:center;opacity:.8;margin:-6px 0 14px">Aký žáner má táto vymyslená hra?</p>
+
+        <div id="game-section">
+            <div class="status-bar">
+                <span id="question-counter">Otázka: 1 / 10</span>
+                <span id="score-counter">Skóre: 0</span>
+            </div>
+
+            <div class="image-container">
+                <img id="game-image" src="" alt="Ilustrácia vymyslenej hry">
+            </div>
+
+            <div class="options-container" id="options-container"></div>
+
+            <div class="controls-container">
+                <button class="action-btn" id="next-btn" onclick="nextQuestion()">Ďalšia otázka</button>
+            </div>
+        </div>
+
+        <div id="final-screen" class="final-screen">
+            <div class="final-badge">🎮🏆</div>
+            <h2>Hra úspešne dokončená!</h2>
+            <p>Prešiel si celú výzvu a dokázal svoje herné znalosti.</p>
+            
+            <div class="stats-box" id="final-score-text">
+                Skóre: X z Y hier
+            </div>
+
+            <button class="action-btn" id="restart-btn" style="display: block;" onclick="restartGame()">Hrať znova</button>
+        </div>
+    </div>
+
+    <script>
+        const crosshair = document.getElementById('crosshair');
+        window.addEventListener('mousemove', (e) => {
+            crosshair.style.left = e.clientX + 'px';
+            crosshair.style.top = e.clientY + 'px';
+        });
+
+        function showAchievement(title, message, icon) {
+            const popup = document.getElementById('achievement-popup');
+            document.getElementById('ach-icon').textContent = icon;
+            document.querySelector('.achievement-text h4').textContent = title;
+            document.getElementById('ach-message').textContent = message;
+
+            popup.classList.add('show');
+            setTimeout(() => {
+                popup.classList.remove('show');
+            }, 4000);
+        }
+
+        const questions = [
+            { image: "obrazky/zaner_sandbox.jpg", options: ["Závodná hra","Sandbox / budovanie","Logická hra","Simulácia farmy"], correct: "Sandbox / budovanie" },
+            { image: "obrazky/zaner_battleroyale.jpg", options: ["Plošinovka","Rytmická hra","Battle royale","Kartová hra"], correct: "Battle royale" },
+            { image: "obrazky/zaner_fps.jpg", options: ["Stratégia v reálnom čase","Strieľačka z prvej osoby (FPS)","Plošinovka","Párty hra"], correct: "Strieľačka z prvej osoby (FPS)" },
+            { image: "obrazky/zaner_openworld.jpg", options: ["Bojová hra","Logická hra","Závodná hra","Open world akcia"], correct: "Open world akcia" },
+            { image: "obrazky/zaner_rpg.jpg", options: ["Fantasy RPG","Športová hra","Závodná hra","Logická hra"], correct: "Fantasy RPG" },
+            { image: "obrazky/zaner_moba.jpg", options: ["Kartová hra","MOBA","Simulácia farmy","Rytmická hra"], correct: "MOBA" },
+            { image: "obrazky/zaner_sport.jpg", options: ["Bojová hra","Rytmická hra","Športová (futbalová) simulácia","Plošinovka"], correct: "Športová (futbalová) simulácia" },
+            { image: "obrazky/zaner_hrdinovia.jpg", options: ["Simulácia života","Hero shooter","Logická hra","Závodná hra"], correct: "Hero shooter" },
+            { image: "obrazky/zaner_party.jpg", options: ["Strieľačka z prvej osoby (FPS)","Závodná hra","Športová hra","Párty / dedukčná hra"], correct: "Párty / dedukčná hra" },
+            { image: "obrazky/zaner_adventura.jpg", options: ["Akčná adventúra","Závodná hra","Športová hra","Simulácia farmy"], correct: "Akčná adventúra" }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        const gameImage = document.getElementById("game-image");
+        const optionsContainer = document.getElementById("options-container");
+        const questionCounter = document.getElementById("question-counter");
+        const scoreCounter = document.getElementById("score-counter");
+        const nextBtn = document.getElementById("next-btn");
+        const gameSection = document.getElementById("game-section");
+        const finalScreen = document.getElementById("final-screen");
+        const finalScoreText = document.getElementById("final-score-text");
+
+        function initGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            gameSection.style.display = "block";
+            finalScreen.style.display = "none";
+            loadQuestion();
+        }
+
+        function restartGame() {
+            initGame();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            nextBtn.style.display = "none";
+
+            const currentQ = questions[currentQuestionIndex];
+
+            gameImage.src = currentQ.image;
+            questionCounter.textContent = `Otázka: ${currentQuestionIndex + 1} / ${questions.length}`;
+            scoreCounter.textContent = `Skóre: ${score}`;
+
+            optionsContainer.innerHTML = "";
+
+            currentQ.options.forEach(option => {
+                const button = document.createElement("button");
+                button.classList.add("option-btn");
+                button.textContent = option;
+                button.onclick = () => selectAnswer(button, option, currentQ.correct);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectAnswer(selectedButton, selectedOption, correctOption) {
+            if (answered) return;
+            answered = true;
+
+            const allButtons = optionsContainer.querySelectorAll(".option-btn");
+
+            if (selectedOption === correctOption) {
+                selectedButton.classList.add("correct");
+                score++;
+                scoreCounter.textContent = `Skóre: ${score}`;
+            } else {
+                selectedButton.classList.add("wrong");
+                allButtons.forEach(btn => {
+                    if (btn.textContent === correctOption) {
+                        btn.classList.add("correct");
+                    }
+                });
+            }
+
+            allButtons.forEach(btn => btn.disabled = true);
+
+            if (currentQuestionIndex === 2) {
+                showAchievement("Začiatok v malíčku!", "Zvládol si prvých 3 otázok!", "🥉");
+            } else if (currentQuestionIndex === 5) {
+                showAchievement("Hráč v polovici!", "Máš za sebou už 6 otázok!", "🥈");
+            } else if (currentQuestionIndex === 8) {
+                showAchievement("Skoro v cieli!", "Zostáva posledná otázka!", "🥇");
+            }
+
+            if (currentQuestionIndex < questions.length - 1) {
+                nextBtn.textContent = "Ďalšia otázka";
+            } else {
+                nextBtn.textContent = "Zistiť výsledok";
+            }
+            nextBtn.style.display = "block";
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            gameSection.style.display = "none";
+            finalScreen.style.display = "block";
+            finalScoreText.innerHTML = `Tvoje konečné skóre: <strong>${score} / ${questions.length}</strong>`;
+            
+            showAchievement("Legenda!", "Úspešne si dohral celú hru!", "👑");
+        }
+
+        window.onload = initGame;
+    </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html" style="color:inherit">O obrázkoch</a></p>
+</body>
+</html>

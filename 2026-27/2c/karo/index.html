@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spoznaj známe stavby</title>
+
+
+<style>
+    :root {
+      --bg-dark: #0B132B;
+      --bg-card: #1C2541;
+      --bg-card-hover: #263359;
+      --accent-gold: #FFD166;
+      --text-white: #FFFFFF;
+      --text-muted: #A0AEC0;
+      --correct-blue: #0077B6;
+      --wrong-red: #EF476F;
+      --border-color: rgba(255, 255, 255, 0.1);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-soft: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top center, #1C2541 0%, #0B132B 80%);
+      color: var(--text-white);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 580px;
+      background: rgba(28, 37, 65, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-soft);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Hlavička a skóre */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .badge-progress {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 6px 14px;
+      border-radius: 20px;
+    }
+
+    .stars-counter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      font-size: 1.15rem;
+      background: rgba(255, 209, 102, 0.12);
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 209, 102, 0.25);
+    }
+
+    .stars-counter svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--accent-gold);
+    }
+
+    /* Karty a stavy obrazovky */
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+      animation: fadeIn 0.35s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Úvodná obrazovka */
+    h1.app-title {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #FFFFFF 40%, var(--accent-gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-img-box {
+      width: 100%;
+      height: 250px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin: 18px 0;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      border: 1px solid var(--border-color);
+      position: relative;
+    }
+
+    .hero-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .lead-text {
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    /* Tlačidlá */
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #FFD166 0%, #E2A829 100%);
+      color: #0B132B;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.5px;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 6px 18px rgba(255, 209, 102, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(255, 209, 102, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    /* Kvízová obrazovka */
+    .photo-wrapper {
+      width: 100%;
+      height: 260px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 18px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      background: #111A33;
+    }
+
+    .photo-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+
+    /* Prepínač režimu odpovedania */
+    .mode-switch {
+      display: flex;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 4px;
+      border-radius: 12px;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      background: rgba(255, 255, 255, 0.15);
+      color: var(--text-white);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    /* Možnosti (výber z 3) */
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .option-btn {
+      width: 100%;
+      padding: 14px 18px;
+      text-align: left;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-white);
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Textový vstup */
+    .text-input-wrap {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .text-input {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      color: var(--text-white);
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .btn-submit-text {
+      padding: 0 20px;
+      background: var(--accent-gold);
+      color: var(--bg-dark);
+      border: none;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Špeciálne stavy odpovedí */
+    .correct-state {
+      background: var(--correct-blue) !important;
+      border-color: #48CAE4 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 0 20px rgba(0, 119, 182, 0.65);
+      position: relative;
+    }
+
+    .correct-state::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 40%;
+      height: 200%;
+      background: linear-gradient(
+        60deg,
+        rgba(255, 255, 255, 0) 10%,
+        rgba(255, 255, 255, 0.6) 50%,
+        rgba(255, 255, 255, 0) 90%
+      );
+      transform: rotate(25deg);
+      animation: shimmer 1s ease-out;
+    }
+
+    @keyframes shimmer {
+      from { left: -60%; }
+      to { left: 140%; }
+    }
+
+    .wrong-state {
+      background: var(--wrong-red) !important;
+      border-color: #FF758F !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 0 16px rgba(239, 71, 111, 0.5);
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    /* Spodný informačný panel po odpovedi */
+    .feedback-box {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      width: 100%;
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .feedback-box.active {
+      display: flex;
+    }
+
+    .feedback-box.correct {
+      background: rgba(0, 119, 182, 0.25);
+      border: 1px solid rgba(72, 202, 228, 0.4);
+      color: #ADE8F4;
+    }
+
+    .feedback-box.wrong {
+      background: rgba(239, 71, 111, 0.2);
+      border: 1px solid rgba(239, 71, 111, 0.4);
+      color: #FFA6BC;
+    }
+
+    .btn-next {
+      padding: 8px 16px;
+      background: #FFFFFF;
+      color: var(--bg-dark);
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Záverečná obrazovka */
+    .score-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 209, 102, 0.2) 0%, rgba(28, 37, 65, 0.8) 80%);
+      border: 3px solid var(--accent-gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 20px 0;
+      box-shadow: 0 0 25px rgba(255, 209, 102, 0.35);
+    }
+
+    .score-number {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+    }
+
+    .score-total {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 480px) {
+      .app-container {
+        padding: 18px;
+      }
+      .photo-wrapper, .hero-img-box {
+        height: 210px;
+      }
+      h1.app-title {
+        font-size: 1.65rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Horná lišta so skóre a progresom -->
+    <div class="top-bar" id="topBar" style="display: none;">
+      <span class="badge-progress" id="progressText">Otázka 1 / 10</span>
+      <div class="stars-counter">
+        <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        <span id="starCount">0</span>
+      </div>
+    </div>
+
+    <!-- 1. ÚVODNÁ OBRAZOVKA -->
+    <div class="screen active" id="startScreen">
+      <h1 class="app-title">Spoznaj známe stavby</h1>
+      <p class="lead-text">Otestuj svoje vedomosti a zisti, ako dobre poznáš najikonickejšie architektonické pamiatky sveta.</p>
+      
+      <div class="hero-img-box">
+        <img src="obrazky/eiffel.jpg" alt="Eiffelova veža">
+      </div>
+
+      <button class="btn-primary" id="btnStart">SPUSTIŤ KVÍZ</button>
+    </div>
+
+    <!-- 2. KVÍZOVÁ OBRAZOVKA -->
+    <div class="screen" id="quizScreen">
+      <div class="photo-wrapper">
+        <img id="landmarkImage" src="" alt="Spoznaj stavbu" />
+      </div>
+
+      <!-- Prepínač režimu -->
+      <div class="mode-switch">
+        <button class="mode-btn active" id="modeSelectBtn">Výber z 3 možností</button>
+        <button class="mode-btn" id="modeTextBtn">Napísať odpoveď</button>
+      </div>
+
+      <!-- Výber z 3 možností -->
+      <div class="options-grid" id="optionsContainer"></div>
+
+      <!-- Textový vstup -->
+      <div class="text-input-wrap" id="textInputContainer" style="display: none;">
+        <input type="text" class="text-input" id="answerTextInput" placeholder="Zadaj názov stavby..." autocomplete="off" />
+        <button class="btn-submit-text" id="btnSubmitText">Odoslať</button>
+      </div>
+
+      <!-- Spodný feedback po vyhodnotení -->
+      <div class="feedback-box" id="feedbackBox">
+        <span id="feedbackMessage">Výborne!</span>
+        <button class="btn-next" id="btnNext">ĎALEJ ➔</button>
+      </div>
+    </div>
+
+    <!-- 3. ZÁVEREČNÁ OBRAZOVKA -->
+    <div class="screen" id="endScreen">
+      <h1 class="app-title">Koniec kvízu!</h1>
+      <p class="lead-text" id="finalMessage">Gratulujeme k dokončeniu poznávačky.</p>
+      
+      <div class="score-circle">
+        <span class="score-number" id="finalStars">0</span>
+        <span class="score-total">z 10 hviezd</span>
+      </div>
+
+      <button class="btn-primary" id="btnRestart">HRAŤ ZNOVA</button>
+    </div>
+  </div>
+
+  <script>
+    // DÁTOVÝ SÚBOR 10 ZNÁMYCH STAVIEB
+    const landmarks = [
+      {
+        name: "Opera v Sydney",
+        country: "Austrália",
+        image: "obrazky/photo-1624138784614-87fd1b6528f8.jpg",
+        distractors: ["Elbphilharmonie", "Guggenheimovo múzeum"]
+      },
+      {
+        name: "Zámok Neuschwanstein",
+        country: "Nemecko",
+        image: "obrazky/photo-1544085311-11a028465b03.jpg",
+        distractors: ["Zámok Hluboká", "Bojnický zámok"]
+      },
+      {
+        name: "Tádž Mahál",
+        country: "India",
+        image: "obrazky/photo-1564507592333-c60657eea523.jpg",
+        distractors: ["Mešita šejka Zayeda", "Chrám Lotusu"]
+      },
+      {
+        name: "Sagrada Família",
+        country: "Španielsko",
+        image: "obrazky/sagrada.jpg",
+        distractors: ["Katedrála Notre-Dame", "Katedrála v Miláne"]
+      },
+      {
+        name: "Koloseum",
+        country: "Taliansko",
+        image: "obrazky/photo-1552832230-c0197dd311b5.jpg",
+        distractors: ["Panteón", "Aténska Akropola"]
+      },
+      {
+        name: "Eiffelova veža",
+        country: "Francúzsko",
+        image: "obrazky/photo-1511739001486-6bfe10ce785f.jpg",
+        distractors: ["Tokijská veža", "Burdž Chalífa"]
+      },
+      {
+        name: "Big Ben",
+        country: "Spojené kráľovstvo",
+        image: "obrazky/photo-1529655683826-aba9b3e77383.jpg",
+        distractors: ["Westminsterské opátstvo", "Tower Bridge"]
+      },
+      {
+        name: "Burdž Chalífa",
+        country: "Spojené arabské emiráty",
+        image: "obrazky/photo-1512453979798-5ea266f8880c.jpg",
+        distractors: ["Šanghajská veža", "Taipei 101"]
+      },
+      {
+        name: "Chrám Vasilija Blaženého",
+        country: "Rusko",
+        image: "obrazky/photo-1513622470522-26c3c8a854bc.jpg",
+        distractors: ["Hagia Sofia", "Katedrála sv. Izáka"]
+      },
+      {
+        name: "Elbphilharmonie",
+        country: "Nemecko",
+        image: "obrazky/photo-1582201942988-13e60e4556ee.jpg",
+        distractors: ["Opera v Sydney", "Walt Disney Concert Hall"]
+      }
+    ];
+
+    // ZVUKOVÉ EFEKTY (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration, delay = 0) {
+      setTimeout(() => {
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      }, delay * 1000);
+    }
+
+    function playSuccessSound() {
+      // Fanfára v akorde (Dúr)
+      playTone(523.25, 'triangle', 0.18, 0);       // C5
+      playTone(659.25, 'triangle', 0.18, 0.08);    // E5
+      playTone(783.99, 'triangle', 0.35, 0.16);    // G5
+    }
+
+    function playErrorSound() {
+      // Dvojitý hlbší tón
+      playTone(220, 'sawtooth', 0.18, 0);          // A3
+      playTone(185, 'sawtooth', 0.25, 0.12);       // F#3
+    }
+
+    // STAV HRY
+    let currentIndex = 0;
+    let stars = 0;
+    let answerMode = 'select'; // 'select' alebo 'text'
+    let isAnswered = false;
+
+    // DOM PRVKY
+    const startScreen = document.getElementById('startScreen');
+    const quizScreen = document.getElementById('quizScreen');
+    const endScreen = document.getElementById('endScreen');
+    const topBar = document.getElementById('topBar');
+
+    const btnStart = document.getElementById('btnStart');
+    const btnRestart = document.getElementById('btnRestart');
+    const btnNext = document.getElementById('btnNext');
+
+    const progressText = document.getElementById('progressText');
+    const starCount = document.getElementById('starCount');
+    const landmarkImage = document.getElementById('landmarkImage');
+
+    const optionsContainer = document.getElementById('optionsContainer');
+    const textInputContainer = document.getElementById('textInputContainer');
+    const answerTextInput = document.getElementById('answerTextInput');
+    const btnSubmitText = document.getElementById('btnSubmitText');
+
+    const modeSelectBtn = document.getElementById('modeSelectBtn');
+    const modeTextBtn = document.getElementById('modeTextBtn');
+
+    const feedbackBox = document.getElementById('feedbackBox');
+    const feedbackMessage = document.getElementById('feedbackMessage');
+    const finalStars = document.getElementById('finalStars');
+    const finalMessage = document.getElementById('finalMessage');
+
+    // OVLÁDANIE PREPÍNAČA REŽIMOV
+    modeSelectBtn.addEventListener('click', () => {
+      if (isAnswered) return;
+      answerMode = 'select';
+      modeSelectBtn.classList.add('active');
+      modeTextBtn.classList.remove('active');
+      optionsContainer.style.display = 'flex';
+      textInputContainer.style.display = 'none';
+    });
+
+    modeTextBtn.addEventListener('click', () => {
+      if (isAnswered) return;
+      answerMode = 'text';
+      modeTextBtn.classList.add('active');
+      modeSelectBtn.classList.remove('active');
+      optionsContainer.style.display = 'none';
+      textInputContainer.style.display = 'flex';
+      answerTextInput.focus();
+    });
+
+    // ŠTART A REŠTART
+    btnStart.addEventListener('click', startGame);
+    btnRestart.addEventListener('click', startGame);
+
+    function startGame() {
+      currentIndex = 0;
+      stars = 0;
+      starCount.textContent = '0';
+
+      startScreen.classList.remove('active');
+      endScreen.classList.remove('active');
+      quizScreen.classList.add('active');
+      topBar.style.display = 'flex';
+
+      loadQuestion(currentIndex);
+    }
+
+    // NAČÍTANIE OTÁZKY
+    function loadQuestion(index) {
+      isAnswered = false;
+      const current = landmarks[index];
+
+      progressText.textContent = `Otázka ${index + 1} / ${landmarks.length}`;
+      landmarkImage.src = current.image;
+
+      // Reset feedback boxu a vstupov
+      feedbackBox.classList.remove('active', 'correct', 'wrong');
+      answerTextInput.value = '';
+      answerTextInput.disabled = false;
+      btnSubmitText.disabled = false;
+
+      // Pripraviť 3 možnosti (1 správna + 2 nesprávne) v náhodnom poradí
+      const choices = [current.name, ...current.distractors].sort(() => Math.random() - 0.5);
+
+      optionsContainer.innerHTML = '';
+      choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = choice;
+        btn.addEventListener('click', () => handleAnswer(choice, btn));
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    // VYHODNOTENIE ODPOVEDE
+    function handleAnswer(userAnswer, targetBtn = null) {
+      if (isAnswered) return;
+      isAnswered = true;
+
+      const current = landmarks[currentIndex];
+      const normalizedUser = normalizeText(userAnswer);
+      const normalizedCorrect = normalizeText(current.name);
+
+      const isCorrect = normalizedUser.includes(normalizedCorrect) || normalizedCorrect.includes(normalizedUser);
+
+      // Zablokovať všetky možnosti
+      const allButtons = optionsContainer.querySelectorAll('.option-btn');
+      allButtons.forEach(btn => {
+        btn.disabled = true;
+        if (normalizeText(btn.textContent) === normalizedCorrect) {
+          btn.classList.add('correct-state');
+        }
+      });
+
+      if (answerMode === 'text') {
+        answerTextInput.disabled = true;
+        btnSubmitText.disabled = true;
+      }
+
+      if (isCorrect) {
+        stars++;
+        starCount.textContent = stars;
+        playSuccessSound();
+
+        if (targetBtn) {
+          targetBtn.classList.add('correct-state');
+        }
+
+        feedbackBox.classList.add('active', 'correct');
+        feedbackMessage.textContent = `Správne! Je to ${current.name} (${current.country}).`;
+      } else {
+        playErrorSound();
+
+        if (targetBtn) {
+          targetBtn.classList.add('wrong-state');
+        }
+
+        feedbackBox.classList.add('active', 'wrong');
+        feedbackMessage.textContent = `Nesprávne. Správna odpoveď je ${current.name} (${current.country}).`;
+      }
+    }
+
+    // Pomocné očistenie textu od diakritiky a medzier na porovnanie
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+    }
+
+    // Odoslanie textu cez Enter alebo klik
+    btnSubmitText.addEventListener('click', () => {
+      const val = answerTextInput.value.trim();
+      if (!val) return;
+      handleAnswer(val);
+    });
+
+    answerTextInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        const val = answerTextInput.value.trim();
+        if (!val) return;
+        handleAnswer(val);
+      }
+    });
+
+    // ĎALŠIA OTÁZKA ALEBO KONIEC
+    btnNext.addEventListener('click', () => {
+      currentIndex++;
+      if (currentIndex < landmarks.length) {
+        loadQuestion(currentIndex);
+      } else {
+        showEndScreen();
+      }
+    });
+
+    function showEndScreen() {
+      quizScreen.classList.remove('active');
+      endScreen.classList.add('active');
+      topBar.style.display = 'none';
+
+      finalStars.textContent = stars;
+
+      if (stars === 10) {
+        finalMessage.textContent = "Neuveriteľné! Získal si plný počet hviezd, si majster svetovej architektúry!";
+      } else if (stars >= 7) {
+        finalMessage.textContent = "Skvelý výsledok! Máš výborný prehľad o svetových pamiatkach.";
+      } else if (stars >= 4) {
+        finalMessage.textContent = "Dobrý pokus! Zopár stavieb ťa prekvapilo, skús to znova a dosiahni plné skóre.";
+      } else {
+        finalMessage.textContent = "Nezúfaj! Architektúra je pestrá, zahraj si znova a spoznaj všetky pamiatky.";
+      }
+    }
+  </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">Zdroje obrázkov</a></p>
+</body>
+</html>

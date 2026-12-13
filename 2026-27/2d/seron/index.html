@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NERD – uhádni film alebo seriál z mému</title>
+<!--
+  Interpretácia zadania: z návrhu som vybral Nápad A (NERD) – meme z filmu/seriálu a výber z 3 možností, bod za správnu odpoveď, na konci súčet bodov.
+  Skutočné meme zábery z filmov sa použiť nedajú (cudzie obrázky), preto sú memy vlastné: veľké emoji ako "obrázok" a text hore/dole; Nápad B (obaly piesní) sa nerobil.
+-->
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;background:#12122a;
+    background-image:radial-gradient(circle at 20% 10%,#3a1c71 0,transparent 45%),radial-gradient(circle at 85% 90%,#0f6b8f 0,transparent 45%)}
+  main{max-width:620px;margin:0 auto;padding:16px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+  .panel{background:#ffffff14;border:1px solid #ffffff30;border-radius:18px;padding:18px;text-align:center;backdrop-filter:blur(4px)}
+  h1{font-size:clamp(46px,13vw,80px);margin:4px 0;letter-spacing:6px;font-weight:900;
+    background:linear-gradient(90deg,#ffd200,#ff5f6d);-webkit-background-clip:text;background-clip:text;color:transparent}
+  p{line-height:1.5}
+  .btn{font:inherit;font-size:20px;font-weight:800;color:#1a1a2e;background:linear-gradient(#ffe259,#ffa751);border:0;border-radius:30px;padding:12px 36px;cursor:pointer;box-shadow:0 4px 0 #b36b1d;margin-top:10px}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b36b1d}
+  .hidden{display:none!important}
+  .top{display:flex;justify-content:space-between;font-size:18px;margin-bottom:8px}
+  .bar{height:8px;background:#ffffff33;border-radius:5px;overflow:hidden;margin-bottom:12px}
+  .bar i{display:block;height:100%;width:0;background:#ffd200;transition:width .3s}
+  /* meme karta */
+  .meme{position:relative;height:min(78vw,340px);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:4px solid #fff;box-shadow:0 6px 18px #0008}
+  .meme .em{font-size:min(22vw,100px);line-height:1;white-space:nowrap;text-shadow:0 6px 12px #0006;letter-spacing:6px}
+  .meme .tx{position:absolute;left:0;right:0;padding:6px 10px;font-family:Impact,"Arial Black",sans-serif;font-weight:900;text-transform:uppercase;
+    font-size:clamp(14px,4vw,24px);line-height:1.1;color:#fff;
+    text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 3px 0 #000}
+  .meme .t1{top:0;padding-bottom:0}.meme .t2{bottom:0}
+  .q{margin:12px 0 4px;font-size:18px}
+  .opts{display:grid;gap:10px;margin-top:8px}
+  .opt{font:inherit;font-size:19px;font-weight:600;color:#fff;background:#2b2b5e;border:2px solid #7d7dd6;border-radius:12px;padding:12px;cursor:pointer}
+  .opt:hover:not(:disabled){background:#40408a}
+  .opt.ok{background:#1f9d55;border-color:#9ef0bd}
+  .opt.bad{background:#c0392b;border-color:#ffb4aa}
+  .msg{min-height:26px;font-weight:700;margin-top:10px;font-size:19px}
+  .big{font-size:64px;margin:8px 0}
+  .res{font-size:22px}
+</style>
+</head>
+<body>
+<main>
+  <!-- úvod -->
+  <section id="intro" class="panel">
+    <div style="font-size:52px">🎬 🍿 🤓</div>
+    <h1>NERD</h1>
+    <p>Pozri sa na meme, ktorý je vyrobený z emoji, a uhádni, z akého filmu alebo seriálu pochádza.<br>
+       Čaká ťa <b id="nq">10</b> otázok, pri každej vyberieš jednu z 3 možností. Za správnu odpoveď získaš bod.</p>
+    <button class="btn" id="start">START</button>
+  </section>
+
+  <!-- hra -->
+  <section id="game" class="panel hidden">
+    <div class="top"><span id="qn"></span><span>⭐ <b id="sc">0</b></span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="meme" id="meme"><span class="tx t1" id="t1"></span><span class="em" id="em"></span><span class="tx t2" id="t2"></span></div>
+    <div class="q">Z akého filmu alebo seriálu je tento meme?</div>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg"></div>
+    <button class="btn hidden" id="next">Ďalej</button>
+  </section>
+
+  <!-- výsledok -->
+  <section id="end" class="panel hidden">
+    <div class="big" id="medal">🏆</div>
+    <h2 style="margin:0">Koniec hry</h2>
+    <p class="res">Získal si <b id="fs">0</b> z <b id="ft">10</b> bodov.</p>
+    <p id="hod"></p>
+    <button class="btn" id="again">Hrať znova</button>
+  </section>
+</main>
+
+<script>
+// ===== DÁTA (sem môžeš pridávať a meniť) =====
+// em = emoji "obrázok", hore/dole = text memu (vlastný popis, nie citát), bg = pozadie, spravne = názov, ostatne sa berú z iných položiek
+const MEMY = [
+  {em:"🚢🧊",   hore:"Vraj sa táto loď nedá potopiť",       dole:"Ľadovec mal iný názor",                      bg:"linear-gradient(#0b3d66,#1c7ab8)", spravne:"Titanic"},
+  {em:"🦁👑",   hore:"Malý lev má byť budúci kráľ",         dole:"Strýko má s trónom iné plány",               bg:"linear-gradient(#f2994a,#c0392b)", spravne:"Leví kráľ"},
+  {em:"🐠🌊",   hore:"Otec hľadá stratené dieťa v oceáne",  dole:"Pomáha mu modrá ryba s krátkou pamäťou",     bg:"linear-gradient(#00b4db,#0083b0)", spravne:"Hľadá sa Nemo"},
+  {em:"❄️👸⛄", hore:"Kráľovná omylom zmrazila celé kráľovstvo", dole:"Snehuliak miluje letné objatia",         bg:"linear-gradient(#a8e0ff,#4a7bd6)", spravne:"Ľadové kráľovstvo"},
+  {em:"🧌🧅",   hore:"Zelený obor chce mať v močiari pokoj", dole:"Lenže sa mu tam nasťahujú rozprávkové bytosti", bg:"linear-gradient(#6a9a2b,#2e5d1e)", spravne:"Shrek"},
+  {em:"⚡🧙🦉", hore:"Chlapec s jazvou v tvare blesku",     dole:"Dostal list od sovy do čarodejníckej školy", bg:"linear-gradient(#5b2a86,#1c1c5e)", spravne:"Harry Potter"},
+  {em:"🦖🏝️",  hore:"Zábavný park plný oživených dinosaurov", dole:"Čo by sa len mohlo pokaziť?",             bg:"linear-gradient(#3a7d2b,#9c6b1e)", spravne:"Jurassic Park"},
+  {em:"🤠🚀🧸", hore:"Hračky ožijú, keď odídeš z izby",     dole:"Kovboj a vesmírny strážca sa nemusia",       bg:"linear-gradient(#56ccf2,#2f80ed)", spravne:"Toy Story"},
+  {em:"⚔️🌌",  hore:"Svetelné meče a tajomná Sila",        dole:"Dávno, v ďalekej galaxii",                   bg:"linear-gradient(#000,#1b2a6b)",    spravne:"Star Wars"},
+  {em:"🦑🔴🟢", hore:"Ľudia hrajú detské hry o veľkú výhru", dole:"Kto prehrá, vypadne z hry",                 bg:"linear-gradient(#e91e8c,#0e8f7e)", spravne:"Hra na kalmára"},
+  {em:"👾🚲🔦", hore:"Partia detí na bicykloch hľadá kamarátku", dole:"Pod mestom je prevrátený svet",         bg:"linear-gradient(#7b0d1e,#1a0a2e)", spravne:"Stranger Things"},
+  {em:"🖤🕷️",  hore:"Dcéra rodiny Addamsovcov chodí do školy Nevermore", dole:"Usmievať sa nebude",            bg:"linear-gradient(#222,#4b3a6b)",    spravne:"Wednesday"},
+  {em:"💍🌋",   hore:"Malý hobit nesie prsteň k sopke",     dole:"Jediná cesta vedie cez Mordor",              bg:"linear-gradient(#2e7d32,#a14a1c)", spravne:"Pán prsteňov"}
+];
+const POCET = 10; // počet otázok v jednej hre
+
+// ===== HRA =====
+const $ = id => document.getElementById(id);
+let otazky = [], idx = 0, body = 0, zamknute = false;
+function mix(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function ukaz(id){ ["intro","game","end"].forEach(x=>$(x).classList.toggle("hidden", x!==id)); }
+
+function zacni(){
+  otazky = mix(MEMY).slice(0, POCET); idx = 0; body = 0;
+  ukaz("game"); nacitaj();
+}
+function nacitaj(){
+  zamknute = false;
+  const m = otazky[idx];
+  $("qn").textContent = "Otázka "+(idx+1)+"/"+otazky.length;
+  $("sc").textContent = body;
+  $("prog").style.width = (idx/otazky.length*100)+"%";
+  $("meme").style.background = m.bg;
+  $("em").textContent = m.em; $("t1").textContent = m.hore; $("t2").textContent = m.dole;
+  $("msg").textContent = ""; $("next").classList.add("hidden");
+  // 3 možnosti: správna + 2 iné názvy
+  const ine = mix(MEMY.filter(x=>x.spravne!==m.spravne)).slice(0,2).map(x=>x.spravne);
+  $("opts").innerHTML = "";
+  mix([m.spravne].concat(ine)).forEach(n=>{
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = n;
+    b.onclick = ()=>odpoved(b, n);
+    $("opts").appendChild(b);
+  });
+}
+function odpoved(b, n){
+  if (zamknute) return; zamknute = true;
+  const m = otazky[idx];
+  document.querySelectorAll(".opt").forEach(x=>{ x.disabled = true; if (x.textContent===m.spravne) x.classList.add("ok"); });
+  if (n === m.spravne){ body++; $("sc").textContent = body; $("msg").textContent = "Správne! +1 bod 🎉"; }
+  else { b.classList.add("bad"); $("msg").textContent = "Nie, správne bolo: "+m.spravne; }
+  $("next").textContent = (idx+1 === otazky.length) ? "Zobraziť výsledok" : "Ďalej";
+  $("next").classList.remove("hidden");
+}
+function dalej(){
+  idx++;
+  if (idx >= otazky.length) koniec(); else nacitaj();
+}
+function koniec(){
+  const n = otazky.length;
+  $("fs").textContent = body; $("ft").textContent = n;
+  let medaila = "🙂", text = "Skús to ešte raz, filmy ťa čakajú!";
+  if (body === n){ medaila = "🏆"; text = "Perfektné! Si pravý NERD!"; }
+  else if (body >= n*0.7){ medaila = "🥇"; text = "Skvelé, vieš veľa o filmoch a seriáloch."; }
+  else if (body >= n*0.4){ medaila = "🥈"; text = "Celkom dobré, ešte trochu potrénuj."; }
+  $("medal").textContent = medaila; $("hod").textContent = text;
+  ukaz("end");
+}
+$("nq").textContent = POCET;
+$("start").onclick = zacni; $("next").onclick = dalej; $("again").onclick = zacni;
+</script>
+</body>
+</html>

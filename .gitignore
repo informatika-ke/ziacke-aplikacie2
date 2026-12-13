@@ -1,0 +1,15 @@
+/ziaci/
+/pisomky/
+*.csv
+*.xlsx
+.env
+.env.local
+.env*.local
+node_modules/
+.vercel/
+
+# do repozitára len zmenšené obrázky (WebP), nie veľké originály
+advent/2026/obrazky/*.png
+
+# žiacke podklady (mená žiakov) – nikdy nie do Gitu
+/WEB_Aplikacie_2rocnik/

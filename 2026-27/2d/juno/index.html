@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poznáš to? – Hudobný kvíz (žánre)</title>
+  <style>
+    :root {
+      --wine: #762f3d;
+      --wine-dark: #4a1d27;
+      --cream: #eadcc4;
+      --paper: #f3eadb;
+      --ink: #211b19;
+      --muted: #a99a86;
+      --gold: #b89a68;
+      --green: #47764e;
+      --red: #9c3d3d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--paper);
+      background:
+        radial-gradient(ellipse at 50% 0%, #442a2b 0%, #21191a 58%, #151213 100%);
+      font-family: Georgia, "Times New Roman", serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 18px;
+    }
+
+    .app {
+      width: min(940px, 100%);
+      border: 1px solid rgba(184,154,104,.55);
+      background: rgba(28, 22, 22, .94);
+      box-shadow: 0 22px 70px rgba(0,0,0,.48);
+      padding: 34px;
+      position: relative;
+    }
+
+    .app::before, .app::after {
+      content: "✦";
+      position: absolute;
+      color: var(--gold);
+      font-size: 19px;
+      top: 13px;
+    }
+    .app::before { left: 16px; }
+    .app::after { right: 16px; }
+
+    .topline {
+      text-align: center;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      font: 11px Arial, sans-serif;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0;
+      color: var(--cream);
+      font-size: clamp(38px, 6vw, 62px);
+      font-weight: normal;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #c5b59f;
+      margin: 9px 0 26px;
+      font-style: italic;
+      font-size: 17px;
+    }
+
+    .ornament {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--gold);
+      margin: 22px 0;
+      letter-spacing: 5px;
+      justify-content: center;
+    }
+    .ornament::before, .ornament::after {
+      content: "";
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+      flex: 1;
+    }
+    .ornament::after { transform: scaleX(-1); }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .intro-copy {
+      max-width: 650px;
+      margin: 0 auto;
+      color: #e2d5c2;
+      line-height: 1.75;
+      text-align: center;
+      font-size: 17px;
+    }
+
+    .rules {
+      background: rgba(234,220,196,.07);
+      border: 1px solid rgba(184,154,104,.35);
+      padding: 18px 22px;
+      margin: 25px auto;
+      max-width: 650px;
+      color: #d7c8b3;
+      line-height: 1.7;
+    }
+    .rules strong { color: var(--cream); }
+
+    button {
+      border: 1px solid var(--gold);
+      background: var(--cream);
+      color: var(--wine-dark);
+      padding: 13px 24px;
+      font: bold 14px Arial, sans-serif;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      transition: .18s ease;
+      text-transform: uppercase;
+    }
+    button:hover:not(:disabled) {
+      background: #fff3df;
+      transform: translateY(-2px);
+      box-shadow: 0 7px 18px rgba(0,0,0,.25);
+    }
+    button:disabled { cursor: default; opacity: .8; }
+    .primary {
+      display: block;
+      margin: 26px auto 0;
+      min-width: 190px;
+      background: var(--wine);
+      color: var(--cream);
+      border-color: #a96a73;
+    }
+    .primary:hover:not(:disabled) { background: #8d3c4b; }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .hud-item {
+      border: 1px solid rgba(184,154,104,.38);
+      padding: 12px;
+      text-align: center;
+      background: rgba(255,255,255,.025);
+    }
+    .hud-label {
+      display: block;
+      color: var(--muted);
+      font: 10px Arial, sans-serif;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+    .hud-value {
+      color: var(--cream);
+      font: 23px Georgia, serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .photo-frame {
+      width: min(530px, 100%);
+      height: 330px;
+      margin: 0 auto 23px;
+      padding: 8px;
+      border: 1px solid var(--gold);
+      background: #100e0e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .missing {
+      display: none;
+      color: #e8cda7;
+      text-align: center;
+      line-height: 1.6;
+      padding: 22px;
+    }
+    .missing strong { display: block; font-size: 19px; margin-bottom: 8px; }
+    .missing button { margin-top: 15px; }
+
+    .answers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-width: 690px;
+      margin: 0 auto;
+    }
+    .answer {
+      min-height: 58px;
+      background: var(--paper);
+      border: 1px solid #c8b594;
+      color: #382a25;
+      font: 16px Georgia, serif;
+      letter-spacing: .2px;
+      text-transform: none;
+      padding: 14px;
+    }
+    .answer.correct {
+      background: var(--green);
+      color: white;
+      border-color: #82a886;
+    }
+    .answer.wrong {
+      background: var(--red);
+      color: white;
+      border-color: #c77b7b;
+    }
+    .answer:disabled { opacity: 1; }
+
+    .feedback {
+      min-height: 28px;
+      text-align: center;
+      margin-top: 16px;
+      color: #d7c8b3;
+      font-style: italic;
+    }
+
+    .result-number {
+      text-align: center;
+      font-size: 46px;
+      color: var(--cream);
+      margin: 16px 0 5px;
+    }
+    .result-label {
+      text-align: center;
+      color: #c5b59f;
+      font-style: italic;
+      font-size: 18px;
+    }
+    .result-rating {
+      text-align: center;
+      color: #d5b77e;
+      font-size: 29px;
+      margin: 22px 0;
+    }
+    .result-details {
+      text-align: center;
+      line-height: 1.9;
+      color: #dfd1bd;
+      font-size: 18px;
+    }
+
+    .footer-note {
+      text-align: center;
+      color: #85786c;
+      font: 10px Arial, sans-serif;
+      letter-spacing: 1px;
+      margin-top: 28px;
+    }
+
+    @media (max-width: 650px) {
+      .app { padding: 28px 17px; }
+      .hud { gap: 6px; }
+      .hud-item { padding: 9px 4px; }
+      .hud-value { font-size: 18px; }
+      .photo-frame { height: 260px; }
+      .answers { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topline">Hudobná poznávačka</div>
+    <h1>Poznáš to?</h1>
+    <p class="subtitle">Poznáš hudobné žánre podľa obrázka?</p>
+    <div class="ornament">✧</div>
+
+    <section id="intro" class="screen active">
+      <p class="intro-copy">
+        Otestuj si, ako dobre poznáš hudobné žánre. Čaká ťa desať
+        ilustrácií a pri každej štyri možnosti.
+      </p>
+      <div class="rules">
+        <strong>Pravidlá hry</strong><br>
+        • Vyber jednu správnu odpoveď zo štyroch možností.<br>
+        • Za nesprávnu odpoveď sa pripočítajú 2 sekundy.<br>
+        • Každý žáner sa ako správna odpoveď objaví iba raz.<br>
+        • Čas sa začne merať po stlačení tlačidla SPUSTIŤ.
+      </div>
+      <button class="primary" id="startBtn">Spustiť</button>
+    </section>
+
+    <section id="quiz" class="screen">
+      <div class="hud">
+        <div class="hud-item">
+          <span class="hud-label">Čas</span>
+          <span class="hud-value" id="timer">00:00</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Otázka</span>
+          <span class="hud-value" id="questionNumber">1/10</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Správne</span>
+          <span class="hud-value" id="correctCount">0</span>
+        </div>
+      </div>
+
+      <div class="photo-frame">
+        <img id="artistPhoto" alt="Ilustrácia hudobného žánru">
+        <div id="missingMessage" class="missing">
+          <strong>Obrázok sa nenašiel.</strong>
+          Skontroluj, či je obrázok uložený v priečinku 03_OBRAZKY
+          a či má správny názov súboru.
+          <br>
+          <button id="skipMissingBtn">Pokračovať</button>
+        </div>
+      </div>
+
+      <div id="answers" class="answers"></div>
+      <div id="feedback" class="feedback" aria-live="polite"></div>
+    </section>
+
+    <section id="result" class="screen">
+      <div class="topline">Koniec hry</div>
+      <div class="result-number" id="finalScore">0/10</div>
+      <div class="result-label">správnych odpovedí</div>
+      <div class="ornament">✧</div>
+      <div class="result-details">
+        Celkový čas: <strong id="finalTime">00:00</strong>
+      </div>
+      <div class="result-rating" id="rating">Skús to znova!</div>
+      <button class="primary" id="playAgainBtn">Hrať znova</button>
+    </section>
+
+    <div class="footer-note">POZNÁŠ TO? &nbsp; • &nbsp; HUDBA OD 80. ROKOV PO SÚČASNOSŤ</div>
+  </main>
+
+  <script>
+    // Názvy žánrov sú v tomto súbore, ilustrácie sú v priečinku obrazky/ (názvy súborov nižšie).
+    // Ak fotka chýba, zobrazí sa neutrálny placeholder.
+    const PLACEHOLDER = "data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#4a1d27"/><circle cx="200" cy="120" r="48" fill="#762f3d"/><path d="M100 260c0-60 45-90 100-90s100 30 100 90z" fill="#762f3d"/><text x="200" y="285" text-anchor="middle" font-family="Arial" font-size="18" fill="#eadcc4">Sem príde fotka</text></svg>');
+    const artists = [
+      { name: 'Pop', image: "obrazky/pop.jpg" },
+      { name: 'Rock', image: "obrazky/rock.jpg" },
+      { name: 'Hip-hop', image: "obrazky/hiphop.jpg" },
+      { name: 'Jazz', image: "obrazky/jazz.jpg" },
+      { name: 'Klasická hudba', image: "obrazky/klasika.jpg" },
+      { name: 'Techno', image: "obrazky/techno.jpg" },
+      { name: 'Country', image: "obrazky/country.jpg" },
+      { name: 'Reggae', image: "obrazky/reggae.jpg" },
+      { name: 'Metal', image: "obrazky/metal.jpg" },
+      { name: 'Ľudová hudba (folk)', image: "obrazky/folk.jpg" }
+    ];
+
+    const introScreen = document.getElementById("intro");
+    const quizScreen = document.getElementById("quiz");
+    const resultScreen = document.getElementById("result");
+    const photo = document.getElementById("artistPhoto");
+    const missingMessage = document.getElementById("missingMessage");
+    const answersBox = document.getElementById("answers");
+
+    let questions = [];
+    let currentIndex = 0;
+    let correctAnswers = 0;
+    let penaltySeconds = 0;
+    let startedAt = 0;
+    let timerInterval = null;
+    let answerLocked = false;
+    let questionSkipped = false;
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatTime(totalSeconds) {
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return String(minutes).padStart(2, "0") + ":" +
+             String(seconds).padStart(2, "0");
+    }
+
+    function elapsedSeconds() {
+      return Math.floor((Date.now() - startedAt) / 1000) + penaltySeconds;
+    }
+
+    function updateTimer() {
+      document.getElementById("timer").textContent =
+        formatTime(elapsedSeconds());
+    }
+
+    function showScreen(screen) {
+      [introScreen, quizScreen, resultScreen].forEach(s => s.classList.remove("active"));
+      screen.classList.add("active");
+    }
+
+    function startGame() {
+      questions = shuffle(artists).map(correctArtist => {
+        const wrongOptions = shuffle(
+          artists.filter(artist => artist.name !== correctArtist.name)
+        ).slice(0, 3);
+        return {
+          correct: correctArtist,
+          options: shuffle([correctArtist, ...wrongOptions])
+        };
+      });
+
+      currentIndex = 0;
+      correctAnswers = 0;
+      penaltySeconds = 0;
+      answerLocked = false;
+      questionSkipped = false;
+      startedAt = Date.now();
+
+      showScreen(quizScreen);
+      updateTimer();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(updateTimer, 250);
+      showQuestion();
+    }
+
+    function showQuestion() {
+      answerLocked = false;
+      questionSkipped = false;
+      document.getElementById("questionNumber").textContent =
+        (currentIndex + 1) + "/10";
+      document.getElementById("correctCount").textContent = correctAnswers;
+      document.getElementById("feedback").textContent = "";
+
+      const question = questions[currentIndex];
+      photo.style.display = "block";
+      missingMessage.style.display = "none";
+      photo.src = question.correct.image;
+
+      // Ak fotka v priečinku obrazky/ chýba, zobrazí sa neutrálny placeholder a hra pokračuje.
+      photo.onerror = () => {
+        photo.onerror = null;
+        photo.src = PLACEHOLDER;
+      };
+
+      answersBox.innerHTML = "";
+      question.options.forEach(option => {
+        const button = document.createElement("button");
+        button.className = "answer";
+        button.textContent = option.name;
+        button.addEventListener("click", () => chooseAnswer(button, option));
+        answersBox.appendChild(button);
+      });
+    }
+
+    function chooseAnswer(button, selected) {
+      if (answerLocked) return;
+      answerLocked = true;
+
+      const question = questions[currentIndex];
+      const buttons = [...answersBox.querySelectorAll("button")];
+      buttons.forEach(b => b.disabled = true);
+
+      if (selected.name === question.correct.name) {
+        correctAnswers++;
+        button.classList.add("correct");
+        document.getElementById("feedback").textContent = "Správne!";
+      } else {
+        penaltySeconds += 2;
+        button.classList.add("wrong");
+        document.getElementById("feedback").textContent = "Nesprávna odpoveď. Pripočítali sa 2 sekundy.";
+      }
+
+      document.getElementById("correctCount").textContent = correctAnswers;
+      updateTimer();
+
+      // Ďalšia otázka sa zobrazí hneď po odpovedi.
+      currentIndex++;
+      if (currentIndex >= questions.length) {
+        finishGame();
+      } else {
+        showQuestion();
+      }
+    }
+
+    function skipMissingQuestion() {
+      if (questionSkipped) return;
+      questionSkipped = true;
+      answerLocked = true;
+      // Chýbajúci obrázok sa preskočí a nezapočíta ako správna odpoveď.
+      currentIndex++;
+      if (currentIndex >= questions.length) {
+        finishGame();
+      } else {
+        showQuestion();
+      }
+    }
+
+    function finishGame() {
+      clearInterval(timerInterval);
+      const finalTime = elapsedSeconds();
+      document.getElementById("finalScore").textContent =
+        correctAnswers + "/10";
+      document.getElementById("finalTime").textContent =
+        formatTime(finalTime);
+
+      let rating;
+      if (correctAnswers >= 9) rating = "Výborne!";
+      else if (correctAnswers >= 7) rating = "Skvelá práca!";
+      else if (correctAnswers >= 5) rating = "Dobrá práca!";
+      else if (correctAnswers >= 3) rating = "Môžeš sa zlepšiť!";
+      else rating = "Skús to znova!";
+
+      document.getElementById("rating").textContent = rating;
+      showScreen(resultScreen);
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("playAgainBtn").addEventListener("click", startGame);
+    document.getElementById("skipMissingBtn").addEventListener("click", skipMissingQuestion);
+  </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html" style="color:inherit">O obrázkoch</a></p>
+</body>
+</html>

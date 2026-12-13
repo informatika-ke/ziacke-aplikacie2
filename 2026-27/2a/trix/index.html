@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WHAT TO COOK?</title>
+<style>
+/* ===== FARBY (tu sa dá zmeniť vzhľad) ===== */
+:root{
+  --white:#ffffff; --cream:#f7f2e6; --cream2:#efe8d5;
+  --olive:#6b7a3a; --olive-d:#4f5c28; --olive-l:#e4e9cf;
+  --text:#2e3020; --muted:#7a7c66; --line:#ddd6bf;
+  --ok:#4c8a3a; --miss:#b5651d; --heart:#d2453d;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,"Times New Roman",serif;background:var(--cream);color:var(--text)}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-weight:700;letter-spacing:2px;color:var(--olive-d);cursor:pointer;border:0;background:none;font-size:1.1rem}
+.lang button{border:1px solid var(--olive);background:var(--white);color:var(--olive-d);padding:5px 12px;font-weight:700}
+.lang button:first-child{border-radius:8px 0 0 8px}
+.lang button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.lang button.on{background:var(--olive);color:var(--white)}
+.btn{background:var(--olive);color:#fff;border:0;border-radius:30px;padding:13px 32px;font-size:1.1rem;transition:.15s}
+.btn:hover{background:var(--olive-d)}
+.btn.small{padding:8px 18px;font-size:.95rem}
+.btn.ghost{background:var(--white);color:var(--olive-d);border:1px solid var(--olive)}
+.screen{display:none}
+.screen.active{display:block}
+/* úvod */
+.hero{min-height:calc(100vh - 56px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 30%,var(--white),var(--cream))}
+.hero .plate{width:min(260px,70vw);height:min(260px,70vw);border-radius:50%;background:var(--olive-l);display:flex;align-items:center;justify-content:center;font-size:clamp(5rem,22vw,8rem);box-shadow:0 10px 30px rgba(80,90,40,.2);margin-bottom:22px}
+.hero h1{margin:0;font-size:clamp(2rem,8vw,3.4rem);letter-spacing:3px;color:var(--olive-d)}
+.hero p{max-width:460px;color:var(--muted);line-height:1.5;margin:10px 0 24px}
+/* hľadanie */
+.layout{display:grid;grid-template-columns:330px 1fr;gap:20px;max-width:1200px;margin:0 auto;padding:20px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:16px;align-self:start}
+.panel h3{margin:14px 0 8px;font-size:1rem;color:var(--olive-d)}
+.panel h3:first-child{margin-top:0}
+.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--cream)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--olive);background:var(--white);color:var(--olive-d);border-radius:20px;padding:5px 12px;font-size:.9rem}
+.chip.on{background:var(--olive);color:#fff}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--olive);border-radius:20px;overflow:hidden}
+.stepper button{border:0;background:var(--olive-l);width:36px;height:34px;font-size:1.2rem;color:var(--olive-d)}
+.stepper span{min-width:44px;text-align:center;font-weight:700}
+.group{border-top:1px dashed var(--line);padding:8px 0}
+.group summary{cursor:pointer;font-weight:700;color:var(--olive-d);list-style:none}
+.group summary small{color:var(--muted);font-weight:400}
+.ings{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin-top:8px}
+.ings label{display:flex;align-items:center;gap:6px;font-size:.92rem;cursor:pointer}
+.ings input{accent-color:var(--olive)}
+.groupbtns{margin-top:6px;font-size:.8rem}
+.groupbtns button{border:0;background:none;color:var(--olive);text-decoration:underline;padding:2px 6px 2px 0}
+.results h2{margin:0 0 4px;color:var(--olive-d)}
+.toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;position:relative;transition:.15s;text-align:left;padding:0;color:inherit}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(80,90,40,.15)}
+.pic img,.dpic img{width:100%;height:100%;object-fit:cover;display:block}
+.card .pic{height:140px;overflow:hidden;background:var(--olive-l);display:flex;align-items:center;justify-content:center;font-size:3.6rem}
+.card .body{padding:10px 12px}
+.card h4{margin:0 0 6px;font-size:1.02rem}
+.meta{font-size:.82rem;color:var(--muted)}
+.badge{display:inline-block;margin-top:6px;border-radius:12px;padding:3px 10px;font-size:.8rem;font-weight:700}
+.badge.full{background:#dcefd3;color:var(--ok)}
+.badge.part{background:#f7e4cf;color:var(--miss)}
+.badge.none{background:var(--cream2);color:var(--muted)}
+.heart{border:0;background:none;font-size:1.5rem;color:var(--heart);line-height:1}
+.card .heart{position:absolute;top:6px;right:8px;background:rgba(255,255,255,.85);border-radius:50%;width:34px;height:34px}
+.empty{padding:30px;text-align:center;color:var(--muted);background:var(--white);border-radius:16px;border:1px dashed var(--line)}
+/* detail */
+.detail{max-width:860px;margin:0 auto;padding:20px}
+.dhead{background:var(--white);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:12px 0}
+.dpic{height:280px;overflow:hidden;background:var(--olive-l);display:flex;align-items:center;justify-content:center;font-size:7rem}
+.dinfo{padding:16px 20px}
+.dinfo h1{margin:0 0 6px;color:var(--olive-d);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.box h3{margin:0 0 10px;color:var(--olive-d)}
+.box ul{margin:0;padding:0;list-style:none}
+.box li{padding:5px 0;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;gap:8px}
+.box li.have::before{content:"✓";color:var(--ok);font-weight:700;margin-right:6px}
+.box li.lack::before{content:"✗";color:var(--miss);font-weight:700;margin-right:6px}
+.box li span:first-child{flex:1}
+.box ol{margin:0;padding-left:22px;line-height:1.6}
+.box ol li{display:list-item;border:0}
+.lists{display:flex;gap:10px;flex-wrap:wrap;font-size:.9rem}
+@media(max-width:800px){
+  .layout{grid-template-columns:1fr;padding:12px}
+  .dgrid{grid-template-columns:1fr}
+  .dpic{height:200px;font-size:5.5rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="logo" id="logo">WHAT TO COOK?</button>
+  <div class="lang"><button id="l-sk">SK</button><button id="l-en">EN</button></div>
+</header>
+
+<!-- 1. ÚVODNÁ OBRAZOVKA -->
+<main id="s-home" class="screen active">
+  <div class="hero">
+    <div class="plate">🍲</div>
+    <h1>WHAT TO COOK?</h1>
+    <p id="t-tag"></p>
+    <button class="btn" id="btn-find"></button>
+  </div>
+</main>
+
+<!-- 2. VYHĽADÁVANIE A VÝSLEDKY -->
+<main id="s-search" class="screen">
+  <div class="layout">
+    <aside class="panel">
+      <h3 id="t-search"></h3>
+      <input class="search" id="q" type="search" autocomplete="off">
+      <h3 id="t-cat"></h3>
+      <div class="chips" id="cats"></div>
+      <h3 id="t-port"></h3>
+      <div class="stepper"><button id="p-minus" aria-label="-">−</button><span id="p-val">2</span><button id="p-plus" aria-label="+">+</button></div>
+      <h3 id="t-ing"></h3>
+      <div id="groups"></div>
+      <p style="margin:12px 0 0"><button class="btn small ghost" id="btn-clear"></button></p>
+    </aside>
+    <section class="results">
+      <div class="toolbar">
+        <div><h2 id="t-res"></h2><div class="meta" id="t-count"></div></div>
+        <button class="chip" id="btn-fav"></button>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+  </div>
+</main>
+
+<!-- 3. DETAIL RECEPTU -->
+<main id="s-detail" class="screen">
+  <div class="detail" id="detail"></div>
+</main>
+
+<script>
+/* ============ 1. PREKLADY ROZHRANIA (SK / EN) ============ */
+var UI = {
+  sk:{tag:"Povedz nám, čo máš doma, a nájdeme ti recept.",find:"Nájsť recept",search:"Hľadať",ph:"Názov alebo surovina…",cat:"Kategória",port:"Počet porcií",ing:"Mám doma",clear:"Zrušiť výber",res:"Recepty",
+      count:function(n){return n+(n===1?" recept":(n>=2&&n<=4?" recepty":" receptov"));},
+      favOn:"♥ Obľúbené",favOff:"♡ Obľúbené",none:"Nič sa nenašlo. Skús vybrať iné suroviny alebo zmeniť kategóriu.",nofav:"Zatiaľ nemáš obľúbené recepty. Klikni na srdiečko pri recepte.",
+      full:"Všetko máš",miss:function(n){return "Chýba: "+n;},sel:"Vybrané: ",all:"všetko",nothing:"nič",
+      back:"← Späť na recepty",time:"min",diff:"Náročnosť",ingr:"Suroviny",steps:"Postup",have:"Máš",lack:"Chýba",port2:"Porcie",nothave:"Nič nechýba",nonehave:"Zatiaľ nič"},
+  en:{tag:"Tell us what you have at home and we will find you a recipe.",find:"Find a recipe",search:"Search",ph:"Name or ingredient…",cat:"Category",port:"Servings",ing:"I have at home",clear:"Clear selection",res:"Recipes",
+      count:function(n){return n+(n===1?" recipe":" recipes");},
+      favOn:"♥ Favourites",favOff:"♡ Favourites",none:"Nothing found. Try other ingredients or another category.",nofav:"No favourites yet. Click the heart on a recipe.",
+      full:"You have it all",miss:function(n){return "Missing: "+n;},sel:"Selected: ",all:"all",nothing:"none",
+      back:"← Back to recipes",time:"min",diff:"Difficulty",ingr:"Ingredients",steps:"Method",have:"You have",lack:"Missing",port2:"Servings",nothave:"Nothing missing",nonehave:"Nothing yet"}
+};
+var CATS = [
+  {id:"all",sk:"Je mi to jedno",en:"Anything"},
+  {id:"b",sk:"Raňajky",en:"Breakfast"},
+  {id:"l",sk:"Obed",en:"Lunch"},
+  {id:"d",sk:"Večera",en:"Dinner"},
+  {id:"s",sk:"Dezert",en:"Dessert"}
+];
+var DIFF = {sk:["","Ľahká","Stredná","Náročná"],en:["","Easy","Medium","Hard"]};
+var UNITS = {g:{sk:"g",en:"g"},ml:{sk:"ml",en:"ml"},ks:{sk:"ks",en:"pcs"},tbsp:{sk:"PL",en:"tbsp"},tsp:{sk:"ČL",en:"tsp"},pinch:{sk:"štipka",en:"pinch"},cl:{sk:"strúčik",en:"clove"}};
+
+/* ============ 2. SUROVINY (skupiny) ============ */
+var GROUPS = [
+  {id:"veg",sk:"Zelenina",en:"Vegetables",items:[
+    ["tomato","paradajky","tomatoes"],["onion","cibuľa","onion"],["garlic","cesnak","garlic"],["potato","zemiaky","potatoes"],
+    ["carrot","mrkva","carrot"],["cucumber","uhorka","cucumber"],["spinach","špenát","spinach"],
+    ["sweetpotato","batáty","sweet potatoes"],["celery","zeler (stonkový)","celery"],["peas","hrášok","peas"],["herbs","čerstvé bylinky (petržlen, kôpor)","fresh herbs (parsley, dill)"],["beans","fazuľa (konzerva)","beans (canned)"]]},
+  {id:"meat",sk:"Mäso, ryby a údeniny",en:"Meat and fish",items:[
+    ["chicken","kuracie mäso","chicken"],["tuna","tuniak (konzerva)","tuna (canned)"],["bacon","slanina","bacon"]]},
+  {id:"dairy",sk:"Mliečne výrobky a vajcia",en:"Dairy and eggs",items:[
+    ["egg","vajcia","eggs"],["milk","mlieko","milk"],["butter","maslo","butter"],["cheese","syr","cheese"],["yogurt","jogurt","yogurt"],["cream","smotana","cream"]]},
+  {id:"grain",sk:"Obilniny a pečivo",en:"Grains and bread",items:[
+    ["pasta","cestoviny","pasta"],["rice","ryža","rice"],["flour","múka","flour"],["bread","chlieb","bread"],["oats","ovsené vločky","oats"]]},
+  {id:"fruit",sk:"Ovocie",en:"Fruit",items:[
+    ["banana","banán","banana"],["apple","jablko","apple"],["lemon","citrón","lemon"],["berries","lesné ovocie","berries"]]},
+  {id:"pantry",sk:"Základné suroviny",en:"Pantry basics",items:[
+    ["salt","soľ","salt"],["blackpepper","čierne korenie","black pepper"],["oil","olej","oil"],["sugar","cukor","sugar"],["honey","med","honey"],
+    ["chocolate","čokoláda","chocolate"],["bakingpowder","prášok do pečiva","baking powder"],["cinnamon","škorica","cinnamon"]]}
+];
+// Pomocný slovník id -> {sk,en}
+var ING = {};
+GROUPS.forEach(function(g){g.items.forEach(function(it){ING[it[0]]={sk:it[1],en:it[2],g:g.id};});});
+
+/* ============ 3. RECEPTY ============
+   Množstvá sú pre 2 porcie. ing: [id suroviny, množstvo, jednotka]
+   cats: b = raňajky, l = obed, d = večera, s = dezert; diff: 1-3 */
+var RECIPES = [
+ {id:1,img:"obrazky/scrambled-eggs.jpg",e:"🍳",cats:["b"],time:10,diff:1,
+  sk:{n:"Praženica na masle",s:["Vajcia rozbi do misky, osoľ a roztrep vidličkou.","Na panvici rozohrej maslo.","Vlej vajcia a za stáleho miešania ich opeč do mäkka.","Podávaj s opečeným chlebom."]},
+  en:{n:"Buttery scrambled eggs",s:["Crack the eggs into a bowl, add salt and whisk with a fork.","Melt the butter in a pan.","Pour in the eggs and cook while stirring until soft.","Serve with toasted bread."]},
+  ing:[["egg",4,"ks"],["butter",10,"g"],["salt",1,"pinch"],["bread",2,"ks"]]},
+ {id:3,img:"obrazky/pancakes.jpg",e:"🥞",cats:["b","s"],time:25,diff:2,
+  sk:{n:"Palacinky",s:["Z múky, mlieka, vajec, cukru a štipky soli vymiešaj hladké cesto.","Nechaj ho 10 minút odpočinúť.","Panvicu potri olejom a rozohrej.","Nalievaj tenké vrstvy cesta a z oboch strán opeč dozlatista."]},
+  en:{n:"Pancakes",s:["Whisk flour, milk, eggs, sugar and a pinch of salt into a smooth batter.","Let it rest for 10 minutes.","Grease a pan with oil and heat it.","Pour in thin layers of batter and fry golden on both sides."]},
+  ing:[["flour",150,"g"],["milk",300,"ml"],["egg",2,"ks"],["oil",1,"tbsp"],["sugar",1,"tbsp"],["salt",1,"pinch"]]},
+ {id:4,img:"obrazky/egg-toast.jpg",e:"🍳",cats:["b"],time:15,diff:1,
+  sk:{n:"Toast s vajcom a syrom",s:["Zohrej rúru na 200 °C. Chlieb potri maslom a z jeho stredu vytlač jamku lyžicou.","Do jamky opatrne vyklop vajce, osoľ a okoreň.","Okolo vajca a na okraje posyp strúhaným syrom.","Peč asi 8 až 10 minút, kým syr nezozlatne a bielko nie je pevné."]},
+  en:{n:"Egg and cheese toast",s:["Heat the oven to 200 °C. Butter the bread and press a hollow into its centre with a spoon.","Carefully crack an egg into each hollow and season with salt and pepper.","Sprinkle grated cheese around the egg and over the edges.","Bake for 8 to 10 minutes until the cheese is golden and the egg white is set."]},
+  ing:[["bread",2,"ks"],["egg",2,"ks"],["cheese",40,"g"],["butter",10,"g"],["salt",1,"pinch"],["blackpepper",1,"pinch"]]},
+ {id:5,img:"obrazky/tomato-pasta.jpg",e:"🍝",cats:["l","d"],time:25,diff:1,
+  sk:{n:"Cestoviny s paradajkovou omáčkou",s:["Cestoviny uvar podľa návodu v osolenej vode.","Na oleji speň nasekanú cibuľu a cesnak.","Pridaj nakrájané paradajky, osoľ a duš 10 minút.","Cestoviny zmiešaj s omáčkou a podávaj."]},
+  en:{n:"Pasta with tomato sauce",s:["Cook the pasta in salted water as directed.","Sauté chopped onion and garlic in oil.","Add chopped tomatoes, season with salt and simmer for 10 minutes.","Toss the pasta with the sauce and serve."]},
+  ing:[["pasta",200,"g"],["tomato",400,"g"],["garlic",2,"cl"],["onion",1,"ks"],["oil",2,"tbsp"],["salt",1,"pinch"]]},
+ {id:6,e:"🥓",cats:["l","d"],time:25,diff:2,
+  sk:{n:"Cestoviny Carbonara",s:["Cestoviny uvar v osolenej vode.","Slaninu nakrájaj na kocky a opeč do chrumkava.","Vajcia vymiešaj so strúhaným syrom a korením.","Horúce cestoviny zmiešaj so slaninou, mimo sporáka pridaj vajcovú zmes a rýchlo premiešaj."]},
+  en:{n:"Spaghetti carbonara",s:["Cook the pasta in salted water.","Dice the bacon and fry until crispy.","Whisk the eggs with grated cheese and pepper.","Toss hot pasta with the bacon, take off the heat, add the egg mixture and stir quickly."]},
+  ing:[["pasta",200,"g"],["bacon",100,"g"],["egg",2,"ks"],["cheese",50,"g"],["blackpepper",1,"pinch"]]},
+ {id:11,img:"obrazky/vegetable-omelette.jpg",e:"🍳",cats:["b","d"],time:15,diff:1,
+  sk:{n:"Omeleta so špenátom a syrom",s:["Vajcia vyšľahaj so soľou.","Na masle krátko opeč špenát.","Pridaj vajcia a nechaj zhustnúť.","Posyp syrom, prelož na polovicu a podávaj."]},
+  en:{n:"Spinach and cheese omelette",s:["Whisk the eggs with salt.","Wilt the spinach briefly in butter.","Pour in the eggs and let them set.","Sprinkle with cheese, fold in half and serve."]},
+  ing:[["egg",4,"ks"],["spinach",100,"g"],["cheese",50,"g"],["butter",10,"g"],["salt",1,"pinch"]]},
+ {id:17,img:"obrazky/baked-apple.jpg",e:"🍎",cats:["s"],time:30,diff:1,
+  sk:{n:"Pečené jablká so škoricou",s:["Zohrej rúru na 180 °C.","Jablká umy a vykroj jadrovníky.","Do stredu daj kúsok masla, med a škoricu.","Peč asi 20 minút do zmäknutia."]},
+  en:{n:"Baked cinnamon apples",s:["Heat the oven to 180 °C.","Wash the apples and core them.","Put butter, honey and cinnamon in the centre.","Bake about 20 minutes until soft."]},
+  ing:[["apple",4,"ks"],["honey",2,"tbsp"],["cinnamon",1,"tsp"],["butter",20,"g"]]},
+ {id:19,img:"obrazky/yoghut-bowl.jpg",e:"🍓",cats:["b","s"],time:5,diff:1,
+  sk:{n:"Jogurt s ovocím a vločkami",s:["Jogurt rozdeľ do pohárov.","Pridaj lesné ovocie.","Posyp ovsenými vločkami.","Pokvapkaj medom."]},
+  en:{n:"Yogurt with berries and oats",s:["Divide the yogurt between glasses.","Add the berries.","Sprinkle with oats.","Drizzle with honey."]},
+  ing:[["yogurt",300,"g"],["berries",150,"g"],["oats",40,"g"],["honey",1,"tbsp"]]},
+ {id:21,img:"obrazky/banana-pancakes.jpg",e:"🥞",cats:["b","s"],time:20,diff:1,
+  sk:{n:"Banánové lievance",s:["Banány roztlač vidličkou na kašu.","Pridaj vajcia, mlieko, múku, cukor a prášok do pečiva a vymiešaj hustšie cesto.","Na panvici rozohrej olej a nalievaj malé lievance. Z každej strany ich opeč asi 2 minúty dozlatista.","Podávaj posypané cukrom a s plátkami banánu."]},
+  en:{n:"Banana pancakes",s:["Mash the bananas with a fork into a purée.","Add the eggs, milk, flour, sugar and baking powder and mix into a thick batter.","Heat the oil in a pan and spoon in small pancakes. Fry about 2 minutes on each side until golden.","Serve sprinkled with sugar and topped with banana slices."]},
+  ing:[["banana",2,"ks"],["egg",2,"ks"],["flour",80,"g"],["milk",100,"ml"],["bakingpowder",1,"tsp"],["sugar",1,"tbsp"],["oil",1,"tbsp"]]},
+ {id:22,img:"obrazky/baked-potatoes.jpg",e:"🥔",cats:["l","d"],time:60,diff:1,
+  sk:{n:"Pečené zemiaky so slaninou a syrom",s:["Zohrej rúru na 200 °C. Zemiaky dôkladne umy, popichaj vidličkou, potri olejom a osoľ.","Peč ich asi 50 minút, kým nie sú vnútri mäkké.","Slaninu nakrájaj a opeč na panvici do chrumkava.","Zemiaky narež, posyp syrom a slaninou, daj lyžicu smotany a posyp bylinkami a čiernym korením."]},
+  en:{n:"Baked potatoes with bacon and cheese",s:["Heat the oven to 200 °C. Wash the potatoes well, prick them with a fork, rub with oil and salt.","Bake about 50 minutes until soft inside.","Dice the bacon and fry it in a pan until crispy.","Cut the potatoes open, add cheese and bacon, a spoonful of cream, then sprinkle with herbs and black pepper."]},
+  ing:[["potato",2,"ks"],["bacon",60,"g"],["cheese",60,"g"],["cream",4,"tbsp"],["herbs",1,"tbsp"],["oil",1,"tbsp"],["salt",1,"pinch"],["blackpepper",1,"pinch"]]},
+ {id:23,img:"obrazky/chicken-salad.jpg",e:"🥗",cats:["l","d"],time:30,diff:1,
+  sk:{n:"Kurací šalát so zelerom",s:["Kuracie mäso uvar v osolenej vode asi 15 minút a nechaj vychladnúť.","Mäso natrhaj alebo nakrájaj na malé kúsky.","Zeler a cibuľu nadrobno nakrájaj.","Všetko zmiešaj s jogurtom a citrónovou šťavou, osoľ a okoreň."]},
+  en:{n:"Chicken salad with celery",s:["Cook the chicken in salted water for about 15 minutes and let it cool.","Shred or chop the chicken into small pieces.","Finely chop the celery and onion.","Mix everything with the yogurt and lemon juice, then season with salt and pepper."]},
+  ing:[["chicken",250,"g"],["celery",2,"ks"],["onion",0.5,"ks"],["yogurt",100,"g"],["lemon",0.5,"ks"],["salt",1,"pinch"],["blackpepper",1,"pinch"]]},
+ {id:24,img:"obrazky/cucumber-salad.jpg",e:"🥒",cats:["l","d"],time:10,diff:1,
+  sk:{n:"Uhorkový šalát so smotanou a kôprom",s:["Uhorky nakrájaj na tenké kolieska a cibuľu na tenké polkolieska.","Smotanu rozmiešaj s citrónovou šťavou a soľou.","Zmiešaj uhorky a cibuľu so smotanovou zálievkou.","Posyp nasekaným kôprom a čiernym korením. Nechaj chvíľu postáť v chladničke."]},
+  en:{n:"Creamy cucumber salad with dill",s:["Slice the cucumbers into thin rounds and the onion into thin half-rings.","Stir the cream with lemon juice and salt.","Toss the cucumbers and onion with the creamy dressing.","Sprinkle with chopped dill and black pepper. Let it rest in the fridge for a while."]},
+  ing:[["cucumber",2,"ks"],["cream",150,"ml"],["onion",0.5,"ks"],["lemon",0.5,"ks"],["herbs",2,"tbsp"],["salt",1,"pinch"],["blackpepper",1,"pinch"]]},
+ {id:25,img:"obrazky/vegetable-rice.jpg",e:"🍚",cats:["l","d"],time:30,diff:1,
+  sk:{n:"Zeleninová ryža",s:["Mrkvu a zeler nakrájaj na malé kocky.","Na oleji krátko podusi mrkvu a zeler, pridaj hrášok.","Pridaj ryžu, zalej dvojnásobkom vody, osoľ a varíme pod pokrievkou asi 15 minút.","Nechaj 5 minút odstáť, prevzdušni vidličkou a posyp bylinkami."]},
+  en:{n:"Vegetable rice",s:["Dice the carrot and celery into small cubes.","Briefly sauté the carrot and celery in oil, add the peas.","Add the rice, pour in twice as much water, add salt and cook covered for about 15 minutes.","Let it stand for 5 minutes, fluff with a fork and sprinkle with herbs."]},
+  ing:[["rice",150,"g"],["carrot",1,"ks"],["celery",1,"ks"],["peas",100,"g"],["oil",1,"tbsp"],["herbs",2,"tbsp"],["salt",1,"pinch"]]},
+ {id:26,img:"obrazky/tuna-rice.jpg",e:"🍚",cats:["l","d"],time:20,diff:1,
+  sk:{n:"Ryža s tuniakom",s:["Ryžu prepláchni a uvar v osolenej vode do mäkka.","Tuniaka z konzervy sceď.","Ryžu daj do misky a navrch dones tuniaka rozdrobeného vidličkou.","Pokvapkaj citrónovou šťavou a okoreň."]},
+  en:{n:"Tuna rice bowl",s:["Rinse the rice and cook it in salted water until tender.","Drain the canned tuna.","Put the rice in a bowl and top with the tuna flaked with a fork.","Drizzle with lemon juice and season with pepper."]},
+  ing:[["rice",150,"g"],["tuna",160,"g"],["lemon",0.5,"ks"],["salt",1,"pinch"],["blackpepper",1,"pinch"]]},
+ {id:27,img:"obrazky/spinach-pasta.jpg",e:"🍝",cats:["l","d"],time:20,diff:1,
+  sk:{n:"Cestoviny so špenátom v smotane",s:["Cestoviny uvar v osolenej vode podľa návodu.","Na masle krátko speň pretlačený cesnak, pridaj špenát a nechaj zvädnúť.","Vlej smotanu, osoľ, okoreň a krátko povar do zhustnutia.","Primiešaj cestoviny, posyp strúhaným syrom a podávaj."]},
+  en:{n:"Creamy spinach pasta",s:["Cook the pasta in salted water as directed.","Briefly sauté crushed garlic in butter, add the spinach and let it wilt.","Pour in the cream, season with salt and pepper and simmer briefly until thickened.","Toss in the pasta, sprinkle with grated cheese and serve."]},
+  ing:[["pasta",200,"g"],["spinach",150,"g"],["cream",200,"ml"],["garlic",2,"cl"],["butter",15,"g"],["cheese",40,"g"],["salt",1,"pinch"],["blackpepper",1,"pinch"]]},
+ {id:28,img:"obrazky/potato-omelette.jpg",e:"🍳",cats:["b","l","d"],time:40,diff:2,
+  sk:{n:"Zemiaková omeleta (tortilla)",s:["Zemiaky ošúp, nakrájaj na tenké plátky a cibuľu na prúžky.","Na oleji pomaly smaž zemiaky s cibuľou asi 15 minút do mäkka a osoľ.","Vajcia vyšľahaj so soľou a zmiešaj so zemiakmi.","Vylej na panvicu a pod pokrievkou opekaj z jednej strany, potom otoč na tanieri a opeč z druhej, spolu asi 10 minút."]},
+  en:{n:"Potato omelette (tortilla)",s:["Peel the potatoes and slice them thinly, slice the onion into strips.","Slowly fry the potatoes and onion in oil for about 15 minutes until soft and add salt.","Whisk the eggs with salt and mix them with the potatoes.","Pour into the pan and cook covered on one side, then flip using a plate and cook the other side, about 10 minutes in total."]},
+  ing:[["potato",400,"g"],["egg",5,"ks"],["onion",1,"ks"],["oil",4,"tbsp"],["salt",1,"pinch"]]},
+ {id:29,img:"obrazky/bean-skillet.jpg",e:"🍲",cats:["l","d"],time:30,diff:1,
+  sk:{n:"Fazuľová panvica s batátmi",s:["Batáty ošúp a nakrájaj na malé kocky, cibuľu nasekaj.","Na oleji opekaj batáty s cibuľou asi 10 minút, pridaj cesnak.","Pridaj nakrájané paradajky a scedenú fazuľu, osoľ, okoreň a duš ešte 10 minút.","Posyp syrom, nechaj roztopiť a pred podávaním posyp bylinkami."]},
+  en:{n:"Bean and sweet potato skillet",s:["Peel and dice the sweet potatoes into small cubes, chop the onion.","Fry the sweet potatoes with the onion in oil for about 10 minutes, add the garlic.","Add the chopped tomatoes and drained beans, season with salt and pepper and simmer another 10 minutes.","Sprinkle with cheese, let it melt and top with herbs before serving."]},
+  ing:[["sweetpotato",300,"g"],["beans",240,"g"],["tomato",200,"g"],["onion",1,"ks"],["garlic",1,"cl"],["cheese",60,"g"],["herbs",2,"tbsp"],["oil",1,"tbsp"],["salt",1,"pinch"],["blackpepper",1,"pinch"]]},
+ {id:30,img:"obrazky/apple-crumble.jpg",e:"🍎",cats:["s"],time:50,diff:2,
+  sk:{n:"Jablkový crumble",s:["Zohrej rúru na 180 °C. Jablká ošúp, nakrájaj na kúsky a daj do zapekacej misy.","Jablká posyp škoricou a lyžicou cukru.","Múku, zvyšný cukor a studené maslo rozdrob prstami na drobenku.","Drobenku rozlož na jablká a peč asi 35 minút do zlatista."]},
+  en:{n:"Apple crumble",s:["Heat the oven to 180 °C. Peel and chop the apples and place them in a baking dish.","Sprinkle the apples with cinnamon and a spoonful of sugar.","Rub the flour, remaining sugar and cold butter together with your fingers into crumbs.","Spread the crumble over the apples and bake about 35 minutes until golden."]},
+  ing:[["apple",4,"ks"],["flour",100,"g"],["butter",80,"g"],["sugar",60,"g"],["cinnamon",1,"tsp"]]},
+ {id:31,img:"obrazky/banana-cups.jpg",e:"🍌",cats:["s"],time:15,diff:1,
+  sk:{n:"Banánové poháriky",s:["Ovsené vločky opraž na suchej panvici s polovicou medu, nechaj vychladnúť.","Jogurt rozmiešaj so zvyšným medom.","Banány nakrájaj na kolieska.","Do pohárov vrstvi vločky, jogurt a banány. Navrch posyp čokoládou."]},
+  en:{n:"Banana cups",s:["Toast the oats in a dry pan with half of the honey and let them cool.","Stir the yogurt with the remaining honey.","Slice the bananas.","Layer the oats, yogurt and bananas in glasses and top with chocolate."]},
+  ing:[["banana",2,"ks"],["yogurt",250,"g"],["oats",50,"g"],["honey",1,"tbsp"],["chocolate",30,"g"]]},
+ {id:32,img:"obrazky/chicken-pasta.jpg",e:"🍝",cats:["l","d"],time:30,diff:1,
+  sk:{n:"Kuracie cestoviny v smotanovej omáčke",s:["Cestoviny uvar v osolenej vode podľa návodu.","Kuracie mäso nakrájaj na kúsky, osoľ a opeč na oleji dozlatista.","Pridaj pretlačený cesnak, vlej smotanu, pridaj syr a krátko povar do zhustnutia.","Primiešaj cestoviny a posyp bylinkami a čiernym korením."]},
+  en:{n:"Creamy chicken pasta",s:["Cook the pasta in salted water as directed.","Cut the chicken into pieces, salt it and fry in oil until golden.","Add crushed garlic, pour in the cream, add the cheese and simmer briefly until thickened.","Toss in the pasta and sprinkle with herbs and black pepper."]},
+  ing:[["pasta",200,"g"],["chicken",250,"g"],["cream",200,"ml"],["garlic",2,"cl"],["cheese",40,"g"],["oil",1,"tbsp"],["herbs",1,"tbsp"],["salt",1,"pinch"],["blackpepper",1,"pinch"]]}
+];
+
+/* ============ 4. STAV APLIKÁCIE ============ */
+var state = {lang:"sk", cat:"all", portions:2, owned:{}, query:"", onlyFav:false, favs:[], current:null};
+
+// bezpečné čítanie/ukladanie (ak je localStorage zablokovaný, aplikácia aj tak funguje)
+function load(key,def){try{var v=localStorage.getItem(key);return v?JSON.parse(v):def;}catch(e){return def;}}
+function save(key,val){try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}}
+
+function $(id){return document.getElementById(id);}
+function T(){return UI[state.lang];}
+function esc(x){return String(x).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");}
+// obrázok receptu; ak chýba alebo sa nenačíta, ukáže sa veľké emoji
+function picInner(r){
+  if(!r.img)return r.e;
+  return '<img src="'+esc(r.img)+'" alt="'+esc(r[state.lang].n)+'" loading="lazy" data-e="'+r.e+'" onerror="picFallback(this)">';
+}
+function picFallback(img){img.replaceWith(document.createTextNode(img.getAttribute("data-e")));}
+function ingName(id){return ING[id][state.lang];}
+
+/* ============ 5. POMOCNÉ FUNKCIE ============ */
+// Zaokrúhli množstvo na pekné číslo
+function fmt(n){
+  var r;
+  if(n>=50)r=Math.round(n/5)*5;
+  else if(n>=10)r=Math.round(n);
+  else r=Math.round(n*4)/4;
+  if(r===0)r=0.25;
+  var whole=Math.floor(r),f=r-whole,fr={0.25:"¼",0.5:"½",0.75:"¾"}[f]||"";
+  if(f===0)return String(whole);
+  return (whole?whole:"")+fr;
+}
+function amount(it,portions){
+  var q=it[1]*portions/2,u=UNITS[it[2]][state.lang];
+  if(it[2]==="pinch")return u;
+  return fmt(q)+" "+u;
+}
+// Zhoda surovín: koľko potrebných surovín má používateľ
+function match(r){
+  var have=[],lack=[];
+  r.ing.forEach(function(it){(state.owned[it[0]]?have:lack).push(it[0]);});
+  return {have:have,lack:lack};
+}
+function ownedCount(){return Object.keys(state.owned).filter(function(k){return state.owned[k];}).length;}
+function isFav(id){return state.favs.indexOf(id)>=0;}
+function toggleFav(id){
+  var i=state.favs.indexOf(id);
+  if(i>=0)state.favs.splice(i,1);else state.favs.push(id);
+  save("wtc_favs",state.favs);
+}
+
+/* ============ 6. VYHĽADÁVANIE A RADENIE ============ */
+function getResults(){
+  var q=state.query.trim().toLowerCase(),n=ownedCount(),out=[];
+  RECIPES.forEach(function(r){
+    if(state.cat!=="all"&&r.cats.indexOf(state.cat)<0)return;
+    if(state.onlyFav&&!isFav(r.id))return;
+    if(q){
+      var txt=(r.sk.n+" "+r.en.n+" "+r.ing.map(function(it){return ING[it[0]].sk+" "+ING[it[0]].en;}).join(" ")).toLowerCase();
+      if(txt.indexOf(q)<0)return;
+    }
+    var m=match(r);
+    if(n>0&&m.have.length===0)return; // pri výbere surovín ukáž len recepty, ktoré aspoň jednu využijú
+    out.push({r:r,m:m});
+  });
+  // najprv recepty, na ktoré máš všetky suroviny, potom podľa počtu chýbajúcich
+  out.sort(function(a,b){
+    if(n>0){
+      if(a.m.lack.length!==b.m.lack.length)return a.m.lack.length-b.m.lack.length;
+      if(a.m.have.length!==b.m.have.length)return b.m.have.length-a.m.have.length;
+    }
+    return a.r.id-b.r.id;
+  });
+  return out;
+}
+
+/* ============ 7. VYKRESĽOVANIE ============ */
+function show(id){
+  ["s-home","s-search","s-detail"].forEach(function(s){$(s).classList.toggle("active",s===id);});
+  window.scrollTo(0,0);
+}
+
+function renderStatic(){
+  var t=T();
+  $("l-sk").classList.toggle("on",state.lang==="sk");
+  $("l-en").classList.toggle("on",state.lang==="en");
+  document.documentElement.lang=state.lang;
+  $("t-tag").textContent=t.tag;$("btn-find").textContent=t.find;
+  $("t-search").textContent=t.search;$("q").placeholder=t.ph;
+  $("t-cat").textContent=t.cat;$("t-port").textContent=t.port;$("t-ing").textContent=t.ing;
+  $("btn-clear").textContent=t.clear;$("t-res").textContent=t.res;
+  $("p-val").textContent=state.portions;
+  // kategórie
+  var c=$("cats");c.innerHTML="";
+  CATS.forEach(function(k){
+    var b=document.createElement("button");
+    b.className="chip"+(state.cat===k.id?" on":"");b.textContent=k[state.lang];
+    b.onclick=function(){state.cat=k.id;renderAll();};
+    c.appendChild(b);
+  });
+  // skupiny surovín (zachová otvorené skupiny)
+  var open={};
+  document.querySelectorAll("#groups details").forEach(function(d){open[d.dataset.g]=d.open;});
+  var gb=$("groups");gb.innerHTML="";
+  GROUPS.forEach(function(g){
+    var d=document.createElement("details");d.className="group";d.dataset.g=g.id;
+    d.open=(open[g.id]!==undefined)?open[g.id]:(g.id==="veg");
+    var cnt=g.items.filter(function(it){return state.owned[it[0]];}).length;
+    var sm=document.createElement("summary");
+    sm.innerHTML=g[state.lang]+" <small>("+cnt+"/"+g.items.length+")</small>";
+    d.appendChild(sm);
+    var box=document.createElement("div");box.className="ings";
+    g.items.forEach(function(it){
+      var lb=document.createElement("label");
+      var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!state.owned[it[0]];cb.dataset.ing=it[0];
+      cb.onchange=function(){state.owned[it[0]]=cb.checked;renderAll();};
+      lb.appendChild(cb);lb.appendChild(document.createTextNode(" "+ING[it[0]][state.lang]));
+      box.appendChild(lb);
+    });
+    d.appendChild(box);
+    var gbt=document.createElement("div");gbt.className="groupbtns";
+    var a=document.createElement("button");a.textContent=t.all;
+    a.onclick=function(){g.items.forEach(function(it){state.owned[it[0]]=true;});renderAll();};
+    var n=document.createElement("button");n.textContent=t.nothing;
+    n.onclick=function(){g.items.forEach(function(it){state.owned[it[0]]=false;});renderAll();};
+    gbt.appendChild(a);gbt.appendChild(n);d.appendChild(gbt);
+    gb.appendChild(d);
+  });
+}
+
+function renderCards(){
+  var t=T(),res=getResults(),box=$("cards");
+  box.innerHTML="";
+  $("t-count").textContent=t.count(res.length);
+  $("btn-fav").textContent=state.onlyFav?t.favOn:t.favOff;
+  $("btn-fav").classList.toggle("on",state.onlyFav);
+  if(!res.length){
+    var e=document.createElement("div");e.className="empty";e.style.gridColumn="1/-1";
+    e.textContent=state.onlyFav&&!state.favs.length?t.nofav:t.none;box.appendChild(e);return;
+  }
+  res.forEach(function(o){
+    var r=o.r,m=o.m,n=ownedCount();
+    var c=document.createElement("div");c.className="card";c.dataset.id=r.id;
+    c.tabIndex=0;
+    var badge="";
+    if(n>0){
+      badge=m.lack.length===0?'<span class="badge full">✓ '+t.full+'</span>':'<span class="badge part">'+t.miss(m.lack.length)+'</span>';
+    }
+    c.innerHTML='<div class="pic">'+picInner(r)+'</div><div class="body"><h4>'+r[state.lang].n+'</h4><div class="meta">⏱ '+r.time+' '+t.time+' · '+DIFF[state.lang][r.diff]+'</div>'+badge+'</div>';
+    var h=document.createElement("button");h.className="heart";h.textContent=isFav(r.id)?"♥":"♡";h.dataset.fav=r.id;
+    h.onclick=function(ev){ev.stopPropagation();toggleFav(r.id);renderCards();};
+    c.appendChild(h);
+    c.onclick=function(){openDetail(r.id);};
+    c.onkeydown=function(ev){if(ev.key==="Enter")openDetail(r.id);};
+    box.appendChild(c);
+  });
+}
+
+function renderAll(){renderStatic();renderCards();if(state.current&&$("s-detail").classList.contains("active"))renderDetail();}
+
+function openDetail(id){state.current=id;renderDetail();show("s-detail");}
+
+function renderDetail(){
+  var t=T(),r=RECIPES.filter(function(x){return x.id===state.current;})[0];
+  var m=match(r),n=ownedCount(),p=state.portions;
+  var lis=r.ing.map(function(it){
+    var cls=n>0?(state.owned[it[0]]?"have":"lack"):"";
+    return '<li class="'+cls+'"><span>'+ingName(it[0])+'</span><b>'+amount(it,p)+'</b></li>';
+  }).join("");
+  var haveL=m.have.map(ingName).join(", ")||t.nonehave;
+  var lackL=m.lack.map(ingName).join(", ")||t.nothave;
+  var steps=r[state.lang].s.map(function(s){return "<li>"+s+"</li>";}).join("");
+  $("detail").innerHTML=
+   '<button class="btn small ghost" id="d-back">'+t.back+'</button>'+
+   '<div class="dhead"><div class="dpic">'+picInner(r)+'</div><div class="dinfo">'+
+   '<h1><span>'+r[state.lang].n+'</span><button class="heart" id="d-fav">'+(isFav(r.id)?"♥":"♡")+'</button></h1>'+
+   '<div class="meta">⏱ '+r.time+' '+t.time+' · '+t.diff+': '+DIFF[state.lang][r.diff]+'</div>'+
+   '<p>'+t.port2+': <span class="stepper"><button id="d-minus">−</button><span id="d-port">'+p+'</span><button id="d-plus">+</button></span></p></div></div>'+
+   '<div class="dgrid"><div class="box"><h3>'+t.ingr+'</h3><ul>'+lis+'</ul></div>'+
+   '<div><div class="box"><h3>'+t.have+'</h3><div class="lists" style="color:var(--ok)">'+haveL+'</div></div>'+
+   '<div class="box"><h3>'+t.lack+'</h3><div class="lists" style="color:var(--miss)">'+lackL+'</div></div></div></div>'+
+   '<div class="box"><h3>'+t.steps+'</h3><ol>'+steps+'</ol></div>';
+  $("d-back").onclick=function(){show("s-search");renderCards();};
+  $("d-fav").onclick=function(){toggleFav(r.id);renderDetail();};
+  $("d-minus").onclick=function(){changePortions(-1);};
+  $("d-plus").onclick=function(){changePortions(1);};
+}
+
+function changePortions(d){
+  var v=state.portions+d;
+  if(v<1||v>12)return;
+  state.portions=v;
+  $("p-val").textContent=v;
+  if($("s-detail").classList.contains("active"))renderDetail();
+}
+
+function setLang(l){state.lang=l;save("wtc_lang",l);renderAll();}
+
+/* ============ 8. UDALOSTI ============ */
+$("btn-find").onclick=function(){show("s-search");renderAll();};
+$("logo").onclick=function(){show("s-home");};
+$("l-sk").onclick=function(){setLang("sk");};
+$("l-en").onclick=function(){setLang("en");};
+$("q").oninput=function(){state.query=this.value;renderCards();};
+$("p-minus").onclick=function(){changePortions(-1);};
+$("p-plus").onclick=function(){changePortions(1);};
+$("btn-fav").onclick=function(){state.onlyFav=!state.onlyFav;renderCards();};
+$("btn-clear").onclick=function(){state.owned={};state.query="";$("q").value="";state.cat="all";renderAll();};
+
+/* ============ 9. ŠTART ============ */
+state.favs=load("wtc_favs",[]);
+if(!Array.isArray(state.favs))state.favs=[];
+var savedLang=load("wtc_lang","sk");
+state.lang=(savedLang==="en")?"en":"sk";
+renderAll();
+</script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">Zdroje a licencie obrázkov</a></p>
+</body>
+</html>

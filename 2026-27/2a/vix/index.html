@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Školský plánovač – Organizuj si svoj deň</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#f1f5fb;--card:#fff;--ink:#1f2937;--mut:#6b7280;--pri:#3b5bdb;--pri2:#e7ecff;--ok:#2f9e44;--warn:#f08c00;--bad:#e03131;--line:#e2e8f0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  header{background:linear-gradient(135deg,#3b5bdb,#7048e8);color:#fff;padding:20px 16px;text-align:center}
+  header h1{font-size:clamp(1.4rem,5vw,2rem)} header p{opacity:.9;font-size:.95rem}
+  main{max-width:900px;margin:0 auto;padding:14px}
+  nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  nav button{flex:1;min-width:110px;padding:10px 8px;border:none;border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;border:2px solid transparent}
+  nav button.on{background:var(--pri);color:#fff}
+  .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  h2{font-size:1.15rem;margin-bottom:10px}
+  h3{font-size:1rem;margin:10px 0 6px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:140px}
+  input,select{font:inherit;padding:9px 10px;border:2px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:none;border-color:var(--pri)}
+  .btn{font:inherit;font-weight:600;padding:9px 14px;border:none;border-radius:9px;background:var(--pri);color:#fff;cursor:pointer}
+  .btn.sec{background:var(--pri2);color:var(--pri)} .btn.del{background:#ffe3e3;color:var(--bad)}
+  .btn.sm{padding:5px 10px;font-size:.85rem}
+  .task{display:flex;align-items:center;gap:10px;padding:10px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+  .task.done .t{text-decoration:line-through;color:var(--mut)}
+  .task input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--ok)}
+  .task .info{flex:1;min-width:0} .t{font-weight:600;word-break:break-word}
+  .meta{font-size:.82rem;color:var(--mut)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.75rem;font-weight:600;background:var(--pri2);color:var(--pri);margin-right:4px}
+  .tag.pisomka{background:#ffe3e3;color:var(--bad)} .tag.projekt{background:#fff3bf;color:#a86300} .tag.test{background:#ffe8cc;color:#d9480f}
+  .due-late{color:var(--bad);font-weight:700} .due-soon{color:var(--warn);font-weight:700}
+  .alert{border-left:6px solid var(--warn);background:#fff9db}
+  .alert.bad{border-color:var(--bad);background:#fff5f5}
+  .alert.ok{border-color:var(--ok);background:#ebfbee}
+  .alert li{margin-left:18px}
+  .empty{color:var(--mut);text-align:center;padding:14px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .filters select{flex:1;min-width:130px}
+  /* kalendár */
+  .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal .dn{text-align:center;font-size:.78rem;color:var(--mut);font-weight:700}
+  .cal button{aspect-ratio:1/1;min-height:42px;border:2px solid var(--line);border-radius:8px;background:#fff;font:inherit;cursor:pointer;position:relative;color:var(--ink)}
+  .cal button.other{background:transparent;border-color:transparent;cursor:default}
+  .cal button.today{border-color:var(--pri);font-weight:800}
+  .cal button.sel{background:var(--pri);color:#fff}
+  .cal .dots{position:absolute;bottom:3px;left:0;right:0;display:flex;justify-content:center;gap:2px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--pri)} .dot.exam{background:var(--bad)} .dot.study{background:var(--ok)}
+  .days .day{border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#fff}
+  .day.today{border-color:var(--pri)}
+  .day h4{font-size:.95rem;margin-bottom:4px}
+  .sess{display:flex;align-items:center;gap:8px;padding:3px 0}
+  .sess input{width:18px;height:18px;accent-color:var(--ok)}
+  .sess.done span{text-decoration:line-through;color:var(--mut)}
+  .stat{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .stat div{flex:1;min-width:90px;background:var(--pri2);border-radius:10px;padding:8px;text-align:center}
+  .stat b{display:block;font-size:1.4rem;color:var(--pri)}
+  .hidden{display:none}
+  /* vlastné potvrdenie namiesto confirm() */
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 16px;border-radius:10px;z-index:9;max-width:92%;display:none;align-items:center;gap:10px}
+  .toast.on{display:flex}
+  @media(max-width:520px){.task{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 Školský plánovač</h1>
+  <p>Organizuj si svoj deň – úlohy, písomky a učenie na jednom mieste</p>
+</header>
+
+<main>
+  <nav id="nav">
+    <button data-tab="ulohy" class="on">📝 Úlohy</button>
+    <button data-tab="kalendar">📅 Kalendár</button>
+    <button data-tab="plan">🎯 Plán učenia</button>
+    <button data-tab="hotove">✅ Splnené</button>
+  </nav>
+
+  <!-- Pripomienky blížiacich sa termínov -->
+  <div id="reminders"></div>
+
+  <!-- Záložka: Úlohy -->
+  <section id="tab-ulohy">
+    <div class="card">
+      <h2>Pridať povinnosť</h2>
+      <div class="row">
+        <input id="fTitle" placeholder="Názov (napr. Cvičenia 5 – 8)" maxlength="80">
+        <input id="fSubject" list="subjects" placeholder="Predmet (napr. Matematika)" maxlength="30">
+        <datalist id="subjects"></datalist>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <select id="fType">
+          <option value="uloha">Domáca úloha</option>
+          <option value="pisomka">Písomka</option>
+          <option value="test">Test</option>
+          <option value="projekt">Projekt</option>
+          <option value="ina">Iný termín</option>
+        </select>
+        <input id="fDate" type="date">
+        <button class="btn" id="btnAdd">➕ Pridať</button>
+      </div>
+      <div class="meta" id="fMsg" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2>Zoznam úloh</h2>
+      <div class="filters">
+        <select id="filSubject"><option value="">Všetky predmety</option></select>
+        <select id="filType">
+          <option value="">Všetky typy</option><option value="uloha">Domáce úlohy</option><option value="pisomka">Písomky</option>
+          <option value="test">Testy</option><option value="projekt">Projekty</option><option value="ina">Iné</option>
+        </select>
+        <select id="filSort"><option value="date">Podľa termínu</option><option value="subject">Podľa predmetu</option></select>
+      </div>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <!-- Záložka: Kalendár -->
+  <section id="tab-kalendar" class="hidden">
+    <div class="card">
+      <div class="calhead">
+        <button class="btn sec" id="prevM">◀</button>
+        <h2 id="monthName" style="margin:0"></h2>
+        <button class="btn sec" id="nextM">▶</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="meta" style="margin-top:8px"><span class="dot exam" style="display:inline-block"></span> písomka/test &nbsp; <span class="dot" style="display:inline-block"></span> úloha/projekt &nbsp; <span class="dot study" style="display:inline-block"></span> učenie</div>
+    </div>
+    <div class="card">
+      <h2 id="dayTitle">Vyber deň</h2>
+      <div id="dayList"></div>
+      <button class="btn sec" id="btnUseDay" style="margin-top:8px">➕ Pridať úlohu na tento deň</button>
+    </div>
+  </section>
+
+  <!-- Záložka: Plán učenia -->
+  <section id="tab-plan" class="hidden">
+    <div class="card">
+      <h2>Rozdeliť učenie na dni</h2>
+      <p class="meta" style="margin-bottom:8px">Vyber písomku, test alebo projekt a aplikácia rozdelí učenie na dni pred termínom.</p>
+      <div class="row">
+        <select id="pTask"></select>
+        <select id="pDays">
+          <option value="1">1 deň</option><option value="2">2 dni</option><option value="3" selected>3 dni</option>
+          <option value="4">4 dni</option><option value="5">5 dní</option><option value="7">7 dní</option>
+        </select>
+        <select id="pMin">
+          <option value="20">20 min / deň</option><option value="30" selected>30 min / deň</option>
+          <option value="45">45 min / deň</option><option value="60">60 min / deň</option><option value="90">90 min / deň</option>
+        </select>
+        <button class="btn" id="btnPlan">🎯 Vytvoriť plán</button>
+      </div>
+      <div class="meta" id="pMsg" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2>Môj plán po dňoch</h2>
+      <div class="days" id="planDays"></div>
+    </div>
+  </section>
+
+  <!-- Záložka: Splnené -->
+  <section id="tab-hotove" class="hidden">
+    <div class="card">
+      <h2>Splnené úlohy</h2>
+      <div class="stat" id="stats"></div>
+      <div id="doneList"></div>
+      <button class="btn del" id="btnClear" style="margin-top:8px">🗑️ Vymazať všetky splnené</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"><span id="toastTxt"></span><button class="btn sm" id="toastYes">Áno</button><button class="btn sm sec" id="toastNo">Nie</button></div>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id);};
+  var TYPES = {uloha:"Domáca úloha",pisomka:"Písomka",test:"Test",projekt:"Projekt",ina:"Iný termín"};
+  var DN = ["Po","Ut","St","Št","Pi","So","Ne"];
+  var MONTHS = ["Január","Február","Marec","Apríl","Máj","Jún","Júl","August","September","Október","November","December"];
+  var DAYNAMES = ["nedeľa","pondelok","utorok","streda","štvrtok","piatok","sobota"];
+
+  // Dáta: tasks = povinnosti, plan = jednotlivé učebné bloky
+  var tasks = [], plan = [], seq = 1;
+  try {
+    var s = JSON.parse(localStorage.getItem("skolskyPlanovac") || "null");
+    if(s){ tasks = s.tasks||[]; plan = s.plan||[]; seq = s.seq||1; }
+  } catch(e){}
+  function save(){ try{ localStorage.setItem("skolskyPlanovac", JSON.stringify({tasks:tasks,plan:plan,seq:seq})); }catch(e){} }
+
+  // Pomocné funkcie pre dátumy (lokálny čas, formát RRRR-MM-DD)
+  function pad(n){return n<10?"0"+n:""+n;}
+  function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+  function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+  function todayIso(){return iso(new Date());}
+  function diffDays(a,b){return Math.round((parse(a)-parse(b))/86400000);}
+  function fmt(s){var d=parse(s);return DAYNAMES[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear();}
+  function addDays(s,n){var d=parse(s);d.setDate(d.getDate()+n);return iso(d);}
+  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function when(s){
+    var d = diffDays(s,todayIso());
+    if(d<0) return {txt:"po termíne ("+(-d)+" d)",cls:"due-late"};
+    if(d===0) return {txt:"dnes",cls:"due-soon"};
+    if(d===1) return {txt:"zajtra",cls:"due-soon"};
+    if(d<=3) return {txt:"o "+d+" dni",cls:"due-soon"};
+    return {txt:"o "+d+" dní",cls:""};
+  }
+
+  var curTab = "ulohy", calY, calM, selDay = todayIso();
+  var nd = new Date(); calY = nd.getFullYear(); calM = nd.getMonth();
+
+  // Prepínanie záložiek
+  function setTab(t){
+    curTab = t;
+    ["ulohy","kalendar","plan","hotove"].forEach(function(x){ $("tab-"+x).classList.toggle("hidden", x!==t); });
+    var bs = $("nav").querySelectorAll("button");
+    for(var i=0;i<bs.length;i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-tab")===t);
+    render();
+  }
+  $("nav").addEventListener("click", function(e){ var t=e.target.getAttribute("data-tab"); if(t) setTab(t); });
+
+  // Vlastné potvrdenie (namiesto confirm)
+  var pending = null;
+  function ask(txt, fn){ pending = fn; $("toastTxt").textContent = txt; $("toast").classList.add("on"); }
+  $("toastYes").onclick = function(){ $("toast").classList.remove("on"); if(pending) pending(); pending=null; };
+  $("toastNo").onclick = function(){ $("toast").classList.remove("on"); pending=null; };
+
+  // Pridanie úlohy
+  function addTask(){
+    var title = $("fTitle").value.trim(), subj = $("fSubject").value.trim() || "Iné", date = $("fDate").value;
+    if(!title){ $("fMsg").textContent = "Zadaj názov úlohy."; $("fTitle").focus(); return; }
+    if(!date){ $("fMsg").textContent = "Vyber termín."; $("fDate").focus(); return; }
+    tasks.push({id:seq++, title:title, subject:subj, type:$("fType").value, date:date, done:false});
+    $("fTitle").value = ""; $("fMsg").textContent = "Pridané ✔";
+    save(); render();
+  }
+  $("btnAdd").onclick = addTask;
+  $("fTitle").addEventListener("keydown", function(e){ if(e.key==="Enter") addTask(); });
+
+  function findTask(id){ for(var i=0;i<tasks.length;i++) if(tasks[i].id===id) return tasks[i]; return null; }
+
+  // HTML jednej úlohy
+  function taskHtml(t){
+    var w = t.done ? {txt:"splnené",cls:""} : when(t.date);
+    return '<div class="task'+(t.done?' done':'')+'">'+
+      '<input type="checkbox" data-done="'+t.id+'"'+(t.done?' checked':'')+' aria-label="Splnené">'+
+      '<div class="info"><div class="t">'+esc(t.title)+'</div>'+
+      '<div class="meta"><span class="tag '+t.type+'">'+TYPES[t.type]+'</span><b>'+esc(t.subject)+'</b> · '+fmt(t.date)+' · <span class="'+w.cls+'">'+w.txt+'</span></div></div>'+
+      '<button class="btn del sm" data-del="'+t.id+'" aria-label="Zmazať">✖</button></div>';
+  }
+
+  // Zoznam úloh s filtrami
+  function renderList(){
+    var subs = {}; tasks.forEach(function(t){subs[t.subject]=1;});
+    var names = Object.keys(subs).sort();
+    var fs = $("filSubject"), cur = fs.value;
+    fs.innerHTML = '<option value="">Všetky predmety</option>' + names.map(function(n){return '<option>'+esc(n)+'</option>';}).join("");
+    fs.value = names.indexOf(cur)>=0 ? cur : "";
+    $("subjects").innerHTML = names.map(function(n){return '<option value="'+esc(n)+'">';}).join("");
+    var l = tasks.filter(function(t){
+      return !t.done && (!fs.value || t.subject===fs.value) && (!$("filType").value || t.type===$("filType").value);
+    });
+    var sort = $("filSort").value;
+    l.sort(function(a,b){ return sort==="subject" ? (a.subject.localeCompare(b.subject)||a.date.localeCompare(b.date)) : a.date.localeCompare(b.date); });
+    $("list").innerHTML = l.length ? l.map(taskHtml).join("") : '<div class="empty">Žiadne aktívne úlohy. Pridaj prvú! 🎉</div>';
+  }
+  ["filSubject","filType","filSort"].forEach(function(id){ $(id).onchange = renderList; });
+
+  // Pripomienky blížiacich sa termínov (do 3 dní, po termíne, učenie dnes)
+  function renderReminders(){
+    var td = todayIso(), late=[], soon=[], study=[];
+    tasks.forEach(function(t){
+      if(t.done) return;
+      var d = diffDays(t.date, td);
+      if(d<0) late.push(t); else if(d<=3) soon.push(t);
+    });
+    plan.forEach(function(p){ if(!p.done && p.date===td) study.push(p); });
+    soon.sort(function(a,b){return a.date.localeCompare(b.date);});
+    var h = "";
+    if(late.length) h += '<div class="card alert bad"><h2>⚠️ Po termíne</h2><ul>'+late.map(function(t){return '<li><b>'+esc(t.title)+'</b> ('+esc(t.subject)+') – '+when(t.date).txt+'</li>';}).join("")+'</ul></div>';
+    if(soon.length) h += '<div class="card alert"><h2>🔔 Blížiace sa termíny</h2><ul>'+soon.map(function(t){return '<li><b>'+esc(t.title)+'</b> ('+esc(t.subject)+', '+TYPES[t.type].toLowerCase()+') – '+when(t.date).txt+'</li>';}).join("")+'</ul></div>';
+    if(study.length) h += '<div class="card alert ok"><h2>🎯 Dnes sa učiť</h2><ul>'+study.map(function(p){var t=findTask(p.taskId);return '<li>'+(t?esc(t.subject)+' – '+esc(t.title):'')+' ('+p.min+' min)</li>';}).join("")+'</ul></div>';
+    $("reminders").innerHTML = h;
+  }
+
+  // Kalendár
+  function renderCalendar(){
+    $("monthName").textContent = MONTHS[calM]+" "+calY;
+    var first = new Date(calY,calM,1), off = (first.getDay()+6)%7, days = new Date(calY,calM+1,0).getDate(), h="";
+    DN.forEach(function(n){h+='<div class="dn">'+n+'</div>';});
+    for(var i=0;i<off;i++) h+='<button class="other" disabled></button>';
+    var td = todayIso();
+    for(var d=1; d<=days; d++){
+      var key = calY+"-"+pad(calM+1)+"-"+pad(d);
+      var ts = tasks.filter(function(t){return t.date===key && !t.done;});
+      var ex = ts.some(function(t){return t.type==="pisomka"||t.type==="test";});
+      var oth = ts.some(function(t){return t.type!=="pisomka"&&t.type!=="test";});
+      var st = plan.some(function(p){return p.date===key && !p.done;});
+      h += '<button data-day="'+key+'" class="'+(key===td?'today ':'')+(key===selDay?'sel':'')+'">'+d+'<span class="dots">'+(ex?'<i class="dot exam"></i>':'')+(oth?'<i class="dot"></i>':'')+(st?'<i class="dot study"></i>':'')+'</span></button>';
+    }
+    $("cal").innerHTML = h;
+    $("dayTitle").textContent = fmt(selDay);
+    var dt = tasks.filter(function(t){return t.date===selDay;});
+    var ps = plan.filter(function(p){return p.date===selDay;});
+    var out = dt.map(taskHtml).join("");
+    out += ps.map(function(p){var t=findTask(p.taskId);return '<div class="sess'+(p.done?' done':'')+'"><input type="checkbox" data-sess="'+p.id+'"'+(p.done?' checked':'')+'><span>📖 Učenie: '+(t?esc(t.subject)+' – '+esc(t.title):'')+' ('+p.min+' min)</span></div>';}).join("");
+    $("dayList").innerHTML = out || '<div class="empty">V tento deň nemáš nič zapísané.</div>';
+  }
+  $("prevM").onclick = function(){ calM--; if(calM<0){calM=11;calY--;} renderCalendar(); };
+  $("nextM").onclick = function(){ calM++; if(calM>11){calM=0;calY++;} renderCalendar(); };
+  $("cal").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-day]"); if(!b) return;
+    selDay = b.getAttribute("data-day"); renderCalendar();
+  });
+  $("btnUseDay").onclick = function(){ $("fDate").value = selDay; setTab("ulohy"); $("fTitle").focus(); };
+
+  // Plán učenia: rozdelenie na dni pred termínom
+  function renderPlan(){
+    var td = todayIso();
+    var cand = tasks.filter(function(t){return !t.done && t.type!=="uloha" && t.type!=="ina" && diffDays(t.date,td)>=0;});
+    var old = $("pTask").value;
+    $("pTask").innerHTML = cand.length ? cand.map(function(t){return '<option value="'+t.id+'">'+esc(t.subject)+' – '+esc(t.title)+' ('+TYPES[t.type].toLowerCase()+', '+parse(t.date).getDate()+"."+(parse(t.date).getMonth()+1)+".)</option>";}).join("") : '<option value="">Najprv pridaj písomku, test alebo projekt</option>';
+    if(old) $("pTask").value = old;
+    var days = {};
+    plan.forEach(function(p){ (days[p.date] = days[p.date]||[]).push(p); });
+    var keys = Object.keys(days).sort();
+    $("planDays").innerHTML = keys.length ? keys.map(function(k){
+      var items = days[k].map(function(p){
+        var t = findTask(p.taskId);
+        return '<div class="sess'+(p.done?' done':'')+'"><input type="checkbox" data-sess="'+p.id+'"'+(p.done?' checked':'')+'><span>'+(t?esc(t.subject)+' – '+esc(t.title):'(zmazané)')+' · '+p.min+' min</span></div>';
+      }).join("");
+      var tot = days[k].reduce(function(a,p){return a+p.min;},0);
+      return '<div class="day'+(k===td?' today':'')+'"><h4>'+fmt(k)+(k===td?' (dnes)':'')+' <span class="meta">· spolu '+tot+' min</span></h4>'+items+'</div>';
+    }).join("") : '<div class="empty">Zatiaľ nemáš žiadny plán učenia.</div>';
+  }
+  $("btnPlan").onclick = function(){
+    var t = findTask(parseInt($("pTask").value,10));
+    if(!t){ $("pMsg").textContent = "Vyber úlohu, na ktorú sa chceš učiť."; return; }
+    var n = parseInt($("pDays").value,10), min = parseInt($("pMin").value,10), td = todayIso();
+    var avail = diffDays(t.date, td); // dni do termínu
+    // učíme sa v dňoch pred termínom (aj dnes, ak je termín neskôr)
+    var count = Math.min(n, Math.max(avail,1));
+    plan = plan.filter(function(p){return p.taskId!==t.id;});
+    for(var i=count; i>=1; i--){
+      var day = addDays(t.date, -i);
+      if(diffDays(day, td) < 0) day = td;
+      if(avail===0) day = td;
+      plan.push({id:seq++, taskId:t.id, date:day, min:min, done:false});
+    }
+    $("pMsg").textContent = "Plán vytvorený: "+count+" "+(count===1?"deň":"dni")+" po "+min+" min.";
+    save(); render();
+  };
+
+  // Splnené úlohy
+  function renderDone(){
+    var d = tasks.filter(function(t){return t.done;});
+    var all = tasks.length, pct = all ? Math.round(d.length/all*100) : 0;
+    $("stats").innerHTML = '<div><b>'+d.length+'</b>splnené</div><div><b>'+(all-d.length)+'</b>zostáva</div><div><b>'+pct+' %</b>hotovo</div>';
+    $("doneList").innerHTML = d.length ? d.map(taskHtml).join("") : '<div class="empty">Zatiaľ nič splnené. Do toho! 💪</div>';
+  }
+  $("btnClear").onclick = function(){
+    if(!tasks.some(function(t){return t.done;})) return;
+    ask("Naozaj vymazať všetky splnené úlohy?", function(){
+      var ids = tasks.filter(function(t){return t.done;}).map(function(t){return t.id;});
+      tasks = tasks.filter(function(t){return !t.done;});
+      plan = plan.filter(function(p){return ids.indexOf(p.taskId)<0;});
+      save(); render();
+    });
+  };
+
+  // Spoločné kliky: splnené, zmazať, učebný blok
+  document.addEventListener("click", function(e){
+    var el = e.target;
+    var del = el.getAttribute && el.getAttribute("data-del");
+    if(del){
+      var id = parseInt(del,10);
+      tasks = tasks.filter(function(t){return t.id!==id;});
+      plan = plan.filter(function(p){return p.taskId!==id;});
+      save(); render();
+    }
+  });
+  document.addEventListener("change", function(e){
+    var el = e.target, a;
+    if((a = el.getAttribute("data-done"))){ var t = findTask(parseInt(a,10)); if(t){ t.done = el.checked; save(); render(); } }
+    if((a = el.getAttribute("data-sess"))){ var id = parseInt(a,10); plan.forEach(function(p){ if(p.id===id) p.done = el.checked; }); save(); render(); }
+  });
+
+  function render(){
+    renderReminders();
+    if(curTab==="ulohy") renderList();
+    if(curTab==="kalendar") renderCalendar();
+    if(curTab==="plan") renderPlan();
+    if(curTab==="hotove") renderDone();
+  }
+  $("fDate").value = todayIso();
+  window.__vx = {setTab:setTab, getTasks:function(){return tasks;}, getPlan:function(){return plan;}};
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Futbalový kvíz – Uhádni futbalistu ⚽</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#0f3d24;color:#fff;min-height:100vh;display:flex;justify-content:center;padding:16px}
+    .app{width:100%;max-width:30rem}
+    .screen{display:none;text-align:center}
+    .screen.active{display:block}
+    h1{font-size:2.2rem;letter-spacing:.04em;margin:.3em 0;text-transform:uppercase}
+    .ball{font-size:4rem}
+    p{color:#cfe8d8;line-height:1.5}
+    button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;font-weight:700;letter-spacing:.03em}
+    .primary{background:#22c55e;color:#06260f;width:100%;font-size:1.1rem;margin-top:10px}
+    .primary:hover{background:#4ade80}
+    .secondary{background:transparent;border:2px solid #4ade80;color:#d7fbe3;width:100%;margin-top:10px}
+    .card{background:#fff;color:#111;border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.35);text-align:left}
+    .opts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+    .opts button{background:#e8f5ec;color:#0f3d24;border:2px solid transparent;flex:1 1 40%}
+    .opts button.sel{background:#22c55e;color:#06260f;border-color:#15803d}
+    .label{font-weight:700;margin:12px 0 4px;color:#0f3d24}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700}
+    h2{margin:.2em 0 .6em;font-size:1.25rem;color:#0f3d24}
+    .clues{list-style:none;padding:0;margin:0 0 14px}
+    .clues li{background:#f1f8f3;border-left:5px solid #22c55e;border-radius:8px;padding:9px 12px;margin:7px 0;font-size:.98rem}
+    .clues li b{color:#15803d}
+    .answers{display:grid;gap:9px}
+    .answers button{background:#f3f4f6;color:#111;text-align:left;border:2px solid #d1d5db}
+    .answers button:hover:not(:disabled){border-color:#22c55e}
+    .answers button.ok{background:#bbf7d0;border-color:#16a34a}
+    .answers button.bad{background:#fecaca;border-color:#dc2626}
+    .feedback{font-weight:800;min-height:1.5em;margin:12px 0 4px}
+    .feedback.ok{color:#15803d}.feedback.bad{color:#b91c1c}
+    .hidden{display:none}
+    .final-score{font-size:2rem;font-weight:800;margin:10px 0}
+    .trophy{font-size:4rem}
+    .note{font-size:.8rem;opacity:.75;margin-top:18px}
+  </style>
+</head>
+<body>
+<main class="app">
+  <section id="startScreen" class="screen active">
+    <div class="ball">⚽</div>
+    <h1>Futbalový kvíz</h1>
+    <p>Uhádni futbalistu podľa nápovedí alebo odpovedz na otázky o futbalových udalostiach.</p>
+    <div class="card">
+      <div class="label">Čo chceš hádať?</div>
+      <div class="opts" id="modeOpts">
+        <button data-v="player" class="sel">🧑 HRÁČA</button>
+        <button data-v="event">📅 UDALOSŤ</button>
+      </div>
+      <div id="diffBox">
+        <div class="label">Obtiažnosť (len pre hráčov)</div>
+        <div class="opts" id="diffOpts">
+          <button data-v="easy" class="sel">ĽAHKÁ</button>
+          <button data-v="normal">NORMÁLNA</button>
+          <button data-v="hard">ŤAŽKÁ</button>
+        </div>
+      </div>
+      <div class="label">Počet kôl</div>
+      <div class="opts" id="roundOpts">
+        <button data-v="5">5</button>
+        <button data-v="10" class="sel">10</button>
+        <button data-v="15">15</button>
+      </div>
+      <button id="startBtn" class="primary">SPUSTIŤ HRU</button>
+    </div>
+  </section>
+
+  <section id="gameScreen" class="screen">
+    <header>
+      <span id="round">1 / 10</span>
+      <strong id="title">UHÁDNI FUTBALISTU</strong>
+      <span id="score">Body: 0</span>
+    </header>
+    <div class="card">
+      <h2 id="question"></h2>
+      <ul id="clues" class="clues"></ul>
+      <div id="answers" class="answers"></div>
+      <p id="feedback" class="feedback"></p>
+      <button id="nextBtn" class="primary hidden">ĎALŠIA →</button>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="screen">
+    <div class="trophy">🏆</div>
+    <h1>Koniec hry!</h1>
+    <div id="finalScore" class="final-score"></div>
+    <p id="rating"></p>
+    <button id="restartBtn" class="primary">HRAŤ ZNOVA</button>
+    <button id="homeBtn" class="secondary">SPÄŤ NA ÚVOD</button>
+  </section>
+  <p class="note">Kvíz je bez fotografií – hráčov hádaš podľa nápovedí.</p>
+</main>
+
+<script>
+// ---------------- DÁTA ----------------
+// Hráči: [meno, obtiažnosť, [nápovedy...]]
+const PLAYERS = [
+  ["Lionel Messi","easy",["Krajina: Argentína","Osemkrát získal Zlatú loptu","Hral za Barcelonu, PSG a Inter Miami","S reprezentáciou vyhral MS 2022"]],
+  ["Cristiano Ronaldo","easy",["Krajina: Portugalsko","Päťkrát získal Zlatú loptu","Hral za Manchester United, Real Madrid a Juventus","Najlepší strelec v histórii Ligy majstrov"]],
+  ["Kylian Mbappé","easy",["Krajina: Francúzsko","Majster sveta 2018","Vo finále MS 2022 strelil hetrik","Hral za PSG, potom za Real Madrid"]],
+  ["Erling Haaland","easy",["Krajina: Nórsko","Útočník Manchestru City","Predtým hral za Borussiu Dortmund","Jeho otec Alf-Inge hral tiež v Premier League"]],
+  ["Neymar","easy",["Krajina: Brazília","Hral za Santos, Barcelonu a PSG","Olympijský víťaz z Ria 2016","Prezývka: Ney"]],
+  ["Robert Lewandowski","easy",["Krajina: Poľsko","Útočník, hral za Bayern Mníchov a Barcelonu","V sezóne 2020/21 strelil 41 gólov v Bundeslige","Kapitán poľskej reprezentácie"]],
+  ["Marek Hamšík","easy",["Krajina: Slovensko","Dlhoročná opora SSC Neapol","Kapitán slovenskej reprezentácie na MS 2010","Slávny účes – mohawk"]],
+  ["Luka Modrić","easy",["Krajina: Chorvátsko","Zlatú loptu získal v roku 2018","Stredopoliar Realu Madrid","Viedol Chorvátsko k striebru na MS 2018"]],
+  ["Zinedine Zidane","easy",["Krajina: Francúzsko","Hral za Juventus a Real Madrid","Vo finále MS 2006 dostal červenú kartu za hlavičku","Ako tréner vyhral s Realom trikrát po sebe Ligu majstrov"]],
+  ["Diego Maradona","easy",["Krajina: Argentína","Strelil „Božiu ruku“ proti Anglicku v roku 1986","Legenda SSC Neapol","Majster sveta 1986"]],
+  ["Pelé","easy",["Krajina: Brazília","Trikrát majster sveta (1958, 1962, 1970)","Dlhé roky hral za FC Santos","Nosil dres s číslom 10"]],
+  ["Manuel Neuer","easy",["Krajina: Nemecko","Brankár Bayernu Mníchov","Majster sveta 2014","Je známy aj tým, že vybieha ďaleko z bránky"]],
+
+  ["Milan Škriniar","normal",["Krajina: Slovensko","Obranca","Hral za Inter Miláno, potom za PSG","Kapitán slovenskej reprezentácie"]],
+  ["Martin Škrtel","normal",["Krajina: Slovensko","Stredný obranca, dlhé roky v Liverpoole","Bývalý kapitán slovenskej reprezentácie","Hral na MS 2010"]],
+  ["Harry Kane","normal",["Krajina: Anglicko","Útočník Tottenhamu, neskôr Bayernu Mníchov","Najlepší strelec anglickej reprezentácie","Zlatú kopačku z MS 2018 získal on"]],
+  ["Mohamed Salah","normal",["Krajina: Egypt","Krídelný útočník Liverpoolu","Prezývka: Egyptský kráľ","Hral aj za AS Rím a Chelsea"]],
+  ["Kevin De Bruyne","normal",["Krajina: Belgicko","Stredopoliar Manchestru City","Majster v Premier League viackrát","Známy presnými prihrávkami"]],
+  ["Karim Benzema","normal",["Krajina: Francúzsko","Dlhoročný útočník Realu Madrid","Zlatú loptu získal v roku 2022","Pôvodne hral za Olympique Lyon"]],
+  ["Virgil van Dijk","normal",["Krajina: Holandsko","Stredný obranca Liverpoolu","Kapitán holandskej reprezentácie","Predtým hral v Celticu a Southamptone"]],
+  ["Vinícius Júnior","normal",["Krajina: Brazília","Ľavý krídelník Realu Madrid","Prišiel z Flamenga","Často nosí číslo 7"]],
+  ["Jude Bellingham","normal",["Krajina: Anglicko","Stredopoliar, v roku 2023 prestúpil z Dortmundu","Hráč Realu Madrid","Mladá hviezda anglickej reprezentácie"]],
+  ["Thierry Henry","normal",["Krajina: Francúzsko","Najlepší strelec histórie Arsenalu","Majster sveta 1998","Hral aj za Barcelonu"]],
+
+  ["Andrés Iniesta","hard",["Krajina: Španielsko","Stredopoliar Barcelony","Strelil víťazný gól vo finále MS 2010","Neskôr hral v Japonsku za Vissel Kobe"]],
+  ["Gianluigi Buffon","hard",["Krajina: Taliansko","Brankár, dlhé roky v Juventuse","Majster sveta 2006","Hral aj za PSG"]],
+  ["Ronaldinho","hard",["Krajina: Brazília","Zlatú loptu získal v roku 2005","Hral za Barcelonu a AC Miláno","Majster sveta 2002"]],
+  ["Paolo Maldini","hard",["Krajina: Taliansko","Obranca, celú kariéru v AC Miláne","Päťkrát vyhral Ligu majstrov","Jeho otec Cesare bol tiež slávny futbalista"]],
+  ["Andrij Ševčenko","hard",["Krajina: Ukrajina","Útočník AC Miláno","Zlatú loptu získal v roku 2004","Neskôr tréner ukrajinskej reprezentácie"]],
+  ["Zlatan Ibrahimović","hard",["Krajina: Švédsko","Hral za Ajax, Juventus, Inter, Barcelonu, PSG a ďalšie","Je známy veľkým sebavedomím a kopmi z voleja","Vo svete ho volali Ibra"]],
+  ["Johan Cruyff","hard",["Krajina: Holandsko","Hral za Ajax a Barcelonu","Symbol „totálneho futbalu“","Slávny obrat s jeho menom: Cruyffov obrat"]],
+  ["Michel Platini","hard",["Krajina: Francúzsko","Trikrát po sebe získal Zlatú loptu (1983–1985)","Hral za Juventus","Neskôr prezident UEFA"]],
+  ["Lev Jašin","hard",["Krajina: ZSSR (Rusko)","Brankár, prezývaný Čierny pavúk","Jediný brankár, ktorý získal Zlatú loptu (1963)","Hral celú kariéru za Dynamo Moskva"]],
+  ["Pavel Nedvěd","hard",["Krajina: Česko","Zlatú loptu získal v roku 2003","Hral za Lazio a Juventus","Prezývka: Furiant"]]
+];
+
+// Udalosti: [otázka, správna, [zlé 3]]
+const EVENTS = [
+  ["Kto vyhral majstrovstvá sveta 2022?","Argentína",["Francúzsko","Brazília","Chorvátsko"]],
+  ["Kto vyhral majstrovstvá sveta 2018?","Francúzsko",["Chorvátsko","Belgicko","Anglicko"]],
+  ["Kto vyhral majstrovstvá sveta 2014?","Nemecko",["Argentína","Holandsko","Brazília"]],
+  ["Kto vyhral majstrovstvá sveta 2010?","Španielsko",["Holandsko","Nemecko","Uruguaj"]],
+  ["Kto vyhral majstrovstvá sveta 2006?","Taliansko",["Francúzsko","Nemecko","Portugalsko"]],
+  ["Kde sa konali majstrovstvá sveta 2022?","Katar",["Rusko","Brazília","Japonsko"]],
+  ["Kde sa konali majstrovstvá sveta 2010, na ktorých hralo Slovensko?","Juhoafrická republika",["Brazília","Nemecko","Mexiko"]],
+  ["Kde sa konali prvé majstrovstvá sveta v roku 1930?","Uruguaj",["Brazília","Taliansko","Argentína"]],
+  ["Ktorá krajina vyhrala najviac titulov majstra sveta (5)?","Brazília",["Nemecko","Taliansko","Argentína"]],
+  ["Kto vyhral EURO 2016?","Portugalsko",["Francúzsko","Nemecko","Wales"]],
+  ["Kto vyhral EURO 2020 (hrané v roku 2021)?","Taliansko",["Anglicko","Španielsko","Dánsko"]],
+  ["Kto vyhral EURO 2024?","Španielsko",["Anglicko","Francúzsko","Holandsko"]],
+  ["Kto prekvapivo vyhral EURO 2004?","Grécko",["Portugalsko","Česko","Taliansko"]],
+  ["Kto vyhral EURO 1976 v rozstrele po Panenkovej penalte?","Československo",["Nemecko","Holandsko","Taliansko"]],
+  ["Ktorý hráč v roku 1976 premenil slávnu „vyberanú“ penaltu vo finále EURO?","Antonín Panenka",["Zdeněk Nehoda","Ladislav Petráš","Ivo Viktor"]],
+  ["Kto bol najlepším strelcom MS 2022 s ôsmimi gólmi?","Kylian Mbappé",["Lionel Messi","Olivier Giroud","Julián Álvarez"]],
+  ["Koľko Zlatých lôpt získal Lionel Messi?","8",["6","7","5"]],
+  ["Ktorý klub vyhral Ligu majstrov v sezóne 2021/22?","Real Madrid",["Liverpool","Manchester City","Chelsea"]],
+  ["Ktorý klub vyhral Ligu majstrov v sezóne 2022/23?","Manchester City",["Inter Miláno","Real Madrid","PSG"]],
+  ["Ktorý klub otočil v roku 2005 finále Ligy majstrov z 0:3 v Istanbule?","Liverpool",["AC Miláno","Chelsea","Barcelona"]],
+  ["Ktorý klub je prezývaný „Los Blancos“?","Real Madrid",["FC Barcelona","Atlético Madrid","Valencia"]],
+  ["Ktorý klub je prezývaný „Blaugrana“?","FC Barcelona",["Real Madrid","Sevilla","Villarreal"]],
+  ["Na ktorom štadióne hrá Real Madrid?","Santiago Bernabéu",["Camp Nou","Old Trafford","Allianz Arena"]],
+  ["Na ktorom štadióne hrá Manchester United?","Old Trafford",["Anfield","Etihad","Emirates"]],
+  ["Na ktorom štadióne hrá Liverpool?","Anfield",["Old Trafford","Stamford Bridge","Goodison Park"]],
+  ["Na ktorom štadióne hrá Bayern Mníchov?","Allianz Arena",["Signal Iduna Park","Olympiastadion","San Siro"]],
+  ["Ktoré dva kluby zdieľajú štadión San Siro?","AC Miláno a Inter Miláno",["Juventus a Turín","Rím a Lazio","Neapol a Fiorentina"]],
+  ["Kto strelil v roku 1986 slávny gól „Božia ruka“?","Diego Maradona",["Pelé","Johan Cruyff","Michel Platini"]],
+  ["Aký bol výsledok zápasu Slovensko – Taliansko na MS 2010?","3 : 2 pre Slovensko",["1 : 1","0 : 2","2 : 3 pre Taliansko"]],
+  ["Kto bol trénerom Slovenska na MS 2010?","Vladimír Weiss",["Ján Kozák","Štefan Tarkovič","Jozef Vengloš"]],
+  ["Kto je najlepším strelcom v histórii Ligy majstrov?","Cristiano Ronaldo",["Lionel Messi","Karim Benzema","Robert Lewandowski"]],
+  ["Ktorý klub senzačne vyhral anglickú ligu v sezóne 2015/16?","Leicester City",["Tottenham","Arsenal","Everton"]],
+  ["Čo znamená, že hráč strelil hetrik?","Tri góly v jednom zápase",["Tri asistencie","Tri žlté karty","Tri zákroky brankára"]],
+  ["Koľko hráčov (vrátane brankára) má na ihrisku jeden tím?","11",["10","9","12"]],
+  ["Aký dlhý je základný čas futbalového zápasu?","90 minút",["80 minút","100 minút","120 minút"]],
+  ["Čo znamená červená karta?","Vylúčenie hráča",["Upozornenie","Pokutový kop","Striedanie"]],
+  ["Z ktorej krajiny pochádza klub Ajax?","Holandsko",["Belgicko","Nemecko","Portugalsko"]],
+  ["V ktorom meste hrá klub Borussia Dortmund?","Dortmund",["Mníchov","Hamburg","Berlín"]],
+  ["Ktorý klub hráva na štadióne Camp Nou?","FC Barcelona",["Real Madrid","Valencia","Atlético Madrid"]]
+];
+
+// ---------------- POMOCNÉ FUNKCIE ----------------
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const DIFF_ORDER = { easy: ["easy", "normal", "hard"], normal: ["normal", "easy", "hard"], hard: ["hard", "normal", "easy"] };
+const DIFF_NAME = { easy: "ľahká", normal: "normálna", hard: "ťažká" };
+
+let mode = "player", diff = "easy", rounds = 10;
+let questions = [], idx = 0, score = 0, answered = false;
+
+function pickOpt(boxId, onPick) {
+  $(boxId).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    [...$(boxId).children].forEach(x => x.classList.remove("sel"));
+    b.classList.add("sel"); onPick(b.dataset.v);
+  });
+}
+pickOpt("modeOpts", v => { mode = v; $("diffBox").classList.toggle("hidden", v === "event"); });
+pickOpt("diffOpts", v => diff = v);
+pickOpt("roundOpts", v => rounds = parseInt(v, 10));
+
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); $(id).classList.add("active"); }
+
+// ---------------- PRÍPRAVA OTÁZOK (bez opakovania) ----------------
+function buildQuestions() {
+  if (mode === "event") {
+    return shuffle(EVENTS).slice(0, rounds).map(([q, ok, bad]) => ({ question: q, clues: [], correct: ok, options: shuffle([ok, ...bad]) }));
+  }
+  let pool = [];
+  for (const d of DIFF_ORDER[diff]) pool = pool.concat(shuffle(PLAYERS.filter(p => p[1] === d)));
+  const names = PLAYERS.map(p => p[0]);
+  return pool.slice(0, rounds).map(([name, d, clues]) => {
+    const wrongSame = shuffle(PLAYERS.filter(p => p[0] !== name && p[1] === d).map(p => p[0]));
+    const wrong = wrongSame.slice(0, 3);
+    if (wrong.length < 3) wrong.push(...shuffle(names.filter(n => n !== name && !wrong.includes(n))).slice(0, 3 - wrong.length));
+    return { question: "Kto je to?", clues, correct: name, options: shuffle([name, ...wrong]) };
+  });
+}
+
+// ---------------- HRA ----------------
+function startGame() {
+  questions = buildQuestions(); idx = 0; score = 0;
+  $("title").textContent = mode === "player" ? "UHÁDNI FUTBALISTU" : "UHÁDNI UDALOSŤ";
+  show("gameScreen"); render();
+}
+
+function render() {
+  answered = false;
+  const q = questions[idx];
+  $("round").textContent = (idx + 1) + " / " + questions.length;
+  $("score").textContent = "Body: " + score;
+  $("question").textContent = q.question;
+  $("clues").innerHTML = "";
+  q.clues.forEach((c, i) => { const li = document.createElement("li"); li.textContent = c; $("clues").appendChild(li); });
+  $("answers").innerHTML = "";
+  q.options.forEach((o, i) => {
+    const b = document.createElement("button");
+    b.textContent = "ABCD"[i] + ") " + o; b.dataset.v = o;
+    b.addEventListener("click", () => answer(b, o));
+    $("answers").appendChild(b);
+  });
+  $("feedback").textContent = ""; $("feedback").className = "feedback";
+  $("nextBtn").classList.add("hidden");
+  $("nextBtn").textContent = idx === questions.length - 1 ? "VÝSLEDOK →" : "ĎALŠIA →";
+}
+
+function answer(btn, value) {
+  if (answered) return; answered = true;
+  const q = questions[idx];
+  [...$("answers").children].forEach(b => { b.disabled = true; if (b.dataset.v === q.correct) b.classList.add("ok"); });
+  if (value === q.correct) { score++; $("feedback").textContent = "SPRÁVNE!"; $("feedback").classList.add("ok"); }
+  else { btn.classList.add("bad"); $("feedback").textContent = "NESPRÁVNE! Správna odpoveď: " + q.correct; $("feedback").classList.add("bad"); }
+  $("score").textContent = "Body: " + score;
+  $("nextBtn").classList.remove("hidden");
+}
+
+function next() {
+  idx++;
+  if (idx < questions.length) render(); else finish();
+}
+
+function finish() {
+  const n = questions.length, pct = score / n;
+  $("finalScore").textContent = "Získal si " + score + " z " + n + " bodov";
+  $("rating").textContent = (pct === 1 ? "Dokonalé! " : pct >= 0.8 ? "Výborný výsledok! " : pct >= 0.5 ? "Dobrá práca! " : "Skús to znova! ") +
+    "(" + (mode === "player" ? "Hráči, " + DIFF_NAME[diff] : "Udalosti") + ")";
+  show("resultScreen");
+}
+
+$("startBtn").addEventListener("click", startGame);
+$("nextBtn").addEventListener("click", next);
+$("restartBtn").addEventListener("click", startGame);
+$("homeBtn").addEventListener("click", () => show("startScreen"));
+</script>
+</body>
+</html>

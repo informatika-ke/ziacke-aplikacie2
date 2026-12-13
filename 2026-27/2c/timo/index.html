@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <!-- ===================================================================== -->
+  <!-- 1. ZÁKLADNÉ NASTAVENIA DOKUMENTU A RESPONSÍVNOSTI                      -->
+  <!-- ===================================================================== -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spin &amp; guess — Pole dance kvíz</title>
+
+  <!-- ===================================================================== -->
+  <!-- 2. ŠTÝLY (CSS) — PASTELOVÉ FARBY (KRÉMOVÁ, RUŽOVÁ, BIELA) A DIZAJN   -->
+  <!-- ===================================================================== -->
+  <style>
+    :root {
+      --bg-cream: #fffaf5;          /* Jemná krémová farba pozadia */
+      --card-white: #ffffff;        /* Čistá biela pre hlavný panel */
+      --pink-soft: #fde8ef;         /* Svetlá pastelová ružová */
+      --pink-accent: #e57a9e;       /* Výraznejšia ružová pre tlačidlá */
+      --pink-accent-hover: #d46288; /* Tmavšia ružová pri interakcii */
+      --pink-border: #f5cbd9;       /* Jemný ružový okraj */
+      --text-dark: #3b2f36;         /* Tmavý text */
+      --text-muted: #75626c;        /* Tlmený text */
+
+      --correct-bg: #dff5e7;        /* Svetlozelená pre správnu odpoveď */
+      --correct-border: #38a169;    /* Zelený okraj */
+      --correct-text: #1c5c38;      /* Tmavozelený text */
+
+      --wrong-bg: #fde2e4;          /* Svetločervená pre nesprávnu odpoveď */
+      --wrong-border: #e05260;      /* Červený okraj */
+      --wrong-text: #7c1d27;        /* Tmavohnedý/červený text */
+
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --shadow-soft: 0 12px 32px rgba(180, 110, 138, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(160deg, var(--bg-cream) 0%, var(--pink-soft) 100%);
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 640px;
+      background-color: var(--card-white);
+      border: 2px solid var(--pink-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 24px 20px;
+    }
+
+    @media (min-width: 600px) {
+      .app-container {
+        padding: 36px 34px;
+      }
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Úvodná obrazovka */
+    .start-screen {
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background-color: var(--pink-soft);
+      color: var(--pink-accent-hover);
+      border: 1px solid var(--pink-border);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .app-title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      letter-spacing: -0.5px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .app-title {
+        font-size: 2.6rem;
+      }
+    }
+
+    .intro-box {
+      background-color: var(--bg-cream);
+      border: 1px solid var(--pink-border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 24px;
+      text-align: left;
+      color: var(--text-muted);
+      font-size: 0.98rem;
+    }
+
+    .intro-box p + p {
+      margin-top: 8px;
+    }
+
+    /* Tlačidlá */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 15px 22px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.2s ease, opacity 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background-color: var(--pink-accent);
+      color: var(--card-white);
+      box-shadow: 0 6px 16px rgba(229, 122, 158, 0.35);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--pink-accent-hover);
+    }
+
+    /* Horný stavový riadok */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-cream);
+      border: 1px solid var(--pink-border);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      margin-bottom: 18px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .hud-score {
+      color: var(--pink-accent-hover);
+    }
+
+    /* Obrázok prvku */
+    .image-wrapper {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 360px;
+      background-color: var(--bg-cream);
+      border: 2px dashed var(--pink-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .image-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .image-placeholder {
+      padding: 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* 4 možnosti odpovedí */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 520px) {
+      .options-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .option-btn {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 16px;
+      background-color: var(--bg-cream);
+      color: var(--text-dark);
+      border: 2px solid var(--pink-border);
+      border-radius: var(--radius-md);
+      font-size: 0.98rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+      touch-action: manipulation;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background-color: var(--pink-soft);
+      border-color: var(--pink-accent);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+      opacity: 0.95;
+    }
+
+    .option-btn.correct {
+      background-color: var(--correct-bg);
+      border-color: var(--correct-border);
+      color: var(--correct-text);
+      font-weight: 700;
+    }
+
+    .option-btn.wrong {
+      background-color: var(--wrong-bg);
+      border-color: var(--wrong-border);
+      color: var(--wrong-text);
+      font-weight: 700;
+    }
+
+    #next-btn {
+      display: none;
+    }
+
+    #next-btn.visible {
+      display: inline-flex;
+    }
+
+    /* Záverečná obrazovka */
+    .end-screen {
+      text-align: center;
+    }
+
+    .end-title {
+      font-size: 1.9rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .score-box {
+      background-color: var(--pink-soft);
+      border: 2px solid var(--pink-border);
+      border-radius: var(--radius-md);
+      padding: 24px 18px;
+      margin: 20px 0 26px;
+    }
+
+    .score-label {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .score-value {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--pink-accent-hover);
+    }
+
+    .score-max {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- 3. OBRAZOVKY APLIKÁCIE (HTML)                                        -->
+  <!-- ===================================================================== -->
+  <main class="app-container">
+
+    <!-- 3A. Úvodná obrazovka -->
+    <section id="start-screen" class="screen start-screen active" aria-label="Úvodná obrazovka">
+      <div class="badge">Pole dance kvíz</div>
+      <h1 id="app-title" class="app-title">Spin &amp; guess</h1>
+
+      <div id="intro-instructions" class="intro-box">
+        <p><strong>Ako sa hrá:</strong> Pozri si obrázok pole dance prvku a vyber správny názov zo 4 možností.</p>
+        <p><strong>Pravidlá:</strong> Hra má 12 náhodne zamiešaných otázok. Za každú správnu odpoveď získaš <strong>+10 bodov</strong>, za nesprávnu sa body neodčítavajú.</p>
+      </div>
+
+      <button id="start-btn" type="button" class="btn btn-primary">Spustiť</button>
+    </section>
+
+    <!-- 3B. Herná obrazovka -->
+    <section id="game-screen" class="screen" aria-label="Herná obrazovka">
+      <div class="hud">
+        <span id="question-counter">Otázka 1 / 12</span>
+        <span id="score-display" class="hud-score">Skóre: 0 bodov</span>
+      </div>
+
+      <div class="image-wrapper">
+        <img id="question-image" src="" alt="Ilustrácia pole dance prvku" />
+        <div id="image-fallback" class="image-placeholder" style="display: none;"></div>
+      </div>
+
+      <div id="options-container" class="options-grid"></div>
+
+      <button id="next-btn" type="button" class="btn btn-primary">Ďalšia otázka</button>
+    </section>
+
+    <!-- 3C. Záverečná obrazovka -->
+    <section id="end-screen" class="screen end-screen" aria-label="Záverečná obrazovka">
+      <h2 id="end-title" class="end-title">Kvíz je dokončený!</h2>
+      <p id="end-subtitle" style="color: var(--text-muted);">Skvelá práca pri spoznávaní prvkov.</p>
+
+      <div class="score-box">
+        <div class="score-label">Tvoje celkové skóre</div>
+        <div id="final-score" class="score-value">0 bodov</div>
+        <div id="max-score-note" class="score-max">Maximum: 120 bodov</div>
+      </div>
+
+      <button id="restart-btn" type="button" class="btn btn-primary">Hrať znova</button>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 4. LOGIKA APLIKÁCIE (JAVASCRIPT) A POLE 12 otázok                     -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 4A. ZOZNAM 12 otázok
+    // Upravte 'image' (cesta do priečinka 03_OBRAZKY), 'options' (4 možnosti)
+    // a 'correctIndex' (0 = prvá možnosť, 1 = druhá, 2 = tretia, 3 = štvrtá).
+    // -----------------------------------------------------------------------
+    const QUESTIONS = [
+      {
+        image: "03_OBRAZKY/prvok_01.png",
+        options: ["Fireman spin", "Back hook spin", "Chair spin", "Sunwheel"],
+        correctIndex: 0
+      },
+      {
+        image: "03_OBRAZKY/prvok_02.png",
+        options: ["Carousel spin", "Chair spin", "Fan kick", "Attitude spin"],
+        correctIndex: 1
+      },
+      {
+        image: "03_OBRAZKY/prvok_03.png",
+        options: ["Jasmine", "Gemini (Outside Leg Hang)", "Superman", "Allegra"],
+        correctIndex: 1
+      },
+      {
+        image: "03_OBRAZKY/prvok_04.png",
+        options: ["Scorpio (Inside Leg Hang)", "Cupid", "Brass Monkey", "Jade split"],
+        correctIndex: 0
+      },
+      {
+        image: "03_OBRAZKY/prvok_05.png",
+        options: ["Ayesha", "Iguana", "Caterpillar", "Butterfly"],
+        correctIndex: 3
+      },
+      {
+        image: "03_OBRAZKY/prvok_06.png",
+        options: ["Superman", "Jade split", "Handspring", "Fonji"],
+        correctIndex: 0
+      },
+      {
+        image: "03_OBRAZKY/prvok_07.png",
+        options: ["Allegra", "Jade split", "Diva spin", "Cradle"],
+        correctIndex: 1
+      },
+      {
+        image: "03_OBRAZKY/prvok_08.png",
+        options: ["Brass Monkey", "Ballerina", "Genie", "Cross ankle layback"],
+        correctIndex: 2
+      },
+      {
+        image: "03_OBRAZKY/prvok_09.png",
+        options: ["Allegra", "Marley", "Russian layback", "Bird of paradise"],
+        correctIndex: 0
+      },
+      {
+        image: "03_OBRAZKY/prvok_10.png",
+        options: ["Cupid", "Extended butterfly", "Dropping dragonfly", "Tug of war"],
+        correctIndex: 0
+      },
+      {
+        image: "03_OBRAZKY/prvok_11.png",
+        options: ["Brass Monkey", "Pencil hold", "Shoulder mount", "Peter Pan"],
+        correctIndex: 0
+      },
+      {
+        image: "03_OBRAZKY/prvok_12.png",
+        options: ["Ayesha", "Spatchcock", "Stargazer", "Iguana"],
+        correctIndex: 0
+      }
+    ];
+
+    const POINTS_PER_CORRECT = 10;
+
+    // -----------------------------------------------------------------------
+    // 4B. STAV HRY A ELEMENTY STRÁNKY
+    // -----------------------------------------------------------------------
+    let shuffledQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    const startScreen = document.getElementById("start-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const endScreen = document.getElementById("end-screen");
+
+    const startBtn = document.getElementById("start-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const restartBtn = document.getElementById("restart-btn");
+
+    const questionCounterEl = document.getElementById("question-counter");
+    const scoreDisplayEl = document.getElementById("score-display");
+    const questionImageEl = document.getElementById("question-image");
+    const imageFallbackEl = document.getElementById("image-fallback");
+    const optionsContainerEl = document.getElementById("options-container");
+    const finalScoreEl = document.getElementById("final-score");
+    const maxScoreNoteEl = document.getElementById("max-score-note");
+
+    // -----------------------------------------------------------------------
+    // 4C. POMOCNÉ FUNKCIE
+    // -----------------------------------------------------------------------
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showScreen(targetScreen) {
+      startScreen.classList.remove("active");
+      gameScreen.classList.remove("active");
+      endScreen.classList.remove("active");
+      targetScreen.classList.add("active");
+    }
+
+    function updateHud() {
+      questionCounterEl.textContent = `Otázka ${currentQuestionIndex + 1} / ${shuffledQuestions.length}`;
+      scoreDisplayEl.textContent = `Skóre: ${score} bodov`;
+    }
+
+    // -----------------------------------------------------------------------
+    // 4D. HLAVNÝ PRIEBEH HRY
+    // -----------------------------------------------------------------------
+    function startGame() {
+      shuffledQuestions = shuffleArray(QUESTIONS);
+      currentQuestionIndex = 0;
+      score = 0;
+      updateHud();
+      showScreen(gameScreen);
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const currentQuestion = shuffledQuestions[currentQuestionIndex];
+      updateHud();
+
+      nextBtn.classList.remove("visible");
+
+      imageFallbackEl.style.display = "none";
+      questionImageEl.style.display = "block";
+      questionImageEl.src = currentQuestion.image;
+      questionImageEl.alt = `Pole dance prvok — otázka ${currentQuestionIndex + 1}`;
+
+      questionImageEl.onerror = () => {
+        questionImageEl.style.display = "none";
+        imageFallbackEl.style.display = "block";
+        imageFallbackEl.textContent = `Obrázok sa nenačítal (${currentQuestion.image}). Vložte súbor do priečinka 03_OBRAZKY.`;
+      };
+
+      optionsContainerEl.innerHTML = "";
+      currentQuestion.options.forEach((optionText, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.textContent = optionText;
+        btn.addEventListener("click", () => handleAnswer(index, btn));
+        optionsContainerEl.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(selectedIndex, clickedBtn) {
+      const currentQuestion = shuffledQuestions[currentQuestionIndex];
+      const allOptionBtns = optionsContainerEl.querySelectorAll(".option-btn");
+
+      allOptionBtns.forEach((btn) => {
+        btn.disabled = true;
+      });
+
+      const correctBtn = allOptionBtns[currentQuestion.correctIndex];
+
+      if (selectedIndex === currentQuestion.correctIndex) {
+        clickedBtn.classList.add("correct");
+        score += POINTS_PER_CORRECT;
+      } else {
+        clickedBtn.classList.add("wrong");
+        if (correctBtn) {
+          correctBtn.classList.add("correct");
+        }
+      }
+
+      scoreDisplayEl.textContent = `Skóre: ${score} bodov`;
+      nextBtn.classList.add("visible");
+    }
+
+    function handleNextQuestion() {
+      currentQuestionIndex++;
+      if (currentQuestionIndex < shuffledQuestions.length) {
+        renderQuestion();
+      } else {
+        showEndScreen();
+      }
+    }
+
+    function showEndScreen() {
+      const maxPoints = shuffledQuestions.length * POINTS_PER_CORRECT;
+      finalScoreEl.textContent = `${score} bodov`;
+      maxScoreNoteEl.textContent = `Maximum: ${maxPoints} bodov (${shuffledQuestions.length} otázok)`;
+      showScreen(endScreen);
+    }
+
+    // -----------------------------------------------------------------------
+    // 4E. UDALOSTI TLAČIDIEL
+    // -----------------------------------------------------------------------
+    startBtn.addEventListener("click", startGame);
+    nextBtn.addEventListener("click", handleNextQuestion);
+    restartBtn.addEventListener("click", startGame);
+  </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">O obrázkoch</a></p>
+</body>
+</html>

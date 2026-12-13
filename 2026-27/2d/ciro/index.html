@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<!--
+  Interpretácia zadania: kvíz „Ako dobre poznáš prírodu“ s kartičkami (otázka + 4 možnosti a–d),
+  3 životmi, +10 bodmi za správnu odpoveď, nápovedou (50:50) a záverečným vyhodnotením;
+  kategórie na úvodnej obrazovke (príroda, hudba, cestovanie) sú témy otázok z prírody.
+-->
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ako dobre poznáš prírodu</title>
+<style>
+  :root{
+    --zel:#2e7d32; --zel2:#66bb6a; --svetla:#e8f5e9; --kremova:#fffdf6;
+    --text:#1f3d2b; --cervena:#d32f2f; --zlta:#f9a825; --modra:#0288d1;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--text);
+    background:linear-gradient(180deg,#d7f0ff 0%,#e8f5e9 55%,#c8e6c9 100%) fixed;
+    display:flex;align-items:flex-start;justify-content:center;padding:16px;
+  }
+  /* dekoratívne kopce na spodku */
+  body::after{
+    content:"";position:fixed;left:0;right:0;bottom:0;height:90px;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(120px 70px at 10% 100%,#81c784 98%,transparent 100%),
+      radial-gradient(160px 90px at 40% 100%,#66bb6a 98%,transparent 100%),
+      radial-gradient(140px 80px at 75% 100%,#81c784 98%,transparent 100%),
+      radial-gradient(110px 60px at 100% 100%,#4caf50 98%,transparent 100%);
+  }
+  .app{position:relative;z-index:1;width:100%;max-width:640px;margin-top:8px}
+  .obrazovka{display:none;background:var(--kremova);border-radius:24px;padding:24px 20px;
+    box-shadow:0 10px 30px rgba(30,80,40,.22);border:3px solid #fff}
+  .obrazovka.aktivna{display:block;animation:vstup .35s ease}
+  @keyframes vstup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  h1{margin:0;font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.1;text-align:center;color:var(--zel)}
+  .podtitul{text-align:center;margin:8px 0 18px;font-size:1.05rem;color:#4a6b55}
+  /* náhľad kartičiek */
+  .nahlad{display:flex;justify-content:center;gap:12px;margin:18px 0 22px;flex-wrap:wrap}
+  .mini{width:30%;min-width:96px;max-width:150px;background:#fff;border-radius:16px;padding:14px 6px;text-align:center;
+    box-shadow:0 5px 12px rgba(0,0,0,.15);border-top:6px solid var(--zel2)}
+  .mini:nth-child(1){transform:rotate(-5deg);border-color:#ab47bc}
+  .mini:nth-child(2){transform:translateY(-6px)}
+  .mini:nth-child(3){transform:rotate(5deg);border-color:var(--modra)}
+  .mini .em{font-size:2.4rem;display:block}
+  .mini b{display:block;margin-top:4px;font-size:.95rem}
+  .tlacidlo{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px 22px;font-weight:700;font-size:1.05rem;
+    background:var(--zel);color:#fff;box-shadow:0 4px 0 #1b5e20;transition:transform .08s}
+  .tlacidlo:active{transform:translateY(3px);box-shadow:0 1px 0 #1b5e20}
+  .tlacidlo.velke{display:block;margin:0 auto;font-size:1.4rem;padding:16px 56px;border-radius:50px}
+  .tlacidlo.sekundarne{background:#fff;color:var(--zel);box-shadow:0 4px 0 #a5d6a7;border:2px solid #a5d6a7}
+  .pravidla{margin-top:24px;background:var(--svetla);border-radius:16px;padding:14px 16px}
+  .pravidla h2{margin:0 0 8px;font-size:1.05rem}
+  .pravidla ul{margin:0;padding-left:0;list-style:none}
+  .pravidla li{padding:3px 0}
+  /* herná plocha */
+  .horna{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700;gap:8px;flex-wrap:wrap}
+  .skore{background:var(--zlta);color:#fff;padding:6px 14px;border-radius:20px}
+  .zivoty{font-size:1.5rem;letter-spacing:2px}
+  .zivoty .stratene{filter:grayscale(1);opacity:.35}
+  .postup{height:10px;background:#dcedc8;border-radius:6px;overflow:hidden;margin-bottom:16px}
+  .postup div{height:100%;width:0;background:linear-gradient(90deg,var(--zel2),var(--zel));transition:width .4s}
+  .karta{background:#fff;border-radius:20px;padding:18px 16px;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.12);
+    border-top:8px solid var(--zel2)}
+  .karta.hudba{border-color:#ab47bc}
+  .karta.cestovanie{border-color:var(--modra)}
+  .kat{display:inline-block;font-size:.8rem;font-weight:700;background:var(--svetla);padding:3px 12px;border-radius:12px}
+  .karta .emoji{font-size:4rem;line-height:1.2;margin:6px 0}
+  .otazka{font-size:1.2rem;font-weight:700;margin:4px 0 0}
+  .moznosti{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .moznost{font:inherit;cursor:pointer;text-align:left;background:#fff;border:2px solid #c8e6c9;border-radius:14px;
+    padding:12px;display:flex;gap:8px;align-items:center;color:var(--text);transition:background .15s}
+  .moznost:hover:not(:disabled){background:var(--svetla)}
+  .moznost .pismeno{flex:0 0 28px;height:28px;border-radius:50%;background:var(--zel2);color:#fff;font-weight:700;
+    display:flex;align-items:center;justify-content:center}
+  .moznost.spravne{background:#c8e6c9;border-color:var(--zel)}
+  .moznost.zle{background:#ffcdd2;border-color:var(--cervena)}
+  .moznost.skryta{visibility:hidden}
+  .moznost:disabled{cursor:default}
+  .spodok{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px;flex-wrap:wrap}
+  .info{min-height:3.2em;margin-top:12px;padding:10px 12px;border-radius:12px;font-size:.95rem;visibility:hidden}
+  .info.viditelna{visibility:visible;background:var(--svetla)}
+  .info.zle{background:#ffebee}
+  /* koniec */
+  .vysledok{text-align:center}
+  .velke-em{font-size:4.5rem}
+  .cisla{display:flex;justify-content:center;gap:14px;margin:16px 0;flex-wrap:wrap}
+  .cislo{background:var(--svetla);border-radius:16px;padding:12px 18px;min-width:110px}
+  .cislo b{display:block;font-size:1.8rem;color:var(--zel)}
+  .tlacidla{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  @media (max-width:480px){
+    .moznosti{grid-template-columns:1fr}
+    .obrazovka{padding:18px 14px}
+    .tlacidlo.velke{padding:14px 40px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ÚVODNÁ OBRAZOVKA -->
+  <section id="uvod" class="obrazovka aktivna">
+    <h1>🌿 Ako dobre poznáš prírodu?</h1>
+    <p class="podtitul">Kvíz plný zvierat, rastlín a divov našej planéty</p>
+    <div class="nahlad" aria-hidden="true">
+      <div class="mini"><span class="em">🎵</span><b>Hudba</b></div>
+      <div class="mini"><span class="em">🌳</span><b>Príroda</b></div>
+      <div class="mini"><span class="em">✈️</span><b>Cestovanie</b></div>
+    </div>
+    <button id="btnStart" class="tlacidlo velke">▶ ŠTART</button>
+    <div class="pravidla">
+      <h2>📜 Pravidlá</h2>
+      <ul>
+        <li>❤️❤️❤️ Máš 3 životy – za každú zlú odpoveď stratíš jeden.</li>
+        <li>⭐ +10 bodov za každú správnu odpoveď.</li>
+        <li>💡 Nápoveda 50:50 ti odstráni dve zlé možnosti (máš ju 3-krát).</li>
+        <li>🃏 V kole je <span id="pocetKol">15</span> náhodných kartičiek.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- HERNÁ PLOCHA -->
+  <section id="hra" class="obrazovka">
+    <div class="horna">
+      <span class="skore">⭐ <span id="skore">0</span> b</span>
+      <span id="cisloOtazky">1 / 15</span>
+      <span class="zivoty" id="zivoty" aria-label="životy"></span>
+    </div>
+    <div class="postup"><div id="postup"></div></div>
+    <div class="karta" id="karta">
+      <span class="kat" id="kat">🌿 Príroda</span>
+      <div class="emoji" id="emoji">🐋</div>
+      <p class="otazka" id="otazka">Otázka</p>
+      <div class="moznosti" id="moznosti"></div>
+    </div>
+    <div class="info" id="info">.</div>
+    <div class="spodok">
+      <button id="btnNapoveda" class="tlacidlo sekundarne">💡 Nápoveda (<span id="pocetNapoved">3</span>)</button>
+      <button id="btnDalej" class="tlacidlo" style="display:none">Ďalej ➜</button>
+    </div>
+  </section>
+
+  <!-- ZÁVEREČNÁ OBRAZOVKA -->
+  <section id="koniec" class="obrazovka">
+    <div class="vysledok">
+      <div class="velke-em" id="kEmoji">🏆</div>
+      <h1 id="kNadpis">Hotovo!</h1>
+      <p class="podtitul" id="kText"></p>
+      <div class="cisla">
+        <div class="cislo"><b id="kBody">0</b>bodov</div>
+        <div class="cislo"><b id="kSpravne">0</b>správne</div>
+        <div class="cislo"><b id="kPercent">0 %</b>úspešnosť</div>
+      </div>
+      <div class="tlacidla">
+        <button id="btnZnova" class="tlacidlo">🔄 HRAŤ ZNOVA</button>
+        <button id="btnUvod" class="tlacidlo sekundarne">🏠 Úvod</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ===== DÁTA – sem môžeš pridávať a meniť otázky =====
+   c = kategória (0 príroda, 1 hudba, 2 cestovanie), e = emoji, q = otázka,
+   a = odpovede (PRVÁ je správna, v hre sa zamiešajú), v = krátke vysvetlenie */
+var KATEGORIE = [
+  {nazov:"🌿 Príroda", trieda:""},
+  {nazov:"🎵 Hudba prírody", trieda:"hudba"},
+  {nazov:"✈️ Prírodné divy", trieda:"cestovanie"}
+];
+var OTAZKY = [
+  {c:0,e:"🐋",q:"Ktoré zviera je najväčšie na Zemi?",a:["Modrá veľryba","Slon africký","Žralok veľrybí","Žirafa"],v:"Modrá veľryba je najväčšie známe zviera všetkých čias."},
+  {c:0,e:"🐜",q:"Koľko nôh má dospelý hmyz?",a:["6","4","8","10"],v:"Hmyz má šesť nôh, pavúkovce osem."},
+  {c:0,e:"🍃",q:"Ktorý plyn prijímajú rastliny pri fotosyntéze?",a:["Oxid uhličitý","Kyslík","Dusík","Vodík"],v:"Z oxidu uhličitého a vody vytvárajú cukry a uvoľňujú kyslík."},
+  {c:0,e:"🏔️",q:"Ktorý je najvyšší vrch na Zemi?",a:["Mount Everest","Gerlachovský štít","Mont Blanc","Kilimandžáro"],v:"Mount Everest v Himalájach meria okolo 8 849 m."},
+  {c:0,e:"🐆",q:"Ktoré suchozemské zviera je najrýchlejšie?",a:["Gepard","Lev","Kôň","Vlk"],v:"Gepard dokáže krátko bežať rýchlosťou vyše 100 km/h."},
+  {c:0,e:"⛰️",q:"Ktorý je najvyšší vrch Slovenska?",a:["Gerlachovský štít","Kriváň","Lomnický štít","Ďumbier"],v:"Gerlachovský štít vo Vysokých Tatrách má približne 2 655 m."},
+  {c:0,e:"🐝",q:"Z čoho včely vyrábajú med?",a:["Z nektáru kvetov","Z listov stromov","Z peľu burín","Z rosy"],v:"Včely zbierajú nektár a v úli ho premieňajú na med."},
+  {c:0,e:"🐧",q:"Kde žije tučniak cisársky?",a:["V Antarktíde","V Afrike","V Amazónii","V Austrálii"],v:"Tučniak cisársky je najväčší tučniak a žije pri Antarktíde."},
+  {c:0,e:"🏜️",q:"Ktorá je najväčšia horúca púšť na svete?",a:["Sahara","Gobi","Kalahari","Atacama"],v:"Sahara v severnej Afrike je najväčšou horúcou púšťou."},
+  {c:0,e:"🌊",q:"Ktorý oceán je najväčší?",a:["Tichý oceán","Atlantický oceán","Indický oceán","Severný ľadový oceán"],v:"Tichý oceán pokrýva zhruba tretinu povrchu Zeme."},
+  {c:0,e:"🐸",q:"Do ktorej skupiny zvierat patrí žaba?",a:["Obojživelníky","Plazy","Cicavce","Ryby"],v:"Žaby sa vyvíjajú vo vode a dospelé žijú aj na súši."},
+  {c:0,e:"🐬",q:"Ktoré z týchto zvierat NIE je ryba?",a:["Delfín","Žralok","Losos","Kapor"],v:"Delfín je cicavec – dýcha pľúcami a kojí mláďatá."},
+  {c:0,e:"🌲",q:"Ktorý strom patrí medzi najvyššie stromy sveta?",a:["Sekvoja vždyzelená","Breza","Lipa","Jabloň"],v:"Sekvoje vždyzelené v Kalifornii dosahujú vyše 100 metrov."},
+  {c:0,e:"🦋",q:"Z čoho sa vyvíja motýľ?",a:["Z húsenice","Z červa","Z ryby","Z lariev mravca"],v:"Húsenica sa zakuklí a z kukly vylezie motýľ."},
+  {c:0,e:"🏞️",q:"Ktorá rieka je najdlhšia na Slovensku?",a:["Váh","Hron","Nitra","Orava"],v:"Váh meria okolo 400 km."},
+  {c:0,e:"🌄",q:"Ktorý je najstarší národný park na Slovensku?",a:["Tatranský národný park","Slovenský raj","Poloniny","Muránska planina"],v:"TANAP vznikol v roku 1949."},
+  {c:0,e:"🐼",q:"Čo je hlavnou potravou pandy veľkej?",a:["Bambus","Ryby","Med","Mäso"],v:"Panda veľká sa živí takmer výlučne bambusom."},
+  {c:0,e:"🐦",q:"Ktorý z týchto vtákov nevie lietať?",a:["Tučniak","Sokol","Vrabec","Lastovička"],v:"Tučniaky majú krídla premenené na plutvy – plávajú."},
+  {c:0,e:"🦤",q:"Ktorý je najväčší žijúci vták?",a:["Pštros dvojprstý","Orol skalný","Kondor","Albatros"],v:"Pštros dvojprstý môže mať výšku až 2,5 m."},
+  {c:0,e:"🎄",q:"Ktorý ihličnan na jeseň zhadzuje ihličie?",a:["Smrekovec","Smrek","Borovica","Jedľa"],v:"Smrekovec je opadavý ihličnan."},
+  {c:0,e:"🌿",q:"Čo dáva listom zelenú farbu?",a:["Chlorofyl","Hemoglobín","Karotén","Keratín"],v:"Chlorofyl zachytáva svetlo pri fotosyntéze."},
+  {c:0,e:"🐙",q:"Koľko sŕdc má chobotnica?",a:["3","1","2","8"],v:"Chobotnica má tri srdcia a modrú krv."},
+  {c:0,e:"🕷️",q:"Do ktorej skupiny patrí pavúk?",a:["Pavúkovce","Hmyz","Kôrovce","Plazy"],v:"Pavúk má osem nôh a dve časti tela – je to pavúkovec."},
+  {c:0,e:"💎",q:"Ktorý prírodný materiál je najtvrdší?",a:["Diamant","Zlato","Železo","Kremeň"],v:"Diamant je najtvrdší prírodný nerast."},
+  {c:0,e:"🌈",q:"Čo vzniká lomom svetla v dažďových kvapkách?",a:["Dúha","Blesk","Hmla","Hrom"],v:"Biele svetlo sa v kvapkách rozloží na farby."},
+  {c:0,e:"🦘",q:"Ktoré zviera skáče na zadných nohách a žije v Austrálii?",a:["Kengura","Lenivec","Koala","Tapír"],v:"Kengura je vačkovec a mláďa nosí vo vaku."},
+  {c:0,e:"🐅",q:"Ktorá mačkovitá šelma je najväčšia?",a:["Tiger","Lev","Gepard","Rys"],v:"Tiger je najväčšia žijúca mačkovitá šelma."},
+  {c:0,e:"🦒",q:"Ktoré zviera má najdlhší krk?",a:["Žirafa","Ťava","Pštros","Lama"],v:"Krk žirafy môže mať až 2 metre."},
+  {c:0,e:"☁️",q:"Ako sa volá premena vodnej pary na kvapky vody?",a:["Kondenzácia","Vyparovanie","Topenie","Tuhnutie"],v:"Kondenzáciou vznikajú oblaky a rosa."},
+  {c:0,e:"🌱",q:"Ktorá časť rastliny prijíma vodu z pôdy?",a:["Koreň","List","Kvet","Plod"],v:"Koreň rastlinu drží v pôde a nasáva vodu."},
+  {c:0,e:"🐻",q:"Ktorá šelma je na Slovensku najväčšia?",a:["Medveď hnedý","Vlk","Rys ostrovid","Líška"],v:"Medveď hnedý žije najmä v horských lesoch."},
+  {c:0,e:"🏠",q:"Ako sa volá domov včelstva?",a:["Úľ","Mraveník","Hniezdo","Nora"],v:"Včely žijú v úli vo veľkej rodine."},
+  {c:0,e:"🌍",q:"Ktorý kontinent je najväčší?",a:["Ázia","Afrika","Severná Amerika","Európa"],v:"Ázia zaberá okolo tretiny pevniny."},
+  {c:1,e:"🎶",q:"Ktorý vták je známy peknými nočnými trilkami?",a:["Slávik","Vrabec","Hus","Kurča"],v:"Samce slávika spievajú aj v noci."},
+  {c:1,e:"🐳",q:"Ktoré zviera spieva dlhé piesne pod vodou?",a:["Veľryba","Žralok","Treska","Krab"],v:"Veľryby (napr. keporkak) spievajú piesne, ktoré sa šíria na veľké vzdialenosti."},
+  {c:1,e:"🦗",q:"Čím vydáva svoj známy zvuk cvrček?",a:["Trením krídel","Hlasivkami","Zobákom","Nohami o zem"],v:"Cvrček trie jedno krídlo o druhé."},
+  {c:1,e:"🥁",q:"Ktorý vták „bubnuje“ zobákom do kmeňa stromu?",a:["Ďateľ","Holub","Sova","Čajka"],v:"Ďateľ zobákom bubnuje, aby si vyznačil územie a hľadal potravu."},
+  {c:1,e:"🕊️",q:"Ktorý vták sa na jar ozýva zvukom „ku-ku“?",a:["Kukučka","Straka","Vrana","Drozd"],v:"Kukučku spoznáme podľa jej hlasu."},
+  {c:2,e:"🐠",q:"Pri brehoch ktorej krajiny leží Veľká koralová bariéra?",a:["Austrália","Brazília","Indonézia","Egypt"],v:"Je to najväčší koralový útvar sveta."},
+  {c:2,e:"🏜️",q:"V ktorej krajine leží Grand Canyon?",a:["USA","Mexiko","Kanada","Čína"],v:"Grand Canyon vytvorila rieka Colorado v Arizone."},
+  {c:2,e:"💦",q:"Na ktorom kontinente sú Viktóriine vodopády?",a:["V Afrike","V Ázii","V Južnej Amerike","V Austrálii"],v:"Ležia na rieke Zambezi medzi Zambiou a Zimbabwe."},
+  {c:2,e:"🌴",q:"Na ktorom kontinente leží najväčší dažďový prales (Amazónia)?",a:["V Južnej Amerike","V Afrike","V Európe","V Ázii"],v:"Amazonský prales pokrýva veľkú časť povodia Amazonky."},
+  {c:2,e:"🌋",q:"Ktorá krajina je známa mnohými činnými sopkami a gejzírmi na severe Atlantiku?",a:["Island","Írsko","Nórsko","Škótsko"],v:"Island leží na rozhraní tektonických dosiek."}
+];
+var POCET_V_KOLE = 15;   // koľko kartičiek je v jednom kole
+var ZIVOTY = 3;          // počet životov
+var BODY_ZA_ODPOVED = 10;
+var POCET_NAPOVED = 3;
+var PAUZA_MS = 1900;     // pauza pred ďalšou otázkou
+
+/* ===== STAV HRY ===== */
+var stav = {};
+var casovac = null;
+var $ = function(id){ return document.getElementById(id); };
+
+function zamiesaj(pole){
+  var p = pole.slice();
+  for (var i = p.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = p[i]; p[i] = p[j]; p[j] = t;
+  }
+  return p;
+}
+function ukaz(id){
+  ["uvod","hra","koniec"].forEach(function(x){ $(x).classList.remove("aktivna"); });
+  $(id).classList.add("aktivna");
+}
+
+/* Začiatok novej hry */
+function startHra(){
+  stav = {
+    karty: zamiesaj(OTAZKY).slice(0, POCET_V_KOLE),
+    i: 0, body: 0, spravne: 0, zivoty: ZIVOTY, napovedy: POCET_NAPOVED, zamknute: false
+  };
+  clearTimeout(casovac);
+  ukaz("hra");
+  zobrazOtazku();
+}
+
+function vykresliZivoty(){
+  var h = "";
+  for (var k = 0; k < ZIVOTY; k++){
+    h += k < stav.zivoty ? "<span>❤️</span>" : "<span class=\"stratene\">❤️</span>";
+  }
+  $("zivoty").innerHTML = h;
+}
+
+function zobrazOtazku(){
+  var o = stav.karty[stav.i];
+  stav.zamknute = false;
+  stav.aktualna = o;
+  stav.poradie = zamiesaj(o.a.map(function(t, idx){ return {t:t, ok:idx === 0}; }));
+  $("skore").textContent = stav.body;
+  $("cisloOtazky").textContent = (stav.i + 1) + " / " + stav.karty.length;
+  $("postup").style.width = (stav.i / stav.karty.length * 100) + "%";
+  $("pocetNapoved").textContent = stav.napovedy;
+  $("btnNapoveda").disabled = stav.napovedy <= 0;
+  $("btnDalej").style.display = "none";
+  $("info").className = "info";
+  $("info").textContent = ".";
+  vykresliZivoty();
+  var kat = KATEGORIE[o.c];
+  $("kat").textContent = kat.nazov;
+  $("karta").className = "karta " + kat.trieda;
+  $("emoji").textContent = o.e;
+  $("otazka").textContent = o.q;
+  var box = $("moznosti");
+  box.innerHTML = "";
+  stav.poradie.forEach(function(m, idx){
+    var b = document.createElement("button");
+    b.className = "moznost";
+    b.innerHTML = "<span class=\"pismeno\">" + "ABCD".charAt(idx) + "</span><span></span>";
+    b.lastChild.textContent = m.t;
+    b.addEventListener("click", function(){ odpovedaj(idx); });
+    box.appendChild(b);
+  });
+}
+
+/* Vyhodnotenie odpovede */
+function odpovedaj(idx){
+  if (stav.zamknute) return;
+  stav.zamknute = true;
+  var tlacidla = $("moznosti").children;
+  var spravne = stav.poradie[idx].ok;
+  for (var k = 0; k < tlacidla.length; k++){
+    tlacidla[k].disabled = true;
+    if (stav.poradie[k].ok) tlacidla[k].classList.add("spravne");
+  }
+  var info = $("info");
+  info.classList.add("viditelna");
+  if (spravne){
+    stav.body += BODY_ZA_ODPOVED;
+    stav.spravne++;
+    info.textContent = "✅ Správne! +" + BODY_ZA_ODPOVED + " bodov. " + stav.aktualna.v;
+  } else {
+    stav.zivoty--;
+    tlacidla[idx].classList.add("zle");
+    info.classList.add("zle");
+    info.textContent = "❌ Nesprávne, stratil si život. " + stav.aktualna.v;
+  }
+  $("skore").textContent = stav.body;
+  vykresliZivoty();
+  $("btnNapoveda").disabled = true;
+  $("btnDalej").style.display = "inline-block";
+  clearTimeout(casovac);
+  casovac = setTimeout(dalej, PAUZA_MS);
+}
+
+/* Ďalšia kartička alebo koniec */
+function dalej(){
+  clearTimeout(casovac);
+  if (!stav.zamknute) return;
+  stav.i++;
+  if (stav.zivoty <= 0 || stav.i >= stav.karty.length){
+    koniec();
+  } else {
+    zobrazOtazku();
+  }
+}
+
+/* Nápoveda 50:50 */
+function napoveda(){
+  if (stav.zamknute || stav.napovedy <= 0) return;
+  stav.napovedy--;
+  var tlacidla = $("moznosti").children;
+  var zle = [];
+  for (var k = 0; k < stav.poradie.length; k++){ if (!stav.poradie[k].ok) zle.push(k); }
+  zamiesaj(zle).slice(0, 2).forEach(function(k){
+    tlacidla[k].classList.add("skryta");
+    tlacidla[k].disabled = true;
+  });
+  $("pocetNapoved").textContent = stav.napovedy;
+  $("btnNapoveda").disabled = true;
+}
+
+/* Záverečná obrazovka */
+function koniec(){
+  ukaz("koniec");
+  var odohrane = Math.min(stav.i, stav.karty.length);
+  var pct = Math.round(stav.spravne / stav.karty.length * 100);
+  $("kBody").textContent = stav.body;
+  $("kSpravne").textContent = stav.spravne + " / " + stav.karty.length;
+  $("kPercent").textContent = pct + " %";
+  var vsetkyZivoty = stav.zivoty <= 0;
+  var em, nad, txt;
+  if (pct >= 85){ em = "🏆"; nad = "Skvelý znalec prírody!"; txt = "Príroda pred tebou nemá tajomstvá."; }
+  else if (pct >= 60){ em = "🌳"; nad = "Dobrá práca!"; txt = "Prírodu poznáš poriadne, ešte kúsok na vrchol."; }
+  else if (pct >= 35){ em = "🌱"; nad = "Dobrý začiatok"; txt = "Ešte treba trochu zaliať vedomosti – skús znova."; }
+  else { em = "🐛"; nad = "Zatiaľ húsenica"; txt = "Z húsenice sa stane motýľ – skús to znova!"; }
+  if (vsetkyZivoty){ txt = "Došli ti životy po " + odohrane + ". kartičke. " + txt; }
+  $("kEmoji").textContent = em;
+  $("kNadpis").textContent = nad;
+  $("kText").textContent = txt;
+}
+
+/* ===== UDALOSTI ===== */
+$("pocetKol").textContent = Math.min(POCET_V_KOLE, OTAZKY.length);
+$("btnStart").addEventListener("click", startHra);
+$("btnZnova").addEventListener("click", startHra);
+$("btnUvod").addEventListener("click", function(){ clearTimeout(casovac); ukaz("uvod"); });
+$("btnDalej").addEventListener("click", dalej);
+$("btnNapoveda").addEventListener("click", napoveda);
+</script>
+</body>
+</html>

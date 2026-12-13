@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Svetové vlajky</title>
+<style>
+/* ============ 1. FARBY A ZÁKLADNÝ VZHĽAD (tu si môžeš meniť farby) ============ */
+:root{
+  --pozadie1:#4f46e5;      /* farba pozadia (začiatok prechodu) */
+  --pozadie2:#06b6d4;      /* farba pozadia (koniec prechodu) */
+  --karta:#ffffff;         /* farba kariet */
+  --text:#1e1b4b;          /* hlavná farba textu */
+  --akcent:#f59e0b;        /* oranžová - hlavné tlačidlá */
+  --akcent-tmava:#d97706;
+  --spravne:#16a34a;       /* zelená - správna odpoveď */
+  --nespravne:#dc2626;     /* červená - nesprávna odpoveď */
+  --siva:#e5e7eb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  color:var(--text);
+  background:linear-gradient(135deg,var(--pozadie1),var(--pozadie2)) fixed;
+  display:flex;justify-content:center;padding:14px;
+}
+.app{width:100%;max-width:760px}
+.karta{background:var(--karta);border-radius:22px;padding:22px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+h1{margin:0 0 6px;font-size:clamp(1.8rem,6vw,2.8rem);letter-spacing:2px;text-align:center}
+h2{margin:0 0 10px;text-align:center}
+p{line-height:1.5}
+.centrum{text-align:center}
+.hidden{display:none !important}
+
+/* ============ 2. TLAČIDLÁ ============ */
+button{
+  font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:14px;
+  padding:14px 20px;color:#fff;background:var(--pozadie1);
+  box-shadow:0 4px 0 rgba(0,0,0,.2);transition:transform .08s;
+}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+button:disabled{cursor:default;opacity:.85}
+.velke{background:var(--akcent);font-size:1.3rem;padding:16px 34px}
+.sekundarne{background:#6b7280}
+.nebezpecne{background:var(--nespravne)}
+.riadok-tlacidiel{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+
+/* ============ 3. VLAJKY ============ */
+.vlajka-box{display:flex;justify-content:center;margin:14px 0}
+.vlajka-box svg{
+  width:min(340px,84%);height:auto;border-radius:6px;
+  box-shadow:0 0 0 2px #cbd5e1,0 6px 16px rgba(0,0,0,.3);background:#fff;
+}
+
+/* ============ 4. HRA ============ */
+.horna-lista{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:8px}
+.cip{background:#eef2ff;border-radius:999px;padding:6px 14px}
+.postup{height:12px;background:var(--siva);border-radius:999px;overflow:hidden}
+.postup div{height:100%;width:0;background:linear-gradient(90deg,#22c55e,#06b6d4);transition:width .3s}
+.moznosti{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.moznosti button{font-size:1.15rem;min-height:70px;background:var(--pozadie1)}
+.moznosti button.ok{background:var(--spravne)}
+.moznosti button.zle{background:var(--nespravne)}
+.sprava{min-height:3.2em;text-align:center;font-size:1.25rem;font-weight:800;margin:14px 0 4px}
+.sprava.ok{color:var(--spravne)}
+.sprava.zle{color:var(--nespravne)}
+
+/* ============ 5. VÝSLEDKY ============ */
+.vysledky{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.vysledky div{background:#eef2ff;border-radius:14px;padding:12px;text-align:center}
+.vysledky b{display:block;font-size:1.8rem}
+
+/* ============ 6. PREHĽAD VŠETKÝCH VLAJOK ============ */
+.mriezka{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:10px}
+.mriezka figure{margin:0;text-align:center;font-weight:700;font-size:.95rem}
+.mriezka svg{width:100%;height:auto;border-radius:4px;box-shadow:0 0 0 1px #cbd5e1;background:#fff}
+.mriezka figcaption{margin-top:4px}
+
+/* ============ 7. OKNO S POTVRDENÍM A ZVUK ============ */
+.zavoj{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.okno{background:#fff;border-radius:18px;padding:24px;max-width:380px;text-align:center}
+.zvuk{position:fixed;top:10px;right:10px;padding:8px 12px;font-size:1.1rem;background:rgba(0,0,0,.4);z-index:5}
+@media (max-width:520px){.karta{padding:16px}.moznosti{gap:8px}.moznosti button{font-size:1rem}}
+</style>
+</head>
+<body>
+<button id="btnZvuk" class="zvuk" title="Zapnúť / vypnúť zvuky">🔊 Zvuk</button>
+
+<div class="app">
+
+  <!-- ===== ÚVODNÁ OBRAZOVKA ===== -->
+  <section id="scrStart" class="karta centrum">
+    <h1>SVETOVÉ VLAJKY</h1>
+    <p>Pozri sa na vlajku, vyber správny štát a získaj body!</p>
+    <div class="vlajka-box" id="ukazka"></div>
+    <p>Správna odpoveď: <b>+1 bod</b>, nesprávna: <b>−1 bod</b>. Čas sa začne merať po stlačení tlačidla.</p>
+    <div class="riadok-tlacidiel"><button id="btnStart" class="velke">ZAČAŤ HRU</button></div>
+  </section>
+
+  <!-- ===== HRA ===== -->
+  <section id="scrGame" class="karta hidden">
+    <div class="horna-lista">
+      <span class="cip" id="txtOtazka">Otázka 1 z 20</span>
+      <span class="cip" id="txtCas">Čas: 0 s</span>
+      <span class="cip" id="txtSkore">Skóre: 0</span>
+    </div>
+    <div class="postup"><div id="postup"></div></div>
+    <div class="vlajka-box" id="vlajka"></div>
+    <div class="moznosti">
+      <button id="moz0"></button>
+      <button id="moz1"></button>
+    </div>
+    <div class="sprava" id="sprava"></div>
+    <div class="riadok-tlacidiel">
+      <button id="btnDalej" class="velke hidden">ĎALEJ</button>
+      <button id="btnUkoncit" class="sekundarne">UKONČIŤ HRU</button>
+    </div>
+  </section>
+
+  <!-- ===== VÝSLEDKY ===== -->
+  <section id="scrResult" class="karta centrum hidden">
+    <h2 id="nadpisVysledok">Koniec hry!</h2>
+    <div class="vysledky">
+      <div>Body<b id="vBody">0</b></div>
+      <div>Čas<b id="vCas">0 s</b></div>
+      <div>Správne<b id="vOk">0</b></div>
+      <div>Nesprávne<b id="vZle">0</b></div>
+    </div>
+    <div class="riadok-tlacidiel">
+      <button id="btnZnova" class="velke">HRAŤ ZNOVA</button>
+      <button id="btnUvod">SPÄŤ NA ÚVOD</button>
+      <button id="btnVsetky" class="sekundarne">ZOBRAZIŤ VŠETKY VLAJKY</button>
+    </div>
+  </section>
+
+  <!-- ===== PREHĽAD VLAJOK ===== -->
+  <section id="scrAll" class="karta hidden">
+    <h2>Prehľad vlajok</h2>
+    <div class="mriezka" id="mriezka"></div>
+    <div class="riadok-tlacidiel"><button id="btnSpat">SPÄŤ</button></div>
+  </section>
+</div>
+
+<!-- ===== OKNO: potvrdenie ukončenia ===== -->
+<div id="potvrdenie" class="zavoj hidden">
+  <div class="okno">
+    <h2>Ukončiť hru?</h2>
+    <p>Naozaj chceš hru ukončiť predčasne?</p>
+    <div class="riadok-tlacidiel">
+      <button id="btnAno" class="nebezpecne">ÁNO, UKONČIŤ</button>
+      <button id="btnNie">NIE, POKRAČOVAŤ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ A. ZOZNAM ŠTÁTOV A VLAJOK ============
+   Každá vlajka je nakreslená priamo v kóde (SVG), takže nepotrebuje žiadne obrázky.
+   Vlajku upravíš zmenou farieb (#xxxxxx) alebo tvarov v jej "kresba".  */
+
+// pomocné funkcie na kreslenie
+function obdlznik(x,y,w,h,f){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'"/>';}
+function hviezda(cx,cy,r,f,uhol,cipy,vnut){
+  // hviezda s "cipy" cípmi; uhol = smer prvého cípu v stupňoch
+  var body=[],n=cipy||5,k=vnut||0.382;
+  for(var i=0;i<n*2;i++){
+    var rr=(i%2===0)?r:r*k;
+    var a=(uhol-90+i*180/n)*Math.PI/180;
+    body.push((cx+rr*Math.cos(a)).toFixed(2)+','+(cy+rr*Math.sin(a)).toFixed(2));
+  }
+  return '<polygon points="'+body.join(' ')+'" fill="'+f+'"/>';
+}
+function pasyVodorovne(farby){ // vodorovné pruhy rovnakej výšky
+  var h=60/farby.length,s='';
+  for(var i=0;i<farby.length;i++)s+=obdlznik(0,i*h,90,h+0.2,farby[i]);
+  return s;
+}
+function pasyZvisle(farby){ // zvislé pruhy rovnakej šírky
+  var w=90/farby.length,s='';
+  for(var i=0;i<farby.length;i++)s+=obdlznik(i*w,0,w+0.2,60,farby[i]);
+  return s;
+}
+// Union Jack (vlajka Spojeného kráľovstva) v rozmere 90x60
+function unionJack(){
+  return obdlznik(0,0,90,60,'#012169')+
+   '<path d="M0 0L90 60M90 0L0 60" stroke="#fff" stroke-width="12"/>'+
+   '<path d="M0 0L90 60M90 0L0 60" stroke="#c8102e" stroke-width="4"/>'+
+   obdlznik(35,0,20,60,'#fff')+obdlznik(0,20,90,20,'#fff')+
+   obdlznik(39,0,12,60,'#c8102e')+obdlznik(0,24,90,12,'#c8102e');
+}
+function kolesoIndie(){
+  var s='<circle cx="45" cy="30" r="7" fill="none" stroke="#000080" stroke-width="1"/>';
+  for(var i=0;i<24;i++){
+    var a=i*15*Math.PI/180;
+    s+='<line x1="45" y1="30" x2="'+(45+7*Math.cos(a)).toFixed(2)+'" y2="'+(30+7*Math.sin(a)).toFixed(2)+'" stroke="#000080" stroke-width=".5"/>';
+  }
+  return s+'<circle cx="45" cy="30" r="1.4" fill="#000080"/>';
+}
+function hviezdyUSA(){
+  var s='',vyska=7*60/13;
+  for(var r=0;r<9;r++){
+    var y=vyska/10*(r+1);
+    var pocet=(r%2===0)?6:5;
+    for(var j=0;j<pocet;j++){
+      var x=(r%2===0)?3*(2*j+1):3*(2*j+2);
+      s+=hviezda(x,y,1.4,'#fff',0);
+    }
+  }
+  return s;
+}
+function usa(){
+  var h=60/13,s='';
+  for(var i=0;i<13;i++)s+=obdlznik(0,i*h,90,h+0.1,i%2===0?'#b22234':'#fff');
+  return s+obdlznik(0,0,36,7*h,'#3c3b6e')+hviezdyUSA();
+}
+function cina(){
+  var s=obdlznik(0,0,90,60,'#de2910')+hviezda(15,15,9,'#ffde00',0);
+  var male=[[30,6],[36,12],[36,21],[30,27]];
+  for(var i=0;i<male.length;i++){
+    var uhol=Math.atan2(15-male[i][1],15-male[i][0])*180/Math.PI+90;
+    s+=hviezda(male[i][0],male[i][1],3,'#ffde00',uhol);
+  }
+  return s;
+}
+
+// ZOZNAM ŠTÁTOV: id (kľúč), nazov (zobrazený text), sirka/vyska (pomer strán vlajky), kresba (SVG)
+var VLAJKY=[
+ {id:'slovensko',nazov:'Slovensko',sirka:90,vyska:60,kresba:pasyVodorovne(['#ffffff','#0b4ea2','#ee1c25'])+
+   '<path d="M14 9h22v16q0 9-11 14-11-5-11-14z" fill="#ee1c25" stroke="#fff" stroke-width="1.2"/>'+
+   '<path d="M15 29Q19 23 22 28Q25 22 28 28Q31 23 35 29Q34 36 25 39Q16 36 15 29z" fill="#0b4ea2"/>'+
+   obdlznik(23.5,12,3,24,'#fff')+obdlznik(19,15.5,12,2.4,'#fff')+obdlznik(19,21,12,2.4,'#fff')},
+ {id:'cesko',nazov:'Česko',sirka:90,vyska:60,kresba:obdlznik(0,0,90,30,'#fff')+obdlznik(0,30,90,30,'#d7141a')+
+   '<polygon points="0,0 45,30 0,60" fill="#11457e"/>'},
+ {id:'polsko',nazov:'Poľsko',sirka:90,vyska:60,kresba:pasyVodorovne(['#ffffff','#dc143c'])},
+ {id:'nemecko',nazov:'Nemecko',sirka:90,vyska:60,kresba:pasyVodorovne(['#000000','#dd0000','#ffce00'])},
+ {id:'rakusko',nazov:'Rakúsko',sirka:90,vyska:60,kresba:pasyVodorovne(['#ed2939','#ffffff','#ed2939'])},
+ {id:'francuzsko',nazov:'Francúzsko',sirka:90,vyska:60,kresba:pasyZvisle(['#0055a4','#ffffff','#ef4135'])},
+ {id:'taliansko',nazov:'Taliansko',sirka:90,vyska:60,kresba:pasyZvisle(['#009246','#ffffff','#ce2b37'])},
+ {id:'spanielsko',nazov:'Španielsko',sirka:90,vyska:60,kresba:obdlznik(0,0,90,60,'#aa151b')+obdlznik(0,15,90,30,'#f1bf00')+
+   '<path d="M20 24h12v8q0 5-6 7-6-2-6-7z" fill="#c8102e" stroke="#8a5a00" stroke-width="1"/>'},
+ {id:'uk',nazov:'Spojené kráľovstvo',sirka:90,vyska:60,kresba:unionJack()},
+ {id:'grecko',nazov:'Grécko',sirka:90,vyska:60,kresba:(function(){
+   var h=60/9,s='';
+   for(var i=0;i<9;i++)s+=obdlznik(0,i*h,90,h+0.1,i%2===0?'#0d5eaf':'#fff');
+   return s+obdlznik(0,0,5*h,5*h,'#0d5eaf')+obdlznik(2*h,0,h,5*h,'#fff')+obdlznik(0,2*h,5*h,h,'#fff');
+ })()},
+ {id:'usa',nazov:'USA',sirka:90,vyska:60,kresba:usa()},
+ {id:'kanada',nazov:'Kanada',sirka:90,vyska:60,kresba:obdlznik(0,0,90,60,'#fff')+obdlznik(0,0,22.5,60,'#ff0000')+obdlznik(67.5,0,22.5,60,'#ff0000')+
+   '<polygon fill="#ff0000" points="45,8 48,17 52,15 51,26 58,21 56,29 62,28 55,36 57,40 47,38 47,52 43,52 43,38 33,40 35,36 28,28 34,29 32,21 39,26 38,15 42,17"/>'},
+ {id:'brazilia',nazov:'Brazília',sirka:90,vyska:60,kresba:obdlznik(0,0,90,60,'#009b3a')+
+   '<polygon points="45,6 83,30 45,54 7,30" fill="#fedf00"/><circle cx="45" cy="30" r="13" fill="#002776"/>'+
+   '<path d="M32.5 31Q45 24 57.3 34" fill="none" stroke="#fff" stroke-width="2.4"/>'},
+ {id:'japonsko',nazov:'Japonsko',sirka:90,vyska:60,kresba:obdlznik(0,0,90,60,'#fff')+'<circle cx="45" cy="30" r="18" fill="#bc002d"/>'},
+ {id:'cina',nazov:'Čína',sirka:90,vyska:60,kresba:cina()},
+ {id:'india',nazov:'India',sirka:90,vyska:60,kresba:pasyVodorovne(['#ff9933','#ffffff','#138808'])+kolesoIndie()},
+ {id:'australia',nazov:'Austrália',sirka:90,vyska:60,kresba:obdlznik(0,0,90,60,'#012169')+
+   '<svg x="0" y="0" width="45" height="30" viewBox="0 0 90 60">'+unionJack()+'</svg>'+
+   hviezda(22.5,45,7,'#fff',0,7,0.45)+hviezda(67,12,3.2,'#fff',0,7,0.45)+hviezda(57,28,3.2,'#fff',0,7,0.45)+
+   hviezda(77,24,3.2,'#fff',0,7,0.45)+hviezda(67,50,3.2,'#fff',0,7,0.45)+hviezda(72,37,1.8,'#fff',0,5)},
+ {id:'egypt',nazov:'Egypt',sirka:90,vyska:60,kresba:pasyVodorovne(['#ce1126','#ffffff','#000000'])+
+   '<path d="M41 24h8v8q0 4-4 6-4-2-4-6z" fill="#c09300"/>'+obdlznik(37,22,16,3,'#c09300')+obdlznik(40,38.5,10,2,'#c09300')},
+ {id:'juzna_afrika',nazov:'Južná Afrika',sirka:90,vyska:60,kresba:obdlznik(0,0,90,30,'#de3831')+obdlznik(0,30,90,30,'#002395')+
+   '<path d="M-9.9 -9L33 30H90M-9.9 69L33 30" fill="none" stroke="#fff" stroke-width="17"/>'+
+   '<path d="M-9.9 -9L33 30H90M-9.9 69L33 30" fill="none" stroke="#007a4d" stroke-width="10"/>'+
+   '<polygon points="0,6 27,30 0,54" fill="#ffb612"/><polygon points="0,12 20,30 0,48" fill="#000"/>'},
+ {id:'svajciarsko',nazov:'Švajčiarsko',sirka:60,vyska:60,kresba:obdlznik(0,0,60,60,'#da291c')+obdlznik(25,10,10,40,'#fff')+obdlznik(10,25,40,10,'#fff')}
+];
+
+/* ============ B. NASTAVENIA A PRAVIDLÁ HRY ============ */
+var POCET_OTAZOK=20;     // počet otázok v jednej hre
+var BODY_ZA_SPRAVNE=1;   // body za správnu odpoveď
+var BODY_ZA_ZLE=-1;      // body za nesprávnu odpoveď (záporné číslo = strata)
+
+/* ============ C. STAV HRY ============ */
+var poradie=[];          // náhodné poradie vlajok pre aktuálnu hru
+var otazka=0;            // index aktuálnej otázky
+var skore=0, spravne=0, nespravne=0;
+var cas0=0, casovac=null, koncCas=0;
+var zamknute=false;      // true po odpovedi, kým hráč nestlačí ĎALEJ
+var zvukZapnuty=true;
+var audio=null;
+
+function $(id){return document.getElementById(id);}
+
+// vráti SVG značku vlajky
+function svgVlajky(v){
+  return '<svg viewBox="0 0 '+v.sirka+' '+v.vyska+'" style="aspect-ratio:'+v.sirka+'/'+v.vyska+'" role="img" aria-label="Vlajka">'+v.kresba+'</svg>';
+}
+// premiešanie poľa (Fisher-Yates)
+function premiesaj(pole){
+  var a=pole.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var t=a[i];a[i]=a[j];a[j]=t;
+  }
+  return a;
+}
+function ukazObrazovku(id){
+  ['scrStart','scrGame','scrResult','scrAll'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});
+  window.scrollTo(0,0);
+}
+
+/* ============ D. ZVUKY (vytvorené v prehliadači, bez súborov) ============ */
+function pipni(frekvencia,trvanie,oneskorenie,typ){
+  if(!zvukZapnuty)return;
+  try{
+    if(!audio){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();}
+    var o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+(oneskorenie||0);
+    o.type=typ||'sine';o.frequency.value=frekvencia;
+    g.gain.setValueAtTime(0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+trvanie);
+    o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+trvanie);
+  }catch(e){}
+}
+function zvukSpravne(){pipni(660,0.12,0);pipni(990,0.18,0.12);}
+function zvukZle(){pipni(200,0.25,0,'sawtooth');pipni(150,0.3,0.2,'sawtooth');}
+
+/* ============ E. ČAS ============ */
+function formatCas(ms){
+  var s=Math.floor(ms/1000),m=Math.floor(s/60);
+  return m>0?(m+' min '+(s%60)+' s'):(s+' s');
+}
+function spustCas(){
+  cas0=Date.now();
+  clearInterval(casovac);
+  casovac=setInterval(function(){$('txtCas').textContent='Čas: '+formatCas(Date.now()-cas0);},250);
+}
+function zastavCas(){
+  clearInterval(casovac);casovac=null;
+  koncCas=Date.now()-cas0;
+}
+
+/* ============ F. PRIEBEH HRY ============ */
+function novaHra(){
+  poradie=premiesaj(VLAJKY).slice(0,POCET_OTAZOK); // každá vlajka max. raz
+  otazka=0;skore=0;spravne=0;nespravne=0;
+  ukazObrazovku('scrGame');
+  $('txtSkore').textContent='Skóre: 0';
+  $('txtCas').textContent='Čas: 0 s';
+  spustCas();   // čas sa začne merať až teraz
+  zobrazOtazku();
+}
+function zobrazOtazku(){
+  zamknute=false;
+  var v=poradie[otazka];
+  $('txtOtazka').textContent='Otázka '+(otazka+1)+' z '+POCET_OTAZOK;
+  $('postup').style.width=(otazka/POCET_OTAZOK*100)+'%';
+  $('vlajka').innerHTML=svgVlajky(v);
+  // jedna zlá odpoveď, náhodne vybraná z ostatných štátov
+  var ostatne=VLAJKY.filter(function(x){return x.id!==v.id;});
+  var zla=ostatne[Math.floor(Math.random()*ostatne.length)];
+  var moznosti=premiesaj([v,zla]); // náhodné poradie odpovedí
+  for(var i=0;i<2;i++){
+    var b=$('moz'+i);
+    b.textContent=moznosti[i].nazov;
+    b.dataset.id=moznosti[i].id;
+    b.className='';b.disabled=false;
+  }
+  $('sprava').textContent='';$('sprava').className='sprava';
+  $('btnDalej').classList.add('hidden');
+}
+function odpovedaj(i){
+  if(zamknute)return;
+  zamknute=true;
+  var v=poradie[otazka];
+  var b=$('moz'+i);
+  var jeSpravne=(b.dataset.id===v.id);
+  // vyhodnotenie a bodovanie (pravidlá sú v časti B)
+  if(jeSpravne){
+    skore+=BODY_ZA_SPRAVNE;spravne++;
+    b.classList.add('ok');
+    $('sprava').textContent='Správne!';$('sprava').className='sprava ok';
+    zvukSpravne();
+  }else{
+    skore+=BODY_ZA_ZLE;nespravne++;
+    b.classList.add('zle');
+    for(var k=0;k<2;k++){if($('moz'+k).dataset.id===v.id)$('moz'+k).classList.add('ok');}
+    $('sprava').textContent='Nesprávne! Správna odpoveď: '+v.nazov;$('sprava').className='sprava zle';
+    zvukZle();
+  }
+  $('moz0').disabled=true;$('moz1').disabled=true;
+  $('txtSkore').textContent='Skóre: '+skore;
+  var dalej=$('btnDalej');
+  dalej.textContent=(otazka+1>=POCET_OTAZOK)?'VÝSLEDKY':'ĎALEJ';
+  dalej.classList.remove('hidden');
+}
+function dalsia(){
+  if(!zamknute)return;
+  otazka++;
+  if(otazka>=POCET_OTAZOK)koniecHry(false);else zobrazOtazku();
+}
+function koniecHry(predcasne){
+  zastavCas();
+  $('nadpisVysledok').textContent=predcasne?'Hra ukončená predčasne':'Koniec hry!';
+  $('vBody').textContent=skore;
+  $('vOk').textContent=spravne;
+  $('vZle').textContent=nespravne;
+  $('vCas').textContent=formatCas(koncCas);
+  ukazObrazovku('scrResult');
+}
+
+/* ============ G. PREHĽAD VŠETKÝCH VLAJOK ============ */
+function zobrazVsetky(){
+  var h='';
+  VLAJKY.forEach(function(v){h+='<figure>'+svgVlajky(v)+'<figcaption>'+v.nazov+'</figcaption></figure>';});
+  $('mriezka').innerHTML=h;
+  ukazObrazovku('scrAll');
+}
+
+/* ============ H. TLAČIDLÁ ============ */
+$('ukazka').innerHTML=svgVlajky(VLAJKY[0]);
+$('btnStart').onclick=novaHra;
+$('moz0').onclick=function(){odpovedaj(0);};
+$('moz1').onclick=function(){odpovedaj(1);};
+$('btnDalej').onclick=dalsia;
+$('btnUkoncit').onclick=function(){$('potvrdenie').classList.remove('hidden');};
+$('btnNie').onclick=function(){$('potvrdenie').classList.add('hidden');};
+$('btnAno').onclick=function(){$('potvrdenie').classList.add('hidden');koniecHry(true);};
+$('btnZnova').onclick=novaHra;                                   // nová hra, nové náhodné poradie
+$('btnUvod').onclick=function(){ukazObrazovku('scrStart');};
+$('btnVsetky').onclick=zobrazVsetky;
+$('btnSpat').onclick=function(){ukazObrazovku('scrResult');};
+$('btnZvuk').onclick=function(){
+  zvukZapnuty=!zvukZapnuty;
+  $('btnZvuk').textContent=zvukZapnuty?'🔊 Zvuk':'🔇 Zvuk vyp.';
+  if(zvukZapnuty)zvukSpravne();
+};
+</script>
+</body>
+</html>

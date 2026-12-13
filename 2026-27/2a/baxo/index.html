@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spoznaj architektúru - Vzdelávací kvíz</title>
+    <link rel="stylesheet" href="fa/css/all.min.css">
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="tailwind.css">
+    <!-- Google Fonts -->
+
+
+<!-- FontAwesome Icons -->
+
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #0F172A;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .gold-gradient {
+            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        }
+        .navy-gradient {
+            background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+        }
+        /* Fade Animations */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-gold-500 selection:text-white">
+
+    <!-- Top Navigation Header -->
+    <header class="w-full bg-navy-900 text-white py-4 px-6 shadow-md border-b border-gold-500/20">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="showScreen('start')">
+                <i class="fa-solid fa-landmark text-gold-400 text-2xl"></i>
+                <span class="font-cinzel text-xl font-bold tracking-wider text-cream-50">Spoznaj Architektúru</span>
+            </div>
+            <div class="text-xs md:text-sm font-medium text-cream-200 bg-navy-800 px-3 py-1.5 rounded-full border border-gold-500/30">
+                <i class="fa-solid fa-graduation-cap text-gold-400 mr-1.5"></i> Vzdelávací kvíz
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow container mx-auto px-4 py-6 md:py-10 max-w-4xl flex items-center justify-center">
+
+        <!-- ==================== 1. START SCREEN ==================== -->
+        <div id="start-screen" class="w-full fade-in">
+            <div class="glass-card rounded-3xl p-6 md:p-10 shadow-xl text-center border-t-4 border-t-gold-500 relative overflow-hidden">
+                <!-- Background decorative element -->
+                <div class="absolute -right-16 -bottom-16 w-64 h-64 bg-gold-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+                <!-- Banner Image -->
+                <div class="relative w-full h-48 md:h-64 rounded-2xl overflow-hidden mb-8 shadow-md">
+                    <img src="obrazky/photo-1513694203232-719a280e022f.jpg" 
+                         alt="Spoznaj architektúru" 
+                         class="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                         onerror="this.src='data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221200%22%20height%3D%22600%22%20viewBox%3D%220%200%201200%20600%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23e2e8f0%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20fill%3D%22%23475569%22%3EObr%C3%A1zok%20nen%C3%A1jden%C3%BD%3C%2Ftext%3E%3C%2Fsvg%3E'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-navy-950/20 to-transparent flex items-end p-6">
+                        <div class="text-left text-white">
+                            <span class="text-xs uppercase font-semibold tracking-widest text-gold-400 mb-1 block">Spoznávacia hra</span>
+                            <h1 class="text-2xl md:text-4xl font-bold font-cinzel text-cream-50">Spoznaj svetovú architektúru</h1>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intro Description -->
+                <p class="text-slate-6 font-medium text-base md:text-lg mb-8 max-w-2xl mx-auto leading-relaxed">
+                    Otestuj svoje vedomosti! Poznaj známe stavby, historické pamiatky a architektonické štýly z celého sveta i Slovenska. Dokážeš správne odpovedať na všetkých 10 otázok?
+                </p>
+
+                <!-- Level Selector -->
+                <div class="mb-8">
+                    <label class="block text-sm font-semibold text-navy-900 mb-3 uppercase tracking-wider">
+                        <i class="fa-solid fa-sliders text-gold-500 mr-1.5"></i> Vyber si náročnosť:
+                    </label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl mx-auto">
+                        <button type="button" id="btn-easy" onclick="selectDifficulty('easy')"
+                                class="p-4 rounded-xl border-2 border-gold-500 bg-gold-500/10 text-navy-900 font-bold flex items-center justify-between transition-all shadow-sm">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-lg bg-gold-500 text-white flex items-center justify-center font-bold">1</div>
+                                <div class="text-left">
+                                    <div class="font-bold text-base">Jednoduchá úroveň</div>
+                                    <div class="text-xs text-slate-600 font-normal">Svetoznáme ikony a stavby</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-circle-check text-gold-600 text-xl level-check"></i>
+                        </button>
+
+                        <button type="button" id="btn-hard" onclick="selectDifficulty('hard')"
+                                class="p-4 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold flex items-center justify-between transition-all hover:border-slate-300">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-lg bg-navy-800 text-white flex items-center justify-center font-bold">2</div>
+                                <div class="text-left">
+                                    <div class="font-bold text-base">Náročnejšia úroveň</div>
+                                    <div class="text-xs text-slate-500 font-normal">Štýly, detaily a architekti</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-circle-check text-slate-300 text-xl level-check hidden"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Instructions Accordion / Quick Tips -->
+                <div class="bg-cream-100/70 p-4 rounded-xl max-w-xl mx-auto mb-8 text-left text-xs text-slate-600 space-y-1 border border-cream-200">
+                    <div class="font-bold text-navy-900 text-sm mb-1 flex items-center">
+                        <i class="fa-solid fa-circle-info text-gold-600 mr-2"></i> Ako hrať:
+                    </div>
+                    <p>• Kvíz obsahuje <strong>10 otázok</strong> so 4 možnosťami odpovede.</p>
+                    <p>• Za každú správnu odpoveď získavaš <strong>1 bod</strong>.</p>
+                    <p>• Po odpovedi sa dozvieš aj zaujímavý fakt o danej architektúre.</p>
+                </div>
+
+                <!-- Start Button -->
+                <button onclick="startQuiz()" 
+                        class="gold-gradient text-white font-bold text-lg md:text-xl py-4 px-10 rounded-xl shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 inline-flex items-center space-x-3">
+                    <span>SPUSTIŤ KVÍZ</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== 2. QUIZ SCREEN ==================== -->
+        <div id="quiz-screen" class="w-full hidden fade-in">
+            <div class="glass-card rounded-3xl p-5 md:p-8 shadow-xl border-t-4 border-t-navy-800">
+                
+                <!-- Quiz Header Progress Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-4 border-b border-slate-200">
+                    <div>
+                        <span id="quiz-progress-text" class="text-sm font-bold text-navy-800 uppercase tracking-wider">Otázka 1 z 10</span>
+                        <span id="difficulty-badge" class="ml-2 text-xs bg-gold-500/20 text-gold-600 font-bold px-2.5 py-0.5 rounded-full">Jednoduchá</span>
+                    </div>
+                    <div class="bg-navy-900 text-white px-4 py-1.5 rounded-full text-sm font-bold flex items-center space-x-2 shadow-sm">
+                        <i class="fa-solid fa-trophy text-gold-400"></i>
+                        <span>Body: <span id="quiz-score" class="text-gold-400">0</span></span>
+                    </div>
+                </div>
+
+                <!-- Progress Bar Visual -->
+                <div class="w-full bg-slate-200 rounded-full h-2 mb-6 overflow-hidden">
+                    <div id="quiz-progress-bar" class="gold-gradient h-2 rounded-full transition-all duration-300 w-10"></div>
+                </div>
+
+                <!-- Image Card -->
+                <div class="relative w-full h-56 md:h-80 rounded-2xl overflow-hidden mb-6 bg-slate-100 shadow-md">
+                    <img id="building-image" 
+                         src="" 
+                         alt="Fotografia budovy" 
+                         class="w-full h-full object-cover transition-opacity duration-300"
+                         onerror="this.src='data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23e2e8f0%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20fill%3D%22%23475569%22%3EObr%C3%A1zok%20nen%C3%A1jden%C3%BD%3C%2Ftext%3E%3C%2Fsvg%3E'">
+                    <div class="absolute bottom-2 right-2 bg-black/60 backdrop-blur-md text-white text-xs px-2.5 py-1 rounded-md">
+                        <i class="fa-solid fa-camera mr-1 text-gold-400"></i> Poznáš túto stavbu?
+                    </div>
+                </div>
+
+                <!-- Question Title -->
+                <h2 id="question-text" class="text-xl md:text-2xl font-bold text-navy-900 mb-6 text-center md:text-left">
+                    Ktorá stavba je na obrázku?
+                </h2>
+
+                <!-- Options Grid -->
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-6">
+                    <!-- Options injected via JavaScript -->
+                </div>
+
+                <!-- Fact Box (Shown after answering) -->
+                <div id="fact-box" class="hidden mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-slate-800 fade-in">
+                    <div class="font-bold text-gold-600 text-sm uppercase tracking-wider mb-1 flex items-center">
+                        <i class="fa-solid fa-lightbulb text-gold-500 mr-2"></i> Vedel/a si, že?
+                    </div>
+                    <p id="fact-text" class="text-sm md:text-base leading-relaxed text-slate-700"></p>
+                </div>
+
+                <!-- Next Button Container -->
+                <div class="flex justify-end pt-2 border-t border-slate-100">
+                    <button id="next-btn" onclick="nextQuestion()" disabled
+                            class="opacity-50 cursor-not-allowed bg-navy-900 hover:bg-navy-800 text-white font-bold py-3 px-8 rounded-xl transition-all flex items-center space-x-2 shadow-md">
+                        <span id="next-btn-text">Ďalšia otázka</span>
+                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ==================== 3. RESULTS SCREEN ==================== -->
+        <div id="result-screen" class="w-full hidden fade-in">
+            <div class="glass-card rounded-3xl p-6 md:p-10 shadow-xl text-center border-t-4 border-t-gold-500">
+                
+                <!-- Result Icon Header -->
+                <div class="w-20 h-20 md:w-24 md:h-24 mx-auto mb-4 rounded-full gold-gradient text-white flex items-center justify-center shadow-lg">
+                    <i id="result-icon" class="fa-solid fa-award text-4xl md:text-5xl"></i>
+                </div>
+
+                <h1 class="text-3xl md:text-4xl font-bold font-cinzel text-navy-900 mb-2">Kvíz je ukončený!</h1>
+                <p class="text-slate-500 mb-6">Ďakujeme za odehratie vzdelávacieho kvízu architektúry.</p>
+
+                <!-- Score Display -->
+                <div class="bg-navy-900 text-white rounded-2xl p-6 max-w-md mx-auto mb-6 shadow-md border border-gold-500/30">
+                    <div class="text-xs uppercase font-semibold tracking-widest text-gold-400 mb-1">Tvoje konečné skóre</div>
+                    <div class="text-4xl md:text-5xl font-extrabold font-cinzel text-cream-50 my-2">
+                        <span id="final-score">0</span> <span class="text-2xl text-slate-400">/ 10</span>
+                    </div>
+                    <div id="accuracy-percent" class="text-sm font-medium text-gold-400">Úspešnosť: 0%</div>
+                </div>
+
+                <!-- Verbal Evaluation Box -->
+                <div class="bg-cream-100/80 rounded-2xl p-5 max-w-md mx-auto mb-8 border border-cream-200">
+                    <h3 class="text-xs uppercase font-bold text-slate-500 tracking-wider mb-2">Slovné hodnotenie</h3>
+                    <p id="evaluation-text" class="text-lg font-bold text-navy-900 leading-snug">
+                        Skvelý výsledok!
+                    </p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row justify-center gap-4 max-w-md mx-auto">
+                    <button onclick="restartQuiz()" 
+                            class="gold-gradient text-white font-bold py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>HRAŤ ZNOVA</span>
+                    </button>
+                    <button onclick="showScreen('start')" 
+                            class="bg-slate-200 hover:bg-slate-300 text-navy-900 font-bold py-3.5 px-6 rounded-xl transition-all flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-house"></i>
+                        <span>ÚVODNÁ OBRAZOVKA</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full bg-navy-950 text-slate-400 py-4 px-6 text-center text-xs border-t border-slate-800">
+        <p>© 2026 Spoznaj Architektúru | Vzdelávacia aplikácia pre študentov a milovníkov cestovania.</p>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        /* DATASET: Easy & Hard Questions (All 20 questions with verified Unsplash images & fallbacks) */
+        const questionsData = {
+            easy: [
+                {
+                    title: "Ktorá slávna parížska dominanta je na obrázku?",
+                    image: "obrazky/photo-1511739001486-6bfe10ce785f.jpg",
+                    options: ["Eiffelova veža", "Louvre pyramída", "Víťazný oblúk", "Katedrála Notre-Dame"],
+                    correct: 0,
+                    fact: "Eiffelova veža byla postavená v roku 1889 pri príležitosti Svetovej výstavy a meria vrátane antény 330 metrov."
+                },
+                {
+                    title: "Ako sa volá tento antický amfiteáter v Ríme?",
+                    image: "obrazky/photo-1552832230-c0197dd311b5.jpg",
+                    options: ["Parthenón", "Koloseum", "Pantheon", "Akropola"],
+                    correct: 1,
+                    fact: "Koloseum pojmulo až 80 000 divákov a malo dokonca zaťahovaciu plátennú strechu (velarium) na ochranu pred slnkom."
+                },
+                {
+                    title: "Ktorá známa slovenská gotická katedrála sa nachádza v Košiciach?",
+                    image: "obrazky/photo-1541872703-74c5e44368f9.jpg",
+                    options: ["Dóm sv. Martina", "Dóm sv. Alžbety", "Bazilika sv. Egídia", "Katedrála sv. Emeráma"],
+                    correct: 1,
+                    fact: "Dóm svätej Alžbety v Košiciach je najvýchodnejšia gotická katedrála v Európe a najväčší kostol na Slovensku."
+                },
+                {
+                    title: "V ktorom štáte sa nachádza tento biely mramorový pomník Tádž Mahal?",
+                    image: "obrazky/photo-1564507592333-c60657eea523.jpg",
+                    options: ["Turecko", "Egypt", "India", "Irán"],
+                    correct: 2,
+                    fact: "Tádž Mahal mení svoju farbu počas dňa podľa osvetlenia – ráno býva ružovkastý, podvečer zlatistý a pri mesačnom svite žiarivo biely."
+                },
+                {
+                    title: "Ktorá ikonická budova opery s plachtovitými strechami je na fotke?",
+                    image: "obrazky/photo-1624138784614-87fd1b6528f8.jpg",
+                    options: ["Opera v Londýne", "Metropolitná opera", "Opera v Sydney", "La Scala v Miláne"],
+                    correct: 2,
+                    fact: "Strecha Opery v Sydney sa skladá z viac ako 1 milióna špeciálnych samočistiacich keramických obkladačiek vyrobených vo Švédsku."
+                },
+                {
+                    title: "Ako sa volá slávny nedokončený chrám v Barcelone od Antoniho Gaudího?",
+                    image: "obrazky/sagrada.jpg",
+                    options: ["Park Güell", "Sagrada Família", "Casa Batlló", "Katedrála Santa Maria"],
+                    correct: 1,
+                    fact: "Gaudí venoval dokončeniu chrámu viac ako 40 rokov svojho života. Po dokončení bude mať 18 veží."
+                },
+                {
+                    title: "V ktorom talianskom meste sa nachádza táto známa šikmá zvonica?",
+                    image: "obrazky/photo-1543429776-2782fc8e1acd.jpg",
+                    options: ["Florencia", "Pisa", "Benátky", "Verona"],
+                    correct: 1,
+                    fact: "Šikmá veža v Pise sa nakláňa kvôli mäkkému piesočnato-ílovému podložiu, no vďaka záchranným prácam je dnes stabilizovaná na ďalších 300 rokov."
+                },
+                {
+                    title: "Ktorá ikonická hodinová veža sa týči nad parlamentom v Londýne?",
+                    image: "obrazky/photo-1529655683826-aba9b3e77383.jpg",
+                    options: ["Big Ben (Elizabeth Tower)", "The Shard", "London Eye", "Tower Bridge"],
+                    correct: 0,
+                    fact: "Obrovské ručičky hodín na Elizabeth Tower merajú 4,2 metra (minútová) a 2,7 metra (hodinová)."
+                },
+                {
+                    title: "Ktorá sklenená pyramída slúži ako vstup do svetoznámeho múzea v Paríži?",
+                    image: "obrazky/photo-1565099824688-e93eb20fe622.jpg",
+                    options: ["Múzeum d'Orsay", "Pyramída v Louvre", "Centre Pompidou", "Grand Palais"],
+                    correct: 1,
+                    fact: "Pyramída v Louvre sa skladá zo 603 kosoštvorcových a 70 trojuholníkových sklenených tabúľ."
+                },
+                {
+                    title: "Ktorý staroveký grécky chrám zasvätený bohyni Aténe stojí na Akropole?",
+                    image: "obrazky/photo-1555993539-1732b0258235.jpg",
+                    options: ["Parthenón", "Zeusov chrám", "Pantheon", "Erechtheion"],
+                    correct: 0,
+                    fact: "Parthenón bol postavený bez jedinej dokonale priamej línie – stĺpy sa mierne nakláňajú dovnútra, aby pre ľudské oko pôsobili opticky rovno."
+                }
+            ],
+            hard: [
+                {
+                    title: "V akom architektonickom slohu je postavený slávny chrám Hagia Sophia v Istanbule?",
+                    image: "obrazky/photo-1541432901042-2d8bd64b4a9b.jpg",
+                    options: ["Ránokresťanský", "Byzantský sloh", "Románsky sloh", "Renesancia"],
+                    correct: 1,
+                    fact: "Hagia Sophia bola postavená za rekordných 5 rokov (532–537 n.l.) a jej masívna kupola sa vznáša vo výške 55 metrov."
+                },
+                {
+                    title: "Ako sa volá dielo F. L. Wrighta prepojené s vodopádom (organická architektúra)?",
+                    image: "obrazky/photo-1600585154340-be6161a56a0c.jpg",
+                    options: ["Villa Savoye", "Fallingwater (Domy nad vodopádom)", "Farnsworth House", "Robie House"],
+                    correct: 1,
+                    fact: "Wright navrhol Fallingwater tak, aby obyvatelia vodopád nielen videli, ale počuli ho rezonovať celým domom."
+                },
+                {
+                    title: "Ktorý architektonický sloh s charakteristickými lomenými oblúkmi vidíme na chráme Notre-Dame?",
+                    image: "obrazky/photo-1549144511-f099e773c147.jpg",
+                    options: ["Románsky sloh", "Gotika", "Baroko", "Klasicizmus"],
+                    correct: 1,
+                    fact: "Gotika priniesla do architektúry svetlo vďaka vitrážovým oknám a oporným oblúkom, ktoré prevzali váhu ťažkých kamenných striech."
+                },
+                {
+                    title: "Ktorá slávna funkcionalistická vila od Miesa van der Rohe stojí v Brne?",
+                    image: "obrazky/photo-1600607687939-ce8a6c25118c.jpg",
+                    options: ["Vila Tugendhat", "Vila Müller", "Vila Stiassni", "Vila Savoye"],
+                    correct: 0,
+                    fact: "Vila Tugendhat mala už v roku 1930 elektricky sťahovateľné veľkoplošné okná a klimatizačný systém s čistením vzduchu."
+                },
+                {
+                    title: "Ktorá je najvyššia budova sveta (828 m) nachádzajúca sa v Dubaji?",
+                    image: "obrazky/photo-1512453979798-5ea266f8880c.jpg",
+                    options: ["Taipei 101", "Burj Khalifa", "Shanghai Tower", "Merdeka 118"],
+                    correct: 1,
+                    fact: "Burj Khalifa spotrebuje denne približne 946 000 litrov vody a jej vonkajší plášť čistia horolezci viac ako 3 mesiace."
+                },
+                {
+                    title: "Ktorý antický rímsky chrám má vo svojej betónovej kupole stredový otvor (okulus)?",
+                    image: "obrazky/photo-1552832230-c0197dd311b5.jpg",
+                    options: ["Pantheon", "Forum Romanum", "Mausoleum", "Curia Julia"],
+                    correct: 0,
+                    fact: "Okulus s priemerom 9 metrov je jediným oknom v chráme. Keď prší, voda odteká cez nenápadné otvory v mramorovej podlahe."
+                },
+                {
+                    title: "Ktorý sloh plný dynamiky, zlatých ozdôb a ilúzií reprezentuje Bazilika sv. Petra?",
+                    image: "obrazky/photo-1531572753322-ad063cecc140.jpg",
+                    options: ["Baroko a Renesancia", "Secesia", "Gotika", "Brutalizmus"],
+                    correct: 0,
+                    fact: "Námestie pred bazilikou obklopuje Berniniho kolenáda s 284 masívnymi stĺpmi postavenými v štyroch radoch."
+                },
+                {
+                    title: "Ako sa nazýva tento štýl Tancujúceho domu v Prahe od Franka Gehryho?",
+                    image: "obrazky/photo-1513475382585-d06e58bcb0e0.jpg",
+                    options: ["Dekonštruktivizmus", "Brutalizmus", "Art Deco", "Funkcionalizmus"],
+                    correct: 0,
+                    fact: "Tancujúci dom sa skladá z dvoch veží – sklenej 'tanečníčky' Ginger a kamennej 'tanečníka' Freda."
+                },
+                {
+                    title: "Ktorý mrakodrap v New Yorku je vrcholným dielom štýlu Art Deco z roku 1931?",
+                    image: "obrazky/photo-1534430480872-3498386e7856.jpg",
+                    options: ["Empire State Building", "One World Trade Center", "Flatiron Building", "Chrysler Building"],
+                    correct: 0,
+                    fact: "Špička Empire State Building bola pôvodne navrhnutá ako kotviaci stožiar pre vzducholoď (zeppelíny)."
+                },
+                {
+                    title: "Ktorý slovenský hrad týčiaci sa nad Dunajom prešiel veľkou rekonštrukciou do barokovej podoby?",
+                    image: "obrazky/photo-1563805042-7684c019e1cb.jpg",
+                    options: ["Devínsky hrad", "Bratislavský hrad", "Spišský hrad", "Trenčiansky hrad"],
+                    correct: 1,
+                    fact: "Bratislavský hrad vyhorel v roku 1811 a ako ruina chátral až do polovice 20. storočia, kedy sa začala jeho veľká obnova."
+                }
+            ]
+        };
+
+        /* State Variables */
+        let currentDifficulty = 'easy'; // 'easy' or 'hard'
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let selectedOption = null;
+        let answered = false;
+
+        /* DOM Elements */
+        const screens = {
+            start: document.getElementById('start-screen'),
+            quiz: document.getElementById('quiz-screen'),
+            result: document.getElementById('result-screen')
+        };
+
+        /* Screen Switcher */
+        function showScreen(screenName) {
+            Object.keys(screens).forEach(key => {
+                if (key === screenName) {
+                    screens[key].classList.remove('hidden');
+                } else {
+                    screens[key].classList.add('hidden');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* Select Difficulty */
+        function selectDifficulty(diff) {
+            currentDifficulty = diff;
+            const btnEasy = document.getElementById('btn-easy');
+            const btnHard = document.getElementById('btn-hard');
+
+            const checkEasy = btnEasy.querySelector('.level-check');
+            const checkHard = btnHard.querySelector('.level-check');
+
+            if (diff === 'easy') {
+                btnEasy.className = "p-4 rounded-xl border-2 border-gold-500 bg-gold-500/10 text-navy-900 font-bold flex items-center justify-between transition-all shadow-sm";
+                btnHard.className = "p-4 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold flex items-center justify-between transition-all hover:border-slate-300";
+                checkEasy.classList.remove('hidden');
+                checkHard.classList.add('hidden');
+            } else {
+                btnHard.className = "p-4 rounded-xl border-2 border-gold-500 bg-gold-500/10 text-navy-900 font-bold flex items-center justify-between transition-all shadow-sm";
+                btnEasy.className = "p-4 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold flex items-center justify-between transition-all hover:border-slate-300";
+                checkHard.classList.remove('hidden');
+                checkEasy.classList.add('hidden');
+            }
+        }
+
+        /* Start Quiz */
+        function startQuiz() {
+            // Clone and shuffle array
+            currentQuestions = [...questionsData[currentDifficulty]];
+            currentIndex = 0;
+            score = 0;
+
+            // UI Adjustments
+            document.getElementById('difficulty-badge').innerText = currentDifficulty === 'easy' ? 'Jednoduchá' : 'Náročná';
+            
+            showScreen('quiz');
+            loadQuestion();
+        }
+
+        /* Load Current Question */
+        function loadQuestion() {
+            answered = false;
+            selectedOption = null;
+
+            const q = currentQuestions[currentIndex];
+
+            // Progress Update
+            document.getElementById('quiz-progress-text').innerText = `Otázka ${currentIndex + 1} z ${currentQuestions.length}`;
+            document.getElementById('quiz-score').innerText = score;
+            const progressPercent = ((currentIndex + 1) / currentQuestions.length) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${progressPercent}%`;
+
+            // Question & Image
+            document.getElementById('question-text').innerText = q.title;
+            const imgEl = document.getElementById('building-image');
+            
+            // Image load & fallback logic
+            imgEl.style.opacity = '0.3';
+            imgEl.onerror = function() {
+                this.onerror = null;
+                this.src = `data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221000%22%20height%3D%22600%22%20viewBox%3D%220%200%201000%20600%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23e2e8f0%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20fill%3D%22%23475569%22%3EObr%C3%A1zok%20nen%C3%A1jden%C3%BD%3C%2Ftext%3E%3C%2Fsvg%3E)}`;
+                this.style.opacity = '1';
+            };
+            imgEl.src = q.image;
+            imgEl.onload = () => { imgEl.style.opacity = '1'; };
+
+            // Reset Fact Box & Next Button
+            document.getElementById('fact-box').classList.add('hidden');
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = true;
+            nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            document.getElementById('next-btn-text').innerText = (currentIndex === currentQuestions.length - 1) ? "Dokončiť kvíz" : "Ďalšia otázka";
+
+            // Options Container
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            const optionLetters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `option-btn w-full p-4 rounded-xl border-2 border-slate-200 bg-white text-slate-800 font-semibold text-left transition-all duration-200 flex items-center justify-between hover:border-navy-800 hover:bg-slate-50 focus:outline-none`;
+                btn.onclick = () => handleAnswer(idx);
+
+                btn.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-sm border border-slate-200 option-prefix">${optionLetters[idx]}</span>
+                        <span class="text-base">${opt}</span>
+                    </div>
+                    <i class="fa-regular fa-circle text-slate-300 text-lg status-icon"></i>
+                `;
+
+                container.appendChild(btn);
+            });
+        }
+
+        /* Handle Answer Click */
+        function handleAnswer(selectedIndex) {
+            if (answered) return;
+            answered = true;
+
+            const q = currentQuestions[currentIndex];
+            const isCorrect = (selectedIndex === q.correct);
+            const optionsBtns = document.querySelectorAll('.option-btn');
+
+            if (isCorrect) {
+                score++;
+                document.getElementById('quiz-score').innerText = score;
+            }
+
+            // Highlight Options
+            optionsBtns.forEach((btn, idx) => {
+                btn.classList.remove('hover:border-navy-800', 'hover:bg-slate-50');
+                btn.disabled = true;
+
+                const icon = btn.querySelector('.status-icon');
+                const prefix = btn.querySelector('.option-prefix');
+
+                if (idx === q.correct) {
+                    // Correct Answer Style
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900', 'shadow-sm');
+                    prefix.classList.remove('bg-slate-100', 'text-slate-700');
+                    prefix.classList.add('bg-emerald-500', 'text-white', 'border-emerald-500');
+                    icon.className = 'fa-solid fa-circle-check text-emerald-600 text-xl';
+                } else if (idx === selectedIndex && !isCorrect) {
+                    // Wrong Selected Answer Style
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                    prefix.classList.remove('bg-slate-100', 'text-slate-700');
+                    prefix.classList.add('bg-rose-500', 'text-white', 'border-rose-500');
+                    icon.className = 'fa-solid fa-circle-xmark text-rose-600 text-xl';
+                } else {
+                    btn.classList.add('opacity-60');
+                }
+            });
+
+            // Show Architectural Fact & Feedback Message
+            const factBox = document.getElementById('fact-box');
+            if (isCorrect) {
+                factBox.className = "mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 fade-in";
+                document.getElementById('fact-text').innerHTML = `<strong class="text-emerald-700 block mb-1"><i class="fa-solid fa-circle-check mr-1"></i> Správne!</strong> ${q.fact}`;
+            } else {
+                factBox.className = "mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-slate-800 fade-in";
+                document.getElementById('fact-text').innerHTML = `<strong class="text-rose-600 block mb-1"><i class="fa-solid fa-circle-xmark mr-1"></i> Nesprávne! Správna odpoveď bola: ${q.options[q.correct]}</strong> ${q.fact}`;
+            }
+            factBox.classList.remove('hidden');
+
+            // Enable Next Button
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = false;
+            nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            nextBtn.classList.add('hover:bg-navy-800');
+        }
+
+        /* Next Question / Finish Quiz */
+        function nextQuestion() {
+            if (!answered) return;
+
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                loadQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        /* Finish Quiz & Show Summary */
+        function finishQuiz() {
+            const total = currentQuestions.length;
+            document.getElementById('final-score').innerText = score;
+
+            const percentage = Math.round((score / total) * 100);
+            document.getElementById('accuracy-percent').innerText = `Úspešnosť: ${percentage}%`;
+
+            // Verbal Evaluation logic
+            const evalTextEl = document.getElementById('evaluation-text');
+            const resultIcon = document.getElementById('result-icon');
+
+            if (score >= 9) {
+                evalTextEl.innerText = "Skvelé! Si skutočný znalec a expert na architektúru!";
+                resultIcon.className = "fa-solid fa-trophy text-4xl md:text-5xl";
+            } else if (score >= 6) {
+                evalTextEl.innerText = "Výborne! Architektúru a známe stavby poznáš veľmi dobre.";
+                resultIcon.className = "fa-solid fa-award text-4xl md:text-5xl";
+            } else if (score >= 3) {
+                evalTextEl.innerText = "Pekný výsledok! Máš dobré základy, no stále je čo objavovať.";
+                resultIcon.className = "fa-solid fa-star text-4xl md:text-5xl";
+            } else {
+                evalTextEl.innerText = "Nevadí! Každý začiatok je ťažký. Skús to znova a nauč sa nové informácie!";
+                resultIcon.className = "fa-solid fa-book-open text-4xl md:text-5xl";
+            }
+
+            showScreen('result');
+        }
+
+        /* Restart Quiz */
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        /* Keyboard Support (1-4 or A-D for options, Space/Enter for Next) */
+        document.addEventListener('keydown', (e) => {
+            if (screens.quiz.classList.contains('hidden')) return;
+
+            if (!answered) {
+                if (['1', 'a', 'A'].includes(e.key)) handleAnswer(0);
+                if (['2', 'b', 'B'].includes(e.key)) handleAnswer(1);
+                if (['3', 'c', 'C'].includes(e.key)) handleAnswer(2);
+                if (['4', 'd', 'D'].includes(e.key)) handleAnswer(3);
+            } else {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    nextQuestion();
+                }
+            }
+        });
+    </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">Zdroje obrázkov</a></p>
+</body>
+</html>

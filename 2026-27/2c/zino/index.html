@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architektúra a kultúra hrou</title>
+<style>
+/* ===== FARBY (tu môžeš meniť vzhľad) ===== */
+:root{
+  --bg:#f3efe8;        /* pozadie – pieskové */
+  --card:#ffffff;
+  --text:#2b2a28;
+  --muted:#6f6a62;
+  --accent:#a8642b;    /* terakota */
+  --accent-d:#7f4a1d;
+  --ok:#2e9e5b;  --ok-bg:#e1f5e9;
+  --bad:#d64545; --bad-bg:#fde6e6;
+  --line:#e0d9cc;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(180deg,#e9e1d3,#f3efe8 40%);color:var(--text);min-height:100vh;display:flex;justify-content:center;padding:16px}
+.app{width:100%;max-width:720px}
+.screen{display:none;background:var(--card);border-radius:20px;padding:26px;box-shadow:0 8px 30px rgba(80,60,30,.12)}
+.screen.active{display:block}
+h1{margin:6px 0 10px;font-size:clamp(1.7rem,6vw,2.5rem);line-height:1.15}
+h2{margin:0 0 8px}
+p{line-height:1.5}
+.muted{color:var(--muted)}
+.hero{text-align:center}
+.skyline{font-size:clamp(2.4rem,11vw,4rem);letter-spacing:6px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:13px 26px;font-weight:700;font-size:1.05rem;transition:.15s}
+.btn:hover{background:var(--accent-d)}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.btn.ghost:hover{background:#f6ebe0}
+/* výber obtiažnosti */
+.levels{display:grid;gap:12px;margin:18px 0}
+.level{display:flex;align-items:center;gap:14px;text-align:left;background:#faf6ef;border:2px solid var(--line);border-radius:14px;padding:14px 16px}
+.level:hover{border-color:var(--accent);background:#fff4e6}
+.level .ico{font-size:2rem}
+.level b{display:block;font-size:1.1rem}
+.level span{color:var(--muted);font-size:.92rem}
+/* otázka */
+.top{display:flex;justify-content:space-between;align-items:center;font-size:.95rem;color:var(--muted);margin-bottom:8px}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.pic{height:150px;border-radius:14px;background:repeating-linear-gradient(45deg,#f0e8da,#f0e8da 12px,#ece2d0 12px,#ece2d0 24px);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:16px}
+.pic{border:2px dashed #cdbfa8}
+.pic .big{font-size:4.2rem;line-height:1}
+.pic small{color:var(--muted);font-size:.75rem;margin-top:4px}
+.q{font-size:1.2rem;font-weight:700;margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:13px 15px;font-size:1rem;color:var(--text);transition:.12s}
+.opt:hover:not(:disabled){border-color:var(--accent);background:#fff8ef}
+.opt.correct{background:var(--ok-bg);border-color:var(--ok);color:#14592f;font-weight:700}
+.opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:#8a1f1f;font-weight:700}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;display:none;line-height:1.45}
+.fb.show{display:block}
+.fb.ok{background:var(--ok-bg);color:#14592f}
+.fb.no{background:var(--bad-bg);color:#8a1f1f}
+.next{margin-top:14px;display:none;text-align:right}
+.next.show{display:block}
+/* výsledok */
+.score{font-size:3rem;font-weight:800;color:var(--accent);margin:4px 0}
+.stats{display:flex;gap:12px;justify-content:center;margin:12px 0 18px;flex-wrap:wrap}
+.stat{padding:10px 18px;border-radius:12px;font-weight:700}
+.stat.g{background:var(--ok-bg);color:#14592f}
+.stat.r{background:var(--bad-bg);color:#8a1f1f}
+.review{text-align:left;margin:10px 0 18px}
+.review li{margin:8px 0;line-height:1.4;font-size:.95rem}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media(max-width:480px){.screen{padding:18px}.pic{height:120px}.pic .big{font-size:3.4rem}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 1. ÚVODNÁ OBRAZOVKA -->
+  <section id="s-start" class="screen active hero">
+    <div class="skyline">🗼🏛️🕌🏰</div>
+    <h1>Architektúra a kultúra hrou</h1>
+    <p>Precestuj svet bez opustenia stoličky! Zisti, kde stoja slávne stavby, kto ich navrhol a aké príbehy skrývajú. Vyber si obtiažnosť, odpovedz na 10 otázok a zbieraj body.</p>
+    <button class="btn" id="btn-start">Začať</button>
+  </section>
+
+  <!-- 2. VÝBER OBTIAŽNOSTI -->
+  <section id="s-levels" class="screen">
+    <h2>Vyber si obtiažnosť</h2>
+    <p class="muted">Každá hra má 10 náhodne vybraných otázok.</p>
+    <div class="levels">
+      <button class="level" data-level="easy"><span class="ico">🟢</span><div><b>Ľahká</b><span>Slávne stavby a ich mestá (1 bod)</span></div></button>
+      <button class="level" data-level="medium"><span class="ico">🟡</span><div><b>Stredná</b><span>Architekti, účel a história (2 body)</span></div></button>
+      <button class="level" data-level="hard"><span class="ico">🔴</span><div><b>Ťažká</b><span>Detaily, techniky a slohy (3 body)</span></div></button>
+    </div>
+    <button class="btn ghost" id="btn-back-start">← Späť</button>
+  </section>
+
+  <!-- 3. OTÁZKA -->
+  <section id="s-game" class="screen">
+    <div class="top"><span id="g-level"></span><span id="g-count"></span><span id="g-score"></span></div>
+    <div class="bar"><i id="g-bar"></i></div>
+    <!-- Priestor pre fotku stavby (neskôr sa dá doplniť z priečinka 03_OBRAZKY) -->
+    <div class="pic"><span class="big" id="g-emoji"></span><small>Miesto pre fotku stavby</small></div>
+    <p class="q" id="g-q"></p>
+    <div class="opts" id="g-opts"></div>
+    <div class="fb" id="g-fb"></div>
+    <div class="next" id="g-next"><button class="btn" id="btn-next">Ďalej →</button></div>
+  </section>
+
+  <!-- 4. VÝSLEDOK -->
+  <section id="s-end" class="screen hero">
+    <div style="font-size:3.5rem" id="e-emoji">🏆</div>
+    <h2 id="e-title">Hotovo!</h2>
+    <div class="score" id="e-score"></div>
+    <div class="stats"><div class="stat g" id="e-good"></div><div class="stat r" id="e-bad"></div></div>
+    <p id="e-msg"></p>
+    <div class="review" id="e-review"></div>
+    <div class="row"><button class="btn" id="btn-again">Hrať znova</button><button class="btn ghost" id="btn-menu">Zmeniť obtiažnosť</button></div>
+  </section>
+</div>
+
+<script>
+/* ===== OTÁZKY =====
+   Tvar: {e: emoji, q: otázka, o: [správna odpoveď, zlá, zlá, zlá], x: vysvetlenie}
+   Správna odpoveď je vždy PRVÁ v poli o – program ich pri hraní náhodne premieša.
+   Chceš pridať otázku? Skopíruj jeden riadok a uprav texty. */
+var QUESTIONS = {
+  easy: [
+    {e:"🗼",q:"V ktorom meste stojí Eiffelova veža?",o:["Paríž","Londýn","Rím","Brusel"],x:"Eiffelova veža stojí v Paríži vo Francúzsku a je jeho symbolom."},
+    {e:"🏟️",q:"V ktorom meste nájdeme antické Koloseum?",o:["Rím","Atény","Istanbul","Neapol"],x:"Koloseum je veľký amfiteáter v Ríme, kde sa konali gladiátorské zápasy."},
+    {e:"🕌",q:"V ktorej krajine stojí mauzóleum Taj Mahal?",o:["India","Egypt","Irán","Thajsko"],x:"Taj Mahal sa nachádza v meste Agra v Indii."},
+    {e:"🧱",q:"V ktorej krajine sa nachádza Veľký čínsky múr?",o:["Čína","Japonsko","Mongolsko","India"],x:"Veľký čínsky múr sa tiahne severnou Čínou a má tisíce kilometrov."},
+    {e:"🗽",q:"V ktorom meste stojí Socha slobody?",o:["New York","Washington","Los Angeles","Paríž"],x:"Socha slobody stojí na ostrove pri New Yorku. Darovalo ju Francúzsko USA."},
+    {e:"🔺",q:"Pri ktorom meste v Egypte stoja slávne pyramídy v Gíze?",o:["Káhira","Alexandria","Luxor","Asuán"],x:"Pyramídy v Gíze sa nachádzajú na okraji dnešnej Káhiry."},
+    {e:"🎭",q:"V ktorej krajine stojí budova Opery v Sydney?",o:["Austrália","Nový Zéland","Kanada","Juhoafrická republika"],x:"Opera v Sydney stojí v Austrálii a patrí k najznámejším stavbám 20. storočia."},
+    {e:"🕰️",q:"V ktorom meste stojí hodinová veža Big Ben?",o:["Londýn","Dublin","Edinburgh","Manchester"],x:"Big Ben je prezývka veže pri Westminsterskom paláci v Londýne."},
+    {e:"🏛️",q:"Na ktorom pahorku v Aténach stojí Akropola s Parthenónom?",o:["Na skalnatom pahorku nad mestom","V prístave","Na ostrove v mori","V údolí rieky"],x:"Akropola je skalnatý pahorok nad Aténami, na ktorom stojí chrám Parthenón."},
+    {e:"⛰️",q:"V ktorej krajine leží inkské mesto Machu Picchu?",o:["Peru","Mexiko","Brazília","Argentína"],x:"Machu Picchu leží vo vysokých Andách v Peru."},
+    {e:"🏙️",q:"V ktorom meste stojí Burj Khalifa, najvyššia budova sveta?",o:["Dubaj","Káhira","Singapur","Šanghaj"],x:"Burj Khalifa v Dubaji meria okolo 828 metrov."},
+    {e:"⛪",q:"V ktorom meste stojí nedokončená bazilika Sagrada Família?",o:["Barcelona","Madrid","Sevilla","Lisabon"],x:"Sagrada Família je symbolom Barcelony, stavia sa od roku 1882."},
+    {e:"🏰",q:"Ktorý slovenský hrad je spolu s okolitými pamiatkami zapísaný do zoznamu UNESCO?",o:["Spišský hrad","Devínsky hrad","Bojnický zámok","Oravský hrad"],x:"Spišský hrad patrí k najväčším hradným areálom strednej Európy a je v zozname UNESCO."}
+  ],
+  medium: [
+    {e:"⛪",q:"Kto navrhol baziliku Sagrada Família v Barcelone?",o:["Antoni Gaudí","Pablo Picasso","Frank Gehry","Le Corbusier"],x:"Katalánsky architekt Antoni Gaudí viedol stavbu od roku 1883 až do smrti v roku 1926."},
+    {e:"🏟️",q:"Na čo sa používalo rímske Koloseum?",o:["Na gladiátorské zápasy a verejné predstavenia","Ako sídlo cisára","Ako chrám bohyne Vesty","Ako vodovod"],x:"Koloseum pojalo desaťtisíce divákov a konali sa v ňom súboje gladiátorov i lovy zvierat."},
+    {e:"🕌",q:"Pre koho dal vladár Šáhdžahán postaviť Taj Mahal?",o:["Pre svoju manželku Mumtáz Mahal","Pre svojho otca","Pre svojho syna","Pre boha Višnua"],x:"Taj Mahal je hrobka postavená na pamiatku manželky Mumtáz Mahal."},
+    {e:"🏜️",q:"V ktorej krajine nájdeme mesto Petra vytesané do ružovej skaly?",o:["Jordánsko","Saudská Arábia","Egypt","Irak"],x:"Petra bola hlavným mestom Nabatejcov a leží v Jordánsku."},
+    {e:"🛕",q:"V ktorej krajine stojí najväčší chrámový komplex sveta Angkor Wat?",o:["Kambodža","Thajsko","Vietnam","Indonézia"],x:"Angkor Wat v Kambodži postavili v 12. storočí ako hinduistický chrám."},
+    {e:"🕌",q:"Čo je Hagia Sofia v Istanbule?",o:["Pôvodne byzantská katedrála s obrovskou kupolou","Rímsky cirkus","Sultánov palác","Pevnosť z 20. storočia"],x:"Hagia Sofia dal postaviť cisár Justinián v 6. storočí; neskôr bola mešitou a dnes je opäť mešitou aj pamiatkou."},
+    {e:"🗼",q:"V ktorom talianskom meste stojí šikmá veža?",o:["Pisa","Florencia","Benátky","Verona"],x:"Veža v Pise sa začala naklápať už počas stavby kvôli mäkkému podložiu."},
+    {e:"⛪",q:"V ktorom meste stojí Chrám Vasila Blaženého s farebnými cibuľovými kupolami?",o:["Moskva","Kyjev","Sankt Peterburg","Varšava"],x:"Chrám stojí na Červenom námestí v Moskve a postavili ho v 16. storočí."},
+    {e:"🏰",q:"V ktorej krajine stojí rozprávkový zámok Neuschwanstein?",o:["Nemecko","Rakúsko","Francúzsko","Švajčiarsko"],x:"Zámok v Bavorsku dal postaviť kráľ Ľudovít II. v 19. storočí."},
+    {e:"🕌",q:"V ktorom meste sa nachádza maurský palácový komplex Alhambra?",o:["Granada","Barcelona","Valencia","Lisabon"],x:"Alhambra stojí v Granade v Španielsku a je ukážkou islamského umenia a architektúry."},
+    {e:"🏛️",q:"Ktorej bohyni bol zasvätený chrám Parthenón v Aténach?",o:["Aténe","Afrodite","Artemis","Héré"],x:"Parthenón je zasvätený Aténe, ochrankyni mesta Atény."},
+    {e:"🎨",q:"Kto navrhol Guggenheimovo múzeum v Bilbau s trblietavým titánovým povrchom?",o:["Frank Gehry","Norman Foster","Zaha Hadid","Gustave Eiffel"],x:"Múzeum otvorené v roku 1997 navrhol kanadsko-americký architekt Frank Gehry."}
+  ],
+  hard: [
+    {e:"🔺",q:"Približne ako dlho bola Cheopsova pyramída najvyššou stavbou sveta?",o:["Asi 3 800 rokov","Asi 380 rokov","Asi 1 000 rokov","Asi 6 000 rokov"],x:"Vysoká bola okolo 146 m a prvenstvo stratila až okolo roku 1311, keď ju predstihla katedrála v Lincolne."},
+    {e:"🏛️",q:"Z akého materiálu je postavená veľká kupola rímskeho Panteónu?",o:["Z nevystuženého betónu","Z mramoru","Z dreva","Z kovu"],x:"Kupola Panteónu z betónu má priemer asi 43 m a dodnes je najväčšou kupolou z nevystuženého betónu."},
+    {e:"⛪",q:"Kto navrhol obrovskú kupolu dómu Santa Maria del Fiore vo Florencii?",o:["Filippo Brunelleschi","Michelangelo Buonarroti","Andrea Palladio","Gian Lorenzo Bernini"],x:"Brunelleschi dokončil kupolu v 15. storočí bez klasickej drevenej podpornej konštrukcie."},
+    {e:"🏡",q:"Ktorý architekt navrhol dom Fallingwater postavený nad vodopádom?",o:["Frank Lloyd Wright","Mies van der Rohe","Alvar Aalto","Oscar Niemeyer"],x:"Fallingwater (1935–1937) je ukážkou organickej architektúry Franka Lloyda Wrighta."},
+    {e:"📐",q:"Kto v roku 1919 založil školu Bauhaus vo Weimare?",o:["Walter Gropius","Antoni Gaudí","Le Corbusier","Ludwig Mies"],x:"Bauhaus založil Walter Gropius; presadzoval spojenie umenia, remesla a funkčného dizajnu."},
+    {e:"🏙️",q:"Aká je približná výška mrakodrapu Burj Khalifa?",o:["828 m","508 m","632 m","1 010 m"],x:"Burj Khalifa dosahuje 828 metrov a od roku 2010 je najvyššou budovou sveta."},
+    {e:"🗼",q:"Pre ktorú udalosť sa postavila Eiffelova veža?",o:["Svetová výstava v Paríži v roku 1889","Olympijské hry 1900","Korunovácia Napoleona","Otvorenie metra"],x:"Veža bola postavená na Svetovú výstavu 1889 pri 100. výročí Francúzskej revolúcie."},
+    {e:"⛰️",q:"Ktorá civilizácia postavila Machu Picchu v 15. storočí?",o:["Inkovia","Aztékovia","Mayovia","Olmékovia"],x:"Machu Picchu bolo pravdepodobne sídlom inkského vládcu Pachacutiho."},
+    {e:"⛪",q:"Ktoré prvky sú typické pre gotickú architektúru?",o:["Lomené oblúky a oporné piliere","Plochá strecha a kupola","Len rovné steny bez okien","Betónové škrupiny"],x:"Gotika používa lomené oblúky, rebrové klenby a oporné piliere, ktoré umožnili vysoké a svetlé stavby."},
+    {e:"🎭",q:"Ktorý dánsky architekt navrhol Operu v Sydney?",o:["Jørn Utzon","Arne Jacobsen","Bjarke Ingels","Henning Larsen"],x:"Jørn Utzon vyhral súťaž v roku 1957; budova bola otvorená v roku 1973."},
+    {e:"🗽",q:"Kto navrhol vnútornú oceľovú nosnú konštrukciu Sochy slobody?",o:["Gustave Eiffel","Auguste Rodin","Louis Sullivan","Thomas Edison"],x:"Sochu vytvoril Frédéric Auguste Bartholdi a nosnú konštrukciu navrhol inžinier Gustave Eiffel."},
+    {e:"🧱",q:"Ktoré tvrdenie o Veľkom čínskom múre je správne?",o:["Nie je viditeľný holým okom z Mesiaca","Je to jediná stavba viditeľná z Mesiaca","Postavili ho za jedno storočie","Je dlhý len 100 km"],x:"Je to rozšírený mýtus. Múr je úzky a splýva s krajinou, z Mesiaca ho voľným okom nevidno. Budoval sa viac než dvetisíc rokov."}
+  ]
+};
+var LEVELS = {easy:{name:"Ľahká",pts:1},medium:{name:"Stredná",pts:2},hard:{name:"Ťažká",pts:3}};
+var PER_GAME = 10;
+
+/* ===== STAV HRY ===== */
+var state = {level:"easy", list:[], i:0, good:0, bad:0, points:0, answered:false, wrongs:[]};
+
+function $(id){return document.getElementById(id);}
+function show(id){
+  var s=document.querySelectorAll(".screen");
+  for(var k=0;k<s.length;k++){s[k].classList.remove("active");}
+  $(id).classList.add("active");
+}
+// Zamieša pole (Fisher-Yates)
+function shuffle(a){
+  var b=a.slice();
+  for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}
+  return b;
+}
+
+// Začiatok novej hry na zvolenej obtiažnosti
+function startGame(level){
+  state.level=level;
+  state.list=shuffle(QUESTIONS[level]).slice(0,PER_GAME);
+  state.i=0;state.good=0;state.bad=0;state.points=0;state.wrongs=[];
+  show("s-game");
+  showQuestion();
+}
+
+function showQuestion(){
+  var q=state.list[state.i];
+  state.answered=false;
+  $("g-level").textContent=LEVELS[state.level].name;
+  $("g-count").textContent="Otázka "+(state.i+1)+" / "+state.list.length;
+  $("g-score").textContent="Body: "+state.points;
+  $("g-bar").style.width=(state.i/state.list.length*100)+"%";
+  $("g-emoji").textContent=q.e;
+  $("g-q").textContent=q.q;
+  $("g-fb").className="fb";$("g-fb").textContent="";
+  $("g-next").className="next";
+  $("btn-next").textContent=(state.i===state.list.length-1)?"Zobraziť výsledok":"Ďalej →";
+  var box=$("g-opts");box.innerHTML="";
+  shuffle(q.o.map(function(t,idx){return {t:t,ok:idx===0};})).forEach(function(op){
+    var b=document.createElement("button");
+    b.className="opt";b.textContent=op.t;b.dataset.ok=op.ok?"1":"0";
+    b.addEventListener("click",function(){answer(b);});
+    box.appendChild(b);
+  });
+}
+
+// Vyhodnotenie odpovede hneď po kliknutí
+function answer(btn){
+  if(state.answered)return;
+  state.answered=true;
+  var q=state.list[state.i],ok=btn.dataset.ok==="1",fb=$("g-fb");
+  var all=$("g-opts").querySelectorAll(".opt");
+  for(var k=0;k<all.length;k++){
+    all[k].disabled=true;
+    if(all[k].dataset.ok==="1")all[k].classList.add("correct");
+  }
+  if(ok){
+    state.good++;state.points+=LEVELS[state.level].pts;
+    fb.className="fb show ok";fb.textContent="Správne! Výborne. "+q.x;
+  }else{
+    btn.classList.add("wrong");state.bad++;state.wrongs.push(q);
+    fb.className="fb show no";fb.textContent="Nesprávne. Správna odpoveď je označená zelenou. "+q.x;
+  }
+  $("g-score").textContent="Body: "+state.points;
+  $("g-next").className="next show";
+}
+
+function nextQuestion(){
+  if(!state.answered)return;
+  state.i++;
+  if(state.i>=state.list.length)showEnd();else showQuestion();
+}
+
+function showEnd(){
+  var n=state.list.length,max=n*LEVELS[state.level].pts;
+  show("s-end");
+  $("e-score").textContent=state.points+" / "+max+" bodov";
+  $("e-good").textContent="Správne: "+state.good;
+  $("e-bad").textContent="Nesprávne: "+state.bad;
+  var r=state.good/n,msg,em;
+  if(r>=0.9){msg="Skvelé! Si skutočný znalec svetovej architektúry.";em="🏆";}
+  else if(r>=0.6){msg="Dobrý výkon! Skús ešte raz a zlepši sa.";em="👍";}
+  else{msg="Dobrý začiatok. Prečítaj si vysvetlenia a skús to znova.";em="📚";}
+  $("e-msg").textContent=msg;$("e-emoji").textContent=em;
+  var rv=$("e-review");rv.innerHTML="";
+  if(state.wrongs.length){
+    var h=document.createElement("b");h.textContent="Na zopakovanie:";rv.appendChild(h);
+    var ul=document.createElement("ul");
+    state.wrongs.forEach(function(q){var li=document.createElement("li");li.textContent=q.q+" – "+q.o[0]+". "+q.x;ul.appendChild(li);});
+    rv.appendChild(ul);
+  }
+}
+
+/* ===== TLAČIDLÁ ===== */
+$("btn-start").addEventListener("click",function(){show("s-levels");});
+$("btn-back-start").addEventListener("click",function(){show("s-start");});
+var lv=document.querySelectorAll(".level");
+for(var z=0;z<lv.length;z++){(function(b){b.addEventListener("click",function(){startGame(b.dataset.level);});})(lv[z]);}
+$("btn-next").addEventListener("click",nextQuestion);
+$("btn-again").addEventListener("click",function(){startGame(state.level);});
+$("btn-menu").addEventListener("click",function(){show("s-levels");});
+</script>
+</body>
+</html>

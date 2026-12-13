@@ -1,0 +1,138 @@
+:root {
+  --bg: #f6f7fb;
+  --card: #ffffff;
+  --text: #1f2430;
+  --muted: #5d6578;
+  --accent: #3b5bdb;
+  --border: #dde1ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171f;
+    --card: #1e222d;
+    --text: #e8ebf3;
+    --muted: #a3abbf;
+    --accent: #8ea2ff;
+    --border: #323849;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+header, main, footer { max-width: 960px; margin: 0 auto; padding: 16px; }
+header h1 { margin: 16px 0 4px; font-size: 1.9rem; }
+header p { margin: 0; color: var(--muted); }
+nav.crumbs { font-size: .9rem; color: var(--muted); margin-bottom: 8px; }
+nav.crumbs a { color: var(--accent); }
+h2 { font-size: 1.2rem; margin: 24px 0 8px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.card {
+  display: block;
+  height: 100%;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.card:hover, .card:focus-visible { border-color: var(--accent); outline: none; }
+.card strong { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+.card span { color: var(--muted); font-size: .9rem; }
+.card.placeholder {
+  background: transparent;
+  border-style: dashed;
+  opacity: .75;
+}
+.card.placeholder:hover, .card.placeholder:focus-visible { opacity: 1; }
+.tag {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: .8rem;
+}
+footer { color: var(--muted); font-size: .85rem; }
+
+/* Adventné kalendáre na úvodnej stránke */
+.advent-sekcia { margin-bottom: 8px; }
+.advent-lead { margin: 0 0 12px; color: var(--muted); }
+.advent-karta {
+  border-left: 6px solid var(--a);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--b) 18%, var(--card)), var(--card));
+}
+.advent-karta:hover, .advent-karta:focus-visible { border-color: var(--a); box-shadow: 0 0 0 2px var(--a) inset; }
+.advent-karta { padding: 0; overflow: hidden; border-left-width: 1px; border-bottom: 5px solid var(--a); }
+.advent-karta img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 8px; }
+.advent-karta strong, .advent-karta span { padding: 0 14px; }
+.advent-karta span { display: block; padding-bottom: 12px; }
+.advent-karta:hover img, .advent-karta:focus-visible img { filter: brightness(1.08); }
+.advent-banner { background: linear-gradient(135deg, #1d4e89, #6d2b8f); color: #fff; border-color: transparent; }
+.advent-banner span { color: #e4e9ff; }
+.advent-banner:hover, .advent-banner:focus-visible { box-shadow: 0 0 0 2px #fff inset; }
+/* tlačidlo adventu na úvodnej stránke: široký obrázok s textom */
+.advent-banner-li { grid-column: 1 / -1; }
+.advent-banner { position: relative; display: flex; align-items: flex-end; min-height: 170px; padding: 0; overflow: hidden; color: #fff; border-color: transparent; }
+.advent-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.advent-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8,12,40,.78) 0%, rgba(8,12,40,.15) 60%, transparent 100%); }
+.advent-banner-text { position: relative; z-index: 1; padding: 16px 20px; }
+.advent-banner-text strong { font-size: 1.35rem; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.advent-banner-text > span { color: #eef1ff; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.advent-banner:hover img, .advent-banner:focus-visible img { transform: scale(1.04); }
+/* odovzdávanie adventných aktivít */
+.odovzdat form { display: grid; gap: 12px; max-width: 460px; margin: 8px 0 20px; }
+.odovzdat label { display: grid; gap: 4px; font-weight: 600; }
+.odovzdat label small { font-weight: 400; color: var(--muted); }
+.odovzdat input, .odovzdat select { font: inherit; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); }
+.odovzdat button { font: inherit; padding: 11px 18px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+.odovzdat li { margin: 6px 0; }
+/* stránky školského roka a tried: fotka na pozadí (assets/rok-<rok>.jpg alebo pozadie-<odbor>.jpg), cez ňu priesvitný závoj kvôli čitateľnosti.
+   Jas obrázka sa ladí v --pozadie-jas, sila závoja v --zavoj-hore / --zavoj-dole. */
+body.s-pozadie { --pozadie-jas: 1.25; --zavoj-hore: rgba(246,247,251,.48); --zavoj-dole: rgba(246,247,251,.72); position: relative; min-height: 100vh; background: var(--bg); }
+body.s-pozadie::before, body.s-pozadie::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body.s-pozadie::before { background: var(--pozadie) center top / cover no-repeat; filter: brightness(var(--pozadie-jas)) saturate(1.08); }
+body.s-pozadie::after { background: linear-gradient(var(--zavoj-hore), var(--zavoj-dole)); }
+@media (prefers-color-scheme: dark) {
+  body.s-pozadie { --pozadie-jas: 1.2; --zavoj-hore: rgba(20,23,31,.6); --zavoj-dole: rgba(20,23,31,.84); }
+}
+/* karty na stránkach s fotkou na pozadí: farebný okraj, tieň a výraznejšie „pripravuje sa“; farba podľa odboru (.odbor-<odbor> na body alebo na karte) */
+.s-pozadie { --ak: var(--accent); }
+.odbor-stavbari { --ak: #e8890c; }
+.odbor-architekti { --ak: #3b6fd8; }
+.odbor-geodeti { --ak: #2e9d6a; }
+.s-pozadie .card:not(.advent-banner) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ak) 10%, var(--card)), var(--card) 70%);
+  border: 2px solid color-mix(in srgb, var(--ak) 55%, var(--card));
+  border-top: 6px solid var(--ak);
+  box-shadow: 0 6px 18px rgba(0,0,0,.14);
+  transition: transform .15s, box-shadow .15s;
+}
+.s-pozadie .card:not(.advent-banner):hover, .s-pozadie .card:not(.advent-banner):focus-visible { border-color: var(--ak); transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,.22); }
+.s-pozadie .card:not(.advent-banner) strong { color: color-mix(in srgb, var(--ak) 35%, var(--text)); }
+.s-pozadie .tag { background: color-mix(in srgb, var(--ak) 16%, var(--card)); border-color: color-mix(in srgb, var(--ak) 55%, var(--card)); color: var(--text); font-weight: 600; }
+.s-pozadie .card.placeholder {
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--ak) 45%, var(--card));
+  box-shadow: none;
+  opacity: 1;
+  backdrop-filter: blur(2px);
+}
+.s-pozadie .card.placeholder strong { color: var(--text); }
+.s-pozadie .card.placeholder:hover, .s-pozadie .card.placeholder:focus-visible { border-style: solid; border-color: var(--ak); transform: none; }
+.s-pozadie header h1, .s-pozadie main > h2 { text-shadow: 0 1px 8px color-mix(in srgb, var(--bg) 90%, transparent); }
+.s-pozadie .advent-banner { border: 3px solid rgba(255,255,255,.85); box-shadow: 0 8px 22px rgba(0,0,0,.28); transition: transform .15s, box-shadow .15s; }
+.s-pozadie .advent-banner:hover, .s-pozadie .advent-banner:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0,0,0,.35); }

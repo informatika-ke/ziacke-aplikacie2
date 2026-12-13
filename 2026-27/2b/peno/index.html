@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obrázkový kvíz - Autá</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 700px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+        }
+
+        p {
+            color: #4b5563;
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(79, 70, 229, 0.2);
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Obrazovka kvízu */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #6b7280;
+            font-size: 0.95rem;
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            color: var(--text-color);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .option-card {
+            border: 4px solid #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            background: #fff;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+            position: relative;
+        }
+
+        .option-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+        }
+
+        .option-card img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Stavy odpovedí - zafarbí sa celý rámček obrázka */
+        .option-card.correct {
+            border-color: var(--success) !important;
+            background-color: #ecfdf5;
+        }
+
+        .option-card.incorrect {
+            border-color: var(--error) !important;
+            background-color: #fef2f2;
+        }
+
+        /* Spätná väzba (smajlík / ikona) */
+        #feedback-container {
+            font-size: 3rem;
+            margin: 15px 0;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Záverečná obrazovka */
+        .result-score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 1. Úvodná obrazovka -->
+        <div id="screen-welcome">
+            <h1>🚗 Obrázkový kvíz</h1>
+            <p>Otestuj svoje znalosti áut! Pozri sa na zadanie a vyber správny obrázok.</p>
+            <button class="btn" onclick="startQuiz()">Začať kvíz</button>
+        </div>
+
+        <!-- 2. Obrazovka s otázkou -->
+        <div id="screen-quiz" class="hidden">
+            <div class="quiz-header">
+                <span id="question-counter">Otázka 1/5</span>
+                <span id="current-score">Skóre: 0</span>
+            </div>
+            <div class="question-text" id="question-title">Nájdi auto značky X</div>
+            
+            <div class="options-grid" id="options-container">
+                <!-- Sem sa dynamicky vložia 3 možnosti bez textu -->
+            </div>
+
+            <div id="feedback-container"></div>
+        </div>
+
+        <!-- 3. Záverečná obrazovka -->
+        <div id="screen-result" class="hidden">
+            <h1>Kvíz ukončený! 🎉</h1>
+            <p>Skvelej práci je koniec. Tu je tvoje celkové skóre:</p>
+            <div class="result-score" id="final-score-text">Získal/a si 4 z 5 bodov!</div>
+            <button class="btn" onclick="restartQuiz()">Hrať znovu</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "Nájdi ikonické športové auto: Porsche 911",
+                options: [
+                    { name: "Porsche 911", url: "Obrazky/photo-1614162692292-7ac56d7f7f1e.avif" },
+                    { name: "Ford Mustang", url: "Obrazky/photo-1584345604476-8ec5e12e42dd.avif"},
+                    { name: "Tesla Model S", url: "Obrazky/photo-1617788138017-80ad40651399.avif" }
+                ],
+                correct: 0
+            },
+            {
+                question: "Nájdi americkú svalovú klasiku: Ford Mustang",
+                options: [
+                    { name: "Audi R8", url: "Obrazky/photo-1603584173870-7f23fdae1b7a.jpg" },
+                    { name: "Ford Mustang", url: "Obrazky/photo-1584345604476-8ec5e12e42dd.avif" },
+                    { name: "BMW M3", url: "Obrazky/photo-1555215695-3004980ad54e.jpg" }
+                ],
+                correct: 1
+            },
+            {
+                question: "Nájdi elektrické vozidlo: Tesla",
+                options: [
+                    { name: "Lamborghini", url: "Obrazky/photo-1544829099-b9a0c07fad1a.jpg" },
+                    { name: "Porsche 911", url: "Obrazky/photo-1614162692292-7ac56d7f7f1e.avif" },
+                    { name: "Tesla Model S", url: "Obrazky/photo-1617788138017-80ad40651399.avif" }
+                ],
+                correct: 2
+            },
+            {
+                question: "Nájdi nemecký športový sedan: BMW M3",
+                options: [
+                    { name: "BMW M3", url: "Obrazky/photo-1555215695-3004980ad54e.jpg" },
+                    { name: "Audi R8", url: "Obrazky/photo-1603584173870-7f23fdae1b7a.jpg" },
+                    { name: "Ford Mustang", url: "Obrazky/photo-1584345604476-8ec5e12e42dd.avif" }
+                ],
+                correct: 0
+            },
+            {
+                question: "Nájdi superšport s motorom v strede: Audi R8",
+                options: [
+                    { name: "Tesla Model S", url: "Obrazky/photo-1617788138017-80ad40651399.avif" },
+                    { name: "Audi R8", url: "Obrazky/photo-1603584173870-7f23fdae1b7a.jpg" },
+                    { name: "Porsche 911", url: "Obrazky/photo-1614162692292-7ac56d7f7f1e.avif" }
+                ],
+                correct: 1
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswerLocked = false;
+
+        const screenWelcome = document.getElementById("screen-welcome");
+        const screenQuiz = document.getElementById("screen-quiz");
+        const screenResult = document.getElementById("screen-result");
+
+        const questionCounter = document.getElementById("question-counter");
+        const currentScoreEl = document.getElementById("current-score");
+        const questionTitle = document.getElementById("question-title");
+        const optionsContainer = document.getElementById("options-container");
+        const feedbackContainer = document.getElementById("feedback-container");
+        const finalScoreText = document.getElementById("final-score-text");
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            screenWelcome.classList.add("hidden");
+            screenResult.classList.add("hidden");
+            screenQuiz.classList.remove("hidden");
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswerLocked = false;
+            feedbackContainer.innerHTML = "";
+            
+            const currentQ = quizData[currentQuestionIndex];
+            questionCounter.innerText = `Otázka ${currentQuestionIndex + 1}/${quizData.length}`;
+            currentScoreEl.innerText = `Skóre: ${score}`;
+            questionTitle.innerText = currentQ.question;
+
+            optionsContainer.innerHTML = "";
+            
+            // Vykreslenie 3 možností iba s obrázkami (bez textových štítkov)
+            currentQ.options.forEach((option, index) => {
+                const card = document.createElement("div");
+                card.classList.add("option-card");
+                card.innerHTML = `
+                    <img src="${option.url}" alt="Auto k výberu">
+                `;
+                card.onclick = () => selectAnswer(index, card);
+                optionsContainer.appendChild(card);
+            });
+        }
+
+        function selectAnswer(selectedIndex, selectedCard) {
+            if (isAnswerLocked) return;
+            isAnswerLocked = true;
+
+            const currentQ = quizData[currentQuestionIndex];
+            const allCards = optionsContainer.children;
+
+            if (selectedIndex === currentQ.correct) {
+                score++;
+                currentScoreEl.innerText = `Skóre: ${score}`;
+                selectedCard.classList.add("correct");
+                feedbackContainer.innerHTML = "😊";
+            } else {
+                selectedCard.classList.add("incorrect");
+                allCards[currentQ.correct].classList.add("correct");
+                feedbackContainer.innerHTML = "❌";
+            }
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < quizData.length) {
+                    loadQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1500);
+        }
+
+        function showResult() {
+            screenQuiz.classList.add("hidden");
+            screenResult.classList.remove("hidden");
+            finalScoreText.innerText = `Získal/a si ${score} z ${quizData.length} bodov!`;
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+    </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">Zdroje obrázkov</a></p>
+</body>
+</html>

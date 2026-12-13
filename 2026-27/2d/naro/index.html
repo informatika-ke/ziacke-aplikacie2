@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<!-- Interpretácia: študentka mala vyplnený len typ „pexeso“, témy kone/móda/jedlo a nápad „jedlo – hral by pexeso“; vytvorené pexeso s výberom témy (kone, móda, jedlo, mix) a 3 obtiažnosťami, karty sú emoji, výsledok = pokusy a čas, najlepší výsledok v localStorage. -->
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naro – Pexeso: Kone, móda, jedlo</title>
+<style>
+  /* Farby a vzhľad – jemné pastelové, dajú sa meniť tu */
+  :root{--hlavna:#c2578f;--hlavna-tm:#8f3567;--svetla:#fde9f2;--krem:#fff8f2;--hneda:#6b4226;--text:#40252f}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--text);min-height:100vh;
+    background:radial-gradient(circle at 15% 10%,#ffe6f1 0,transparent 40%),radial-gradient(circle at 85% 90%,#fff0d6 0,transparent 45%),var(--krem)}
+  .app{max-width:860px;margin:0 auto;padding:14px}
+  h1{text-align:center;margin:8px 0;color:var(--hlavna-tm);font-size:clamp(1.6rem,5vw,2.4rem);font-family:Georgia,"Times New Roman",serif}
+  .obrazovka{display:none;animation:vstup .3s}
+  .obrazovka.aktivna{display:block}
+  @keyframes vstup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .panel{background:#fff;border-radius:22px;padding:20px;max-width:540px;margin:12px auto;box-shadow:0 8px 26px rgba(143,53,103,.16)}
+  .ikony{text-align:center;font-size:2.4rem;letter-spacing:6px}
+  .podnadpis{text-align:center;margin:6px 0 12px}
+  h3{margin:14px 0 6px}
+  .volby{display:flex;gap:8px;flex-wrap:wrap}
+  .volby button{flex:1;min-width:110px;padding:10px 6px;border:2px solid #efc4d9;background:#fff;border-radius:14px;cursor:pointer;font-size:1rem;color:var(--text)}
+  .volby button small{display:block;opacity:.7}
+  .volby button.vybrana{background:var(--hlavna);border-color:var(--hlavna);color:#fff}
+  .tlacidlo{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;background:var(--hlavna);color:#fff;font-size:1.1rem;font-weight:800;cursor:pointer;box-shadow:0 4px 0 var(--hlavna-tm)}
+  .tlacidlo:active{transform:translateY(3px);box-shadow:0 1px 0 var(--hlavna-tm)}
+  .tlacidlo.druhe{background:#fff;color:var(--hlavna-tm);border:2px solid var(--hlavna);box-shadow:none}
+  .rekord{text-align:center;margin-top:10px;font-size:.95rem;opacity:.85}
+  .lista{display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap;background:#fff;border-radius:14px;padding:8px;margin:8px 0;font-weight:700;box-shadow:0 3px 12px rgba(143,53,103,.14)}
+  .lista span{white-space:nowrap}
+  .mriezka{display:grid;gap:8px;margin:10px auto}
+  .karta{perspective:700px;aspect-ratio:1/1;cursor:pointer;border:0;padding:0;background:none;-webkit-tap-highlight-color:transparent}
+  .vnutro{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+  .karta.otocena .vnutro,.karta.nasla .vnutro{transform:rotateY(180deg)}
+  .strana{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center}
+  .zadna{background:linear-gradient(135deg,#e7a3c4,var(--hlavna));border:3px solid #fff;box-shadow:0 3px 8px rgba(143,53,103,.3)}
+  .zadna svg{width:55%;height:55%}
+  .predna{transform:rotateY(180deg);background:#fff;border:3px solid #efc4d9;font-size:clamp(1.8rem,8vw,3.2rem);line-height:1}
+  .karta.nasla .predna{background:#e9f8e6;border-color:#7ac36a}
+  .vysledok h2{text-align:center;color:var(--hlavna-tm);margin:4px 0}
+  .smajlo{text-align:center;font-size:4rem}
+  .stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .stat div{background:var(--svetla);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:1.3rem;color:var(--hlavna-tm)}
+  .nove{text-align:center;font-weight:700;color:#2f8a3a;min-height:1.4em}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Pexeso – Kone, móda, jedlo</h1>
+
+  <!-- ÚVOD -->
+  <section id="uvod" class="obrazovka aktivna">
+    <div class="panel">
+      <div class="ikony" aria-hidden="true">🐴 👗 🍰</div>
+      <p class="podnadpis">Otáčaj kartičky a nájdi všetky dvojice rovnakých obrázkov. Zvládneš to na čo najmenej pokusov a v čo najkratšom čase?</p>
+      <h3>Téma</h3>
+      <div class="volby" id="temy"></div>
+      <h3>Obtiažnosť</h3>
+      <div class="volby" id="obt"></div>
+      <div class="rekord" id="rekord"></div>
+      <button class="tlacidlo" id="btnStart">SPUSTIŤ HRU</button>
+    </div>
+  </section>
+
+  <!-- HRA -->
+  <section id="hra" class="obrazovka">
+    <div class="lista">
+      <span id="iTema">–</span><span id="iPokusy">🎯 0</span><span id="iCas">⏱️ 0:00</span><span id="iDvojice">💞 0/0</span>
+    </div>
+    <div class="mriezka" id="mriezka"></div>
+  </section>
+
+  <!-- VÝSLEDOK -->
+  <section id="vysledok" class="obrazovka">
+    <div class="panel vysledok">
+      <div class="smajlo" id="vSmajlo">🎉</div>
+      <h2 id="vNadpis">Hotovo!</h2>
+      <p id="vText" style="text-align:center"></p>
+      <div class="stat">
+        <div>Téma<b id="vTema"></b></div>
+        <div>Obtiažnosť<b id="vObt"></b></div>
+        <div>Pokusy<b id="vPokusy"></b></div>
+        <div>Čas<b id="vCas"></b></div>
+      </div>
+      <div class="nove" id="vRekord"></div>
+      <button class="tlacidlo" id="btnZnova">HRAŤ ZNOVA</button>
+      <button class="tlacidlo druhe" id="btnMenu">ZMENIŤ TÉMU / OBTIAŽNOSŤ</button>
+    </div>
+  </section>
+</div>
+
+<script>
+// ======================= DÁTA (tu môžeš meniť) =======================
+// Témy: každá má zoznam emoji kariet. Pridaj alebo zmeň karty podľa chuti.
+var TEMY = [
+  {id:"kone",  nazov:"Kone",  ikona:"🐴", karty:["🐴","🐎","🏇","🎠","🦄","🥕","🍎","🌾","🏆","🥇","🎀","🌻"]},
+  {id:"moda",  nazov:"Móda",  ikona:"👗", karty:["👗","👠","👜","👒","🧣","🧤","👖","👚","🕶️","👔","👟","💍","🧦","🎩","👛","💄"]},
+  {id:"jedlo", nazov:"Jedlo", ikona:"🍰", karty:["🍕","🍔","🍟","🍎","🍓","🍰","🍩","🍪","🥐","🍇","🍦","🥕","🍉","🍝","🥞","🍒"]},
+  {id:"mix",   nazov:"Mix",   ikona:"🌈", karty:null} // mix = náhodné karty zo všetkých tém
+];
+// Obtiažnosti: počet dvojíc a stĺpcov mriežky
+var OBTIAZNOSTI = [
+  {id:"lahka",   nazov:"Ľahká",   dvojice:6,  stlpce:4, stlpceMobil:3},
+  {id:"stredna", nazov:"Stredná", dvojice:8,  stlpce:4, stlpceMobil:4},
+  {id:"tazka",   nazov:"Ťažká",   dvojice:12, stlpce:6, stlpceMobil:4}
+];
+var CAS_SPAT_MS = 1000; // ako dlho ostanú viditeľné nesprávne karty
+// Slovné hodnotenie podľa pomeru pokusov k počtu dvojíc
+var HLASKY = [
+  {max:1.4, smajlo:"🤩", nadpis:"Úžasná pamäť!", text:"Skoro bez chyby, to je výkon!"},
+  {max:2.2, smajlo:"😍", nadpis:"Výborne!",       text:"Skvelá práca, tak ďalej."},
+  {max:999, smajlo:"😊", nadpis:"Dobre!",         text:"Skús to znova a zlepši svoj rekord."}
+];
+
+// ======================= LOGIKA =======================
+var $ = function(id){return document.getElementById(id);};
+var KLUC = "naro_rekordy_v1";
+var volba = {tema:TEMY[0], obt:OBTIAZNOSTI[0]};
+var st = {karty:[], otocene:[], pokusy:0, najdene:0, zamknute:false, start:0, cas:0, tim:null, bezi:false};
+var pamat = {};
+
+function citaj(){try{return JSON.parse(localStorage.getItem(KLUC))||{};}catch(e){return pamat;}}
+function pis(o){pamat=o;try{localStorage.setItem(KLUC,JSON.stringify(o));}catch(e){}}
+function ukaz(id){document.querySelectorAll(".obrazovka").forEach(function(s){s.classList.remove("aktivna");});$(id).classList.add("aktivna");window.scrollTo(0,0);}
+function fmt(s){return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);}
+function mixuj(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+// Výber témy a obtiažnosti na úvode
+function volby(boxId,pole,kluc,text){
+  var box=$(boxId);box.innerHTML="";
+  pole.forEach(function(p){
+    var b=document.createElement("button");b.innerHTML=text(p);
+    if(volba[kluc].id===p.id)b.className="vybrana";
+    b.onclick=function(){volba[kluc]=p;vykresliUvod();};
+    box.appendChild(b);
+  });
+}
+function rekordText(){
+  var r=citaj()[volba.tema.id+"_"+volba.obt.id];
+  return r?"🏅 Tvoj najlepší výsledok: "+r.pokusy+" pokusov, "+fmt(r.cas):"Zatiaľ nemáš rekord v tejto kombinácii.";
+}
+function vykresliUvod(){
+  volby("temy",TEMY,"tema",function(t){return t.ikona+" "+t.nazov;});
+  volby("obt",OBTIAZNOSTI,"obt",function(o){return o.nazov+"<small>"+o.dvojice+" dvojíc</small>";});
+  $("rekord").textContent=rekordText();
+}
+
+// Zadná strana karty – jednoduché SVG srdiečko
+var ZADNA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="#fff" opacity=".85"/></svg>';
+
+function novaHra(){
+  var t=volba.tema,o=volba.obt;
+  var zdroj=t.karty||[].concat.apply([],TEMY.filter(function(x){return x.karty;}).map(function(x){return x.karty;}));
+  zdroj=mixuj(zdroj.filter(function(v,i,a){return a.indexOf(v)===i;})); // bez duplicít
+  var vyber=zdroj.slice(0,Math.min(o.dvojice,zdroj.length));
+  var karty=[];vyber.forEach(function(e){karty.push({e:e});karty.push({e:e});});
+  st.karty=mixuj(karty);st.otocene=[];st.pokusy=0;st.najdene=0;st.zamknute=false;st.cas=0;st.bezi=false;
+  st.celkom=vyber.length;
+  clearInterval(st.tim);
+  $("iTema").textContent=t.ikona+" "+t.nazov;
+  info();
+  var m=$("mriezka");m.innerHTML="";
+  m.style.gridTemplateColumns="repeat("+(window.innerWidth<600?o.stlpceMobil:o.stlpce)+",1fr)";
+  m.style.maxWidth=(o.dvojice>8?"760px":"560px");
+  st.karty.forEach(function(k,i){
+    var el=document.createElement("button");el.className="karta";el.setAttribute("aria-label","Kartička "+(i+1));
+    el.innerHTML='<div class="vnutro"><div class="strana zadna">'+ZADNA+'</div><div class="strana predna">'+k.e+'</div></div>';
+    el.onclick=function(){otoc(k,el);};k.el=el;m.appendChild(el);
+  });
+  ukaz("hra");
+}
+function info(){
+  $("iPokusy").textContent="🎯 "+st.pokusy;
+  $("iCas").textContent="⏱️ "+fmt(st.cas);
+  $("iDvojice").textContent="💞 "+st.najdene+"/"+st.celkom;
+}
+function otoc(k,el){
+  if(st.zamknute||el.classList.contains("otocena")||el.classList.contains("nasla"))return;
+  if(!st.bezi){st.bezi=true;st.start=Date.now();st.tim=setInterval(function(){st.cas=Math.floor((Date.now()-st.start)/1000);info();},250);}
+  el.classList.add("otocena");st.otocene.push(k);
+  if(st.otocene.length<2)return;
+  st.pokusy++;st.zamknute=true;
+  var a=st.otocene[0],b=st.otocene[1];
+  if(a.e===b.e){ // dvojica nájdená
+    setTimeout(function(){
+      [a,b].forEach(function(x){x.el.classList.remove("otocena");x.el.classList.add("nasla");});
+      st.najdene++;st.otocene=[];st.zamknute=false;info();
+      if(st.najdene===st.celkom)koniec();
+    },400);
+  }else{ // nesprávne – po chvíli späť
+    setTimeout(function(){
+      a.el.classList.remove("otocena");b.el.classList.remove("otocena");st.otocene=[];st.zamknute=false;
+    },CAS_SPAT_MS);
+  }
+  info();
+}
+function koniec(){
+  clearInterval(st.tim);st.bezi=false;
+  st.cas=Math.max(1,Math.round((Date.now()-st.start)/1000));
+  // rekord: menej pokusov, pri rovnosti kratší čas
+  var r=citaj(),kl=volba.tema.id+"_"+volba.obt.id,stary=r[kl];
+  var novy=!stary||st.pokusy<stary.pokusy||(st.pokusy===stary.pokusy&&st.cas<stary.cas);
+  if(novy){r[kl]={pokusy:st.pokusy,cas:st.cas};pis(r);}
+  var h=HLASKY.filter(function(x){return st.pokusy/st.celkom<=x.max;})[0];
+  $("vSmajlo").textContent=h.smajlo;$("vNadpis").textContent=h.nadpis;$("vText").textContent=h.text;
+  $("vTema").textContent=volba.tema.nazov;$("vObt").textContent=volba.obt.nazov;
+  $("vPokusy").textContent=st.pokusy;$("vCas").textContent=fmt(st.cas);
+  $("vRekord").textContent=novy?"🏅 Nový osobný rekord!":"Tvoj rekord: "+stary.pokusy+" pokusov, "+fmt(stary.cas);
+  ukaz("vysledok");
+}
+
+$("btnStart").onclick=novaHra;
+$("btnZnova").onclick=novaHra;
+$("btnMenu").onclick=function(){vykresliUvod();ukaz("uvod");};
+vykresliUvod();
+</script>
+</body>
+</html>

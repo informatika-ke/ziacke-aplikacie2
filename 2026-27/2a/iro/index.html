@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarQuiz – Uhádni značku auta</title>
+<!-- Interpretácia zadania: CarQuiz z predlohy (úvod, 10 otázok, body, Hrať znova); namiesto fotiek/log sa zobrazí SVG silueta auta a značku určíš podľa slovnej nápovedy (krajina, rok vzniku, typ, známy model). -->
+<style>
+  :root {
+    --bg: #0d0f14;
+    --panel: #171a22;
+    --line: #2a2f3b;
+    --text: #f2f4f8;
+    --muted: #9aa3b5;
+    --accent: #ff4d2e;
+    --ok: #22b573;
+    --bad: #e5484d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text); background: var(--bg);
+    font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  .hidden { display: none !important; }
+  header.navbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+  .logo { font-weight: 800; font-size: 1.4rem; letter-spacing: 1px; }
+  .logo span { color: var(--accent); }
+  .nav-label { color: var(--muted); font-size: .75rem; letter-spacing: 3px; }
+  main { max-width: 780px; margin: 0 auto; padding: 22px 16px 40px; }
+  .eyebrow { color: var(--accent); font-size: .78rem; letter-spacing: 3px; font-weight: 700; margin: 0 0 6px; }
+  h1 { font-size: clamp(2.2rem, 8vw, 3.6rem); line-height: 1.05; margin: 0 0 14px; }
+  h1 span { color: var(--accent); }
+  h2 { margin: 0 0 8px; }
+  p { color: var(--muted); line-height: 1.6; }
+  .hero { display: grid; gap: 18px; padding: 18px 0; }
+  .hero-car { background: radial-gradient(circle at 50% 100%, #2a1511, var(--panel) 70%); border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
+  .btn {
+    font: inherit; border: 0; cursor: pointer; color: #fff; font-weight: 700; font-size: 1.05rem;
+    background: var(--accent); padding: 13px 26px; border-radius: 12px; margin-top: 8px;
+    box-shadow: 0 4px 0 #a82a14;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #a82a14; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+  .top { display: flex; justify-content: space-between; font-weight: 700; font-size: .9rem; letter-spacing: 1px; margin-bottom: 8px; }
+  .progress { height: 8px; background: var(--line); border-radius: 5px; overflow: hidden; margin-bottom: 14px; }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .stage { background: linear-gradient(180deg, #202533, #12151c); border-radius: 16px; padding: 10px 6px 0; border: 1px solid var(--line); }
+  .stage svg { width: 100%; height: auto; display: block; }
+  .hints { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 6px; }
+  .hints li { background: rgba(255,255,255,.05); border-radius: 10px; padding: 9px 12px; color: var(--text); font-size: .98rem; }
+  .hints li b { color: var(--accent); margin-right: 4px; }
+  h3 { margin: 12px 0 10px; font-size: 1.25rem; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .answers { grid-template-columns: 1fr; } header.navbar .nav-label { display: none; } }
+  .ans {
+    font: inherit; font-weight: 600; font-size: 1.05rem; cursor: pointer; color: var(--text);
+    background: #20242f; border: 2px solid var(--line); border-radius: 12px; padding: 14px;
+  }
+  .ans:hover:not(:disabled) { border-color: var(--accent); }
+  .ans.ok { background: var(--ok); border-color: #7af0b2; }
+  .ans.bad { background: var(--bad); border-color: #ff9ea1; }
+  .ans.dim { opacity: .5; }
+  .ans:disabled { cursor: default; color: var(--text); }
+  #feedback { min-height: 1.5em; font-weight: 700; color: var(--text); }
+  .result { text-align: center; }
+  .big { font-size: 3.6rem; font-weight: 800; color: var(--accent); margin: 0; }
+  .about { margin-top: 28px; text-align: center; border-top: 1px solid var(--line); padding-top: 18px; }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 16px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header class="navbar">
+  <div class="logo">carquiz<span>.</span></div>
+  <div class="nav-label">AUTOMOTIVE QUIZ</div>
+</header>
+
+<main>
+  <!-- ÚVOD -->
+  <section id="screenStart" class="hero">
+    <div>
+      <p class="eyebrow">AUTOMOBILOVÁ VÝZVA</p>
+      <h1>Poznáš ich<br><span>všetky?</span></h1>
+      <p>Otestuj svoje znalosti automobilových značiek. Uvidíš siluetu auta a nápovedu (krajinu pôvodu, rok vzniku, typ a známy model). Z nich uhádni značku!</p>
+      <button class="btn" id="startBtn">Začať hrať →</button>
+    </div>
+    <div class="hero-car" id="heroCar"></div>
+  </section>
+
+  <!-- HRA -->
+  <section id="screenGame" class="card hidden">
+    <div class="top"><span id="qNum">OTÁZKA 1 / 10</span><span>BODY: <b id="score">0</b></span></div>
+    <div class="progress"><div id="bar"></div></div>
+    <div class="stage" id="stage"></div>
+    <ul class="hints" id="hints"></ul>
+    <h3>Aká je to značka?</h3>
+    <div class="answers" id="answers"></div>
+    <p id="feedback" aria-live="polite"></p>
+    <button class="btn hidden" id="nextBtn">Ďalšia otázka →</button>
+  </section>
+
+  <!-- VÝSLEDOK -->
+  <section id="screenResult" class="card result hidden">
+    <p class="eyebrow">KONIEC HRY</p>
+    <h2>Tvoje skóre</h2>
+    <p class="big" id="finalScore"></p>
+    <p id="verdict" style="color:var(--text);font-weight:700"></p>
+    <button class="btn" id="restartBtn">Hrať znova →</button>
+  </section>
+
+  <section class="about">
+    <p class="eyebrow">CARQUIZ</p>
+    <h2>Pre skutočných fanúšikov áut.</h2>
+    <p>Koľko automobilových značiek dokážeš rozpoznať?</p>
+  </section>
+</main>
+<footer>carquiz. – školský projekt</footer>
+
+<script>
+/* ===== DÁTA – značky môžeš upraviť alebo pridať ===== */
+// n = názov značky, t = typ karosérie (siluety nižšie), c = farba auta,
+// k = krajina pôvodu, r = rok vzniku, m = známy model, d = krátky popis
+const BRANDS = [
+  { n: "Škoda",      t: "kombi",  c: "#3f9d6b", k: "Česko",         r: "1895", m: "Octavia",    d: "Sídli v Mladej Boleslavi, vznikla ako Laurin & Klement." },
+  { n: "BMW",        t: "sedan",  c: "#3b6fd6", k: "Nemecko",       r: "1916", m: "Rad 3",      d: "Sídli v Mníchove, zameraná na športovejšie sedany a SUV." },
+  { n: "Toyota",     t: "hatch",  c: "#d9d9de", k: "Japonsko",      r: "1937", m: "Corolla",    d: "Jedna z najväčších automobiliek sveta, priekopník hybridov." },
+  { n: "Ferrari",    t: "super",  c: "#d6281f", k: "Taliansko",     r: "1947 (prvé auto s týmto menom)", m: "F40",        d: "Sídli v Maranelle, vyrába výlučne luxusné športové autá." },
+  { n: "Ford",       t: "pickup", c: "#2f5fa8", k: "USA",           r: "1903", m: "F-150",      d: "Sídli v Dearborne, zakladateľ zaviedol pásovú výrobu." },
+  { n: "Tesla",      t: "sedan",  c: "#b3202a", k: "USA",           r: "2003", m: "Model S",    d: "Vyrába elektromobily, bez klasického výfuku." },
+  { n: "Volvo",      t: "suv",    c: "#5d7fa3", k: "Švédsko",       r: "1927", m: "XC90",       d: "Sídli v Göteborgu, známa dôrazom na bezpečnosť." },
+  { n: "Renault",    t: "hatch",  c: "#e9b422", k: "Francúzsko",    r: "1899", m: "Clio",       d: "Francúzska značka malých a stredných áut." },
+  { n: "Porsche",    t: "coupe",  c: "#8a8f98", k: "Nemecko",       r: "1931", m: "911",        d: "Sídli v Stuttgarte, slávne športové kupé so strechou do oblúka." },
+  { n: "Lamborghini",t: "super",  c: "#e8c21a", k: "Taliansko",     r: "1963", m: "Aventador",  d: "Sídli v Sant'Agata Bolognese, extrémne nízke a ostré supersporty." },
+  { n: "Jeep",       t: "suv",    c: "#566b3a", k: "USA",           r: "1941", m: "Wrangler",   d: "Značka terénnych áut s hranatou karosériou." },
+  { n: "Fiat",       t: "city",   c: "#e8e2d0", k: "Taliansko",     r: "1899", m: "500",        d: "Sídli v Turíne, známa malými mestskými autami." },
+  { n: "Volkswagen", t: "hatch",  c: "#2d3a55", k: "Nemecko",       r: "1937", m: "Golf",       d: "Sídli vo Wolfsburgu, názov znamená „ľudové auto“." },
+  { n: "Honda",      t: "sedan",  c: "#b8bcc6", k: "Japonsko",      r: "1948", m: "Civic",      d: "Vyrába aj motocykle, v Japonsku založená Soichirom Hondom." }
+];
+const QUESTIONS_PER_GAME = 10; // počet otázok v jednej hre
+
+/* ===== Siluety áut (inline SVG) =====
+   body = tvar karosérie, win = okná, wx = x-ové polohy kolies, wy = výška kolies, wr = polomer */
+const SHAPES = {
+  sedan:  { body: "M20 118 L20 100 Q22 90 45 87 L125 80 Q152 50 195 48 L255 48 Q288 52 308 80 L352 88 Q382 92 384 104 L384 118 Z",
+            win: "M146 78 Q164 58 196 57 L214 57 L214 78 Z M224 57 L254 57 Q274 60 288 78 L224 78 Z", wx: [95, 305], wy: 118, wr: 25 },
+  hatch:  { body: "M26 118 L26 78 Q30 58 62 48 L225 46 Q262 48 290 78 L360 88 Q384 94 384 106 L384 118 Z",
+            win: "M70 56 L126 56 L126 76 L52 76 Q54 62 70 56 Z M136 56 L222 56 Q246 58 266 76 L136 76 Z", wx: [95, 305], wy: 118, wr: 25 },
+  kombi:  { body: "M20 118 L20 96 Q22 86 40 84 L58 54 L250 50 Q285 54 303 80 L360 89 Q384 94 384 106 L384 118 Z",
+            win: "M72 58 L136 57 L136 78 L56 78 Z M146 57 L246 56 Q268 58 284 78 L146 78 Z", wx: [92, 305], wy: 118, wr: 25 },
+  suv:    { body: "M16 122 L16 72 Q18 56 40 52 L255 50 Q290 54 308 78 L366 88 Q390 94 390 110 L390 122 Z",
+            win: "M44 60 L118 60 L118 80 L34 80 Q36 66 44 60 Z M128 60 L196 60 L196 80 L128 80 Z M206 60 L252 59 Q276 62 292 80 L206 80 Z", wx: [92, 312], wy: 122, wr: 29 },
+  pickup: { body: "M14 122 L14 80 L170 80 L180 54 L262 50 Q290 54 304 78 L368 88 Q390 94 390 110 L390 122 Z",
+            win: "M190 60 L258 58 Q276 60 288 78 L190 78 Z", wx: [90, 312], wy: 122, wr: 29 },
+  super:  { body: "M14 120 L14 104 L110 92 L238 64 Q276 54 306 72 L388 100 Q396 106 396 114 L396 120 Z",
+            win: "M168 78 L236 66 Q262 62 282 74 L168 80 Z", wx: [100, 308], wy: 118, wr: 24 },
+  coupe:  { body: "M20 118 L20 104 Q28 88 70 78 Q112 50 175 47 Q232 47 272 70 L332 84 Q384 92 386 108 L386 118 Z",
+            win: "M118 74 Q140 56 178 55 L230 56 Q252 62 266 76 L118 76 Z", wx: [98, 308], wy: 118, wr: 25 },
+  city:   { body: "M52 118 L52 82 Q56 62 82 56 L160 48 L246 48 Q290 54 308 84 L350 92 Q368 98 368 108 L368 118 Z",
+            win: "M88 62 L156 56 L156 78 L72 78 Q74 68 88 62 Z M166 56 L240 56 Q266 60 280 78 L166 78 Z", wx: [112, 308], wy: 118, wr: 24 }
+};
+
+function carSVG(type, color) {
+  const s = SHAPES[type];
+  let w = "";
+  s.wx.forEach(x => {
+    w += '<circle cx="' + x + '" cy="' + s.wy + '" r="' + (s.wr + 4) + '" fill="#12151c"/>' +
+         '<circle cx="' + x + '" cy="' + s.wy + '" r="' + s.wr + '" fill="#0a0b0e"/>' +
+         '<circle cx="' + x + '" cy="' + s.wy + '" r="' + (s.wr * 0.55) + '" fill="#9aa3b5"/>' +
+         '<circle cx="' + x + '" cy="' + s.wy + '" r="' + (s.wr * 0.2) + '" fill="#3a3f4b"/>';
+  });
+  return '<svg viewBox="0 0 410 165" role="img" aria-label="Silueta auta">' +
+    '<ellipse cx="205" cy="' + (s.wy + s.wr + 6) + '" rx="185" ry="7" fill="rgba(0,0,0,.45)"/>' +
+    '<path d="' + s.body + '" fill="' + color + '" stroke="rgba(255,255,255,.25)" stroke-width="2" stroke-linejoin="round"/>' +
+    '<path d="' + s.win + '" fill="#cfe6f7" opacity=".85"/>' +
+    '<rect x="' + (s.body.indexOf("L16 ") > -1 ? 372 : 366) + '" y="' + (s.wy - 28) + '" width="14" height="7" rx="3" fill="#fff6c8"/>' +
+    w + '</svg>';
+}
+
+/* ===== Pomocné funkcie ===== */
+const $ = id => document.getElementById(id);
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function show(id) {
+  ["screenStart", "screenGame", "screenResult"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+}
+
+/* ===== Stav hry ===== */
+let list = [], idx = 0, score = 0, locked = false;
+
+function startGame() {
+  list = shuffle(BRANDS).slice(0, QUESTIONS_PER_GAME);
+  idx = 0; score = 0;
+  $("score").textContent = "0";
+  show("screenGame");
+  showQuestion();
+}
+
+function showQuestion() {
+  const b = list[idx];
+  locked = false;
+  $("qNum").textContent = "OTÁZKA " + (idx + 1) + " / " + list.length;
+  $("bar").style.width = (idx / list.length * 100) + "%";
+  $("stage").innerHTML = carSVG(b.t, b.c);
+  // nápovedy (bez názvu značky)
+  const hints = $("hints");
+  hints.innerHTML = "";
+  [["Krajina pôvodu:", b.k], ["Rok vzniku:", b.r], ["Známy model:", b.m], ["O značke:", b.d]].forEach(h => {
+    const li = document.createElement("li");
+    const strong = document.createElement("b");
+    strong.textContent = h[0];
+    li.append(strong, document.createTextNode(" " + h[1]));
+    hints.appendChild(li);
+  });
+  // 4 možnosti: správna + 3 náhodné iné
+  const others = shuffle(BRANDS.filter(x => x.n !== b.n)).slice(0, 3).map(x => x.n);
+  const box = $("answers");
+  box.innerHTML = "";
+  shuffle([b.n].concat(others)).forEach(name => {
+    const btn = document.createElement("button");
+    btn.className = "ans";
+    btn.textContent = name;
+    btn.addEventListener("click", () => answer(btn, name, b));
+    box.appendChild(btn);
+  });
+  $("feedback").textContent = "";
+  $("nextBtn").classList.add("hidden");
+}
+
+function answer(btn, name, b) {
+  if (locked) return;
+  locked = true;
+  document.querySelectorAll(".ans").forEach(x => {
+    x.disabled = true;
+    if (x.textContent === b.n) x.classList.add("ok");
+    else if (x === btn) x.classList.add("bad");
+    else x.classList.add("dim");
+  });
+  if (name === b.n) { score++; $("score").textContent = score; $("feedback").textContent = "✅ Správne! +1 bod"; }
+  else { $("feedback").textContent = "❌ Nesprávne. Správna značka: " + b.n; }
+  $("nextBtn").textContent = idx === list.length - 1 ? "Zobraziť výsledok →" : "Ďalšia otázka →";
+  $("nextBtn").classList.remove("hidden");
+}
+
+function nextStep() {
+  if (idx < list.length - 1) { idx++; showQuestion(); }
+  else {
+    $("bar").style.width = "100%";
+    $("finalScore").textContent = score + " / " + list.length;
+    const p = score / list.length;
+    $("verdict").textContent = p >= 0.9 ? "🏁 Automobilový expert!" : p >= 0.7 ? "👍 Veľmi dobré znalosti." : p >= 0.5 ? "🙂 Slušný základ." : "🚗 Skús to znova, zlepšíš sa!";
+    show("screenResult");
+  }
+}
+
+/* ===== Tlačidlá ===== */
+$("heroCar").innerHTML = carSVG("super", "#ff4d2e");
+$("startBtn").addEventListener("click", startGame);
+$("nextBtn").addEventListener("click", nextStep);
+$("restartBtn").addEventListener("click", startGame);
+</script>
+</body>
+</html>

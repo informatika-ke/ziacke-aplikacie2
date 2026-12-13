@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPŠSaGKE – Poznávačka</title>
+  <style>
+    :root {
+      --primary: #1a365d;
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 520px;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header-bar {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .screen {
+      padding: 24px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+
+    h2 {
+      font-size: 1.3rem;
+      margin-bottom: 16px;
+    }
+
+    p.subtitle {
+      color: var(--muted);
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+    }
+
+    .media-box {
+      width: 100%;
+      height: 220px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px dashed #cbd5e1;
+    }
+
+    .media-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 18px;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .option-btn.correct {
+      background: #dcfce7 !important;
+      border-color: var(--success) !important;
+      color: #14532d !important;
+    }
+
+    .option-btn.incorrect {
+      background: #fee2e2 !important;
+      border-color: var(--danger) !important;
+      color: #7f1d1d !important;
+    }
+
+    .feedback {
+      min-height: 44px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .feedback.success {
+      color: var(--success);
+    }
+
+    .feedback.danger {
+      color: var(--danger);
+    }
+
+    .score-circle {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 6px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 16px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header-bar">
+      <span>SPŠSaGKE – Kvíz</span>
+      <span id="score-display">Body: 0</span>
+    </div>
+
+    <!-- Úvodná obrazovka -->
+    <div id="start-screen" class="screen active">
+      <h1>Poznávačka školy</h1>
+      <p class="subtitle">Odbor pozemné staviteľstvo – SPŠ stavebná a geodetická, Košice</p>
+      
+      <div class="media-box">
+        <img id="intro-img" src="obrazky/img1.webp" alt="Budova školy" onerror="this.src='data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22400%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%231a365d%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2228%22%20fill%3D%22%23fff%22%3EObr%C3%A1zok%20ch%C3%BDba%3C%2Ftext%3E%3C%2Fsvg%3E';">
+      </div>
+
+      <p style="margin-bottom: 20px; font-size: 0.9rem; color: var(--muted);">
+        Otestuj sa, ako dobre poznáš odborné predmety a život na škole!
+      </p>
+
+      <button class="btn" id="start-btn">SPUSTIŤ HRU</button>
+    </div>
+
+    <!-- Hracia obrazovka -->
+    <div id="game-screen" class="screen">
+      <h2 id="question-text">Otázka</h2>
+
+      <div class="media-box">
+        <img id="question-img" src="" alt="Obrázok k otázke" onerror="this.src='data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22400%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23e2e8f0%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2228%22%20fill%3D%22%23fff%22%3EObr%C3%A1zok%20ch%C3%BDba%3C%2Ftext%3E%3C%2Fsvg%3E';">
+      </div>
+
+      <div class="options-grid" id="options-container"></div>
+
+      <div class="feedback" id="feedback"></div>
+
+      <button class="btn" id="next-btn" style="display: none;">ĎALŠIA OTÁZKA</button>
+    </div>
+
+    <!-- Výsledková obrazovka -->
+    <div id="end-screen" class="screen">
+      <h1>Hotovo!</h1>
+      <p class="subtitle" id="end-message">Skvelý výkon!</p>
+
+      <div class="score-circle" id="final-score">0/0</div>
+
+      <div class="media-box" style="height: 180px;">
+        <img id="celebrate-img" src="obrazky/gratulacia.svg" alt="Gratulácia" onerror="this.src='data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22400%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2316a34a%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2228%22%20fill%3D%22%23fff%22%3EObr%C3%A1zok%20ch%C3%BDba%3C%2Ftext%3E%3C%2Fsvg%3E';">
+      </div>
+
+      <button class="btn" id="restart-btn">HRAŤ ZNOVA</button>
+    </div>
+  </div>
+
+  <script>
+    // Tu môžeš jednoducho prepísať otázky, cesty k fotkám a možnosti
+    const questions = [
+      {
+        question: "Aký odborný predmet znázorňuje tento technický výkres?",
+        image: "obrazky/img3.jpg",
+        options: ["Pozemné staviteľstvo", "Dejepis", "Slovenský jazyk", "Biológia"],
+        answerIndex: 0
+      },
+      {
+        question: "Aký geodetický a stavebný prístroj je na fotografii?",
+        image: "obrazky/img4.jpg",
+        options: ["Elektrický skrutkovač", "Nivelačný prístroj", "Mikroskop", "Teplomer"],
+        answerIndex: 1
+      },
+      {
+        question: "Aký typ programu je na obrázku (2D rysovanie a 3D modelovanie stavieb)?",
+        image: "obrazky/img5.png",
+        options: ["Textový editor", "CAD program (projektovanie)", "Hudobný prehrávač", "Kalkulačka"],
+        answerIndex: 1
+      },
+      {
+        question: "Na akom predmete študenti počítajú zaťaženie a nosnosť konštrukcií?",
+        image: "obrazky/img6.jpg",
+        options: ["Stavebná mechanika", "Etická výchova", "Geografia", "Chémia"],
+        answerIndex: 0
+      }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    const startScreen = document.getElementById("start-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const endScreen = document.getElementById("end-screen");
+    const scoreDisplay = document.getElementById("score-display");
+
+    const startBtn = document.getElementById("start-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const restartBtn = document.getElementById("restart-btn");
+
+    const questionText = document.getElementById("question-text");
+    const questionImg = document.getElementById("question-img");
+    const optionsContainer = document.getElementById("options-container");
+    const feedback = document.getElementById("feedback");
+    const finalScore = document.getElementById("final-score");
+    const endMessage = document.getElementById("end-message");
+
+    startBtn.addEventListener("click", startGame);
+    nextBtn.addEventListener("click", nextQuestion);
+    restartBtn.addEventListener("click", startGame);
+
+    function startGame() {
+      currentQuestionIndex = 0;
+      score = 0;
+      scoreDisplay.textContent = `Body: ${score}`;
+      startScreen.classList.remove("active");
+      endScreen.classList.remove("active");
+      gameScreen.classList.add("active");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      feedback.textContent = "";
+      feedback.className = "feedback";
+      nextBtn.style.display = "none";
+      optionsContainer.innerHTML = "";
+
+      const q = questions[currentQuestionIndex];
+      questionText.textContent = `${currentQuestionIndex + 1}. ${q.question}`;
+      questionImg.src = q.image;
+
+      q.options.forEach((optText, index) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = optText;
+        btn.addEventListener("click", () => selectOption(index, btn));
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function selectOption(selectedIndex, selectedBtn) {
+      const q = questions[currentQuestionIndex];
+      const buttons = optionsContainer.querySelectorAll(".option-btn");
+      buttons.forEach(b => b.disabled = true);
+
+      if (selectedIndex === q.answerIndex) {
+        score++;
+        scoreDisplay.textContent = `Body: ${score}`;
+        selectedBtn.classList.add("correct");
+        feedback.textContent = "Správne! +1 bod";
+        feedback.className = "feedback success";
+      } else {
+        selectedBtn.classList.add("incorrect");
+        buttons[q.answerIndex].classList.add("correct");
+        feedback.textContent = `Nesprávne. Správna odpoveď: ${q.options[q.answerIndex]}`;
+        feedback.className = "feedback danger";
+      }
+
+      nextBtn.style.display = "block";
+    }
+
+    function nextQuestion() {
+      currentQuestionIndex++;
+      if (currentQuestionIndex < questions.length) {
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      gameScreen.classList.remove("active");
+      endScreen.classList.add("active");
+      finalScore.textContent = `${score}/${questions.length}`;
+
+      const percent = (score / questions.length) * 100;
+      if (percent === 100) {
+        endMessage.textContent = "Neuveriteľné! Školu a odbor poznáš na jednotku!";
+      } else if (percent >= 50) {
+        endMessage.textContent = "Dobrá práca! Máš solídny prehľad.";
+      } else {
+        endMessage.textContent = "Ešte je čo zlepšovať, skús to znova!";
+      }
+    }
+  </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">O obrázkoch</a></p>
+</body>
+</html>

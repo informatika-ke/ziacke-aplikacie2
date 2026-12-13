@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Futbalový kvíz</title>
+<!-- Interpretácia zadania: kvíz ako Kahoot s 20 otázkami (4 možnosti A-D, bez časového limitu, čas sa len meria, 1 bod za správnu odpoveď), zadanie mena, výsledok v %, poradie najlepších (uložené v prehliadači) a hrať znova; obrázky sú nahradené emoji/SVG. -->
+<style>
+  /* ===== Základné farby (tmavomodrá + biela) – tu ich vieš zmeniť ===== */
+  :root {
+    --bg1: #061a3d;
+    --bg2: #0b2d6b;
+    --panel: rgba(255,255,255,.08);
+    --line: rgba(255,255,255,.22);
+    --text: #ffffff;
+    --muted: #b8c7e6;
+    --accent: #ffd54a;
+    --ok: #1fb86a;
+    --bad: #e5484d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--text);
+    background: radial-gradient(circle at 20% 0%, var(--bg2), var(--bg1) 70%) fixed;
+    display: flex; justify-content: center; padding: 16px;
+  }
+  main { width: 100%; max-width: 720px; }
+  h1 { font-size: clamp(2rem, 7vw, 3rem); margin: 8px 0; letter-spacing: .5px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
+    padding: 22px; backdrop-filter: blur(4px); box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .hidden { display: none !important; }
+  .center { text-align: center; }
+  .muted { color: var(--muted); }
+  .pitch { width: 100%; max-width: 380px; height: auto; margin: 6px auto 12px; display: block; }
+  ul.rules { text-align: left; margin: 10px auto; padding-left: 20px; max-width: 460px; line-height: 1.6; color: var(--muted); }
+  label { display: block; margin: 14px 0 6px; font-weight: 600; }
+  input[type=text] {
+    width: 100%; max-width: 360px; padding: 12px 14px; font-size: 1.1rem; border-radius: 12px;
+    border: 2px solid var(--line); background: rgba(0,0,0,.25); color: var(--text);
+  }
+  input[type=text]:focus { outline: none; border-color: var(--accent); }
+  .err { color: #ff9ea1; min-height: 1.3em; margin: 6px 0; }
+  button {
+    font: inherit; cursor: pointer; border: 0; border-radius: 14px; color: var(--text);
+  }
+  .btn {
+    background: linear-gradient(180deg, #ffe27a, var(--accent)); color: #10234d; font-weight: 800;
+    padding: 13px 28px; font-size: 1.1rem; box-shadow: 0 4px 0 #b18d12; margin-top: 10px;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b18d12; }
+  .btn.second { background: rgba(255,255,255,.14); color: var(--text); box-shadow: none; border: 1px solid var(--line); }
+  /* horný pruh hry */
+  .top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: 700; margin-bottom: 8px; }
+  .bar { height: 10px; background: rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; margin-bottom: 14px; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #3aa0ff, var(--accent)); transition: width .3s; }
+  .emoji { font-size: 3.2rem; text-align: center; line-height: 1.1; }
+  .question { font-size: clamp(1.2rem, 4.5vw, 1.6rem); font-weight: 700; text-align: center; margin: 8px 0 16px; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .answers { grid-template-columns: 1fr; } }
+  .ans {
+    text-align: left; padding: 14px; background: rgba(255,255,255,.1); border: 2px solid var(--line);
+    font-size: 1.05rem; display: flex; gap: 10px; align-items: center; min-height: 56px;
+  }
+  .ans:hover:not(:disabled) { border-color: var(--accent); background: rgba(255,255,255,.18); }
+  .ans b { background: rgba(0,0,0,.3); border-radius: 8px; padding: 2px 9px; }
+  .ans.ok { background: var(--ok); border-color: #7af0b2; }
+  .ans.bad { background: var(--bad); border-color: #ff9ea1; }
+  .ans:disabled { cursor: default; color: var(--text); opacity: 1; }
+  .ans.dim { opacity: .55; }
+  .feedback { text-align: center; font-weight: 700; min-height: 1.5em; margin: 12px 0 0; }
+  /* výsledky */
+  .big { font-size: 3.4rem; font-weight: 800; color: var(--accent); margin: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .stat { background: rgba(0,0,0,.25); border-radius: 14px; padding: 10px 6px; }
+  .stat b { display: block; font-size: 1.5rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  td.n, th.n { text-align: right; }
+  tr.me td { background: rgba(255,213,74,.18); font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ÚVOD -->
+  <section id="screenStart" class="card center">
+    <svg class="pitch" viewBox="0 0 200 120" aria-hidden="true">
+      <rect x="2" y="2" width="196" height="116" rx="8" fill="#168a4a" stroke="#fff" stroke-width="2"/>
+      <line x1="100" y1="2" x2="100" y2="118" stroke="#fff" stroke-width="2"/>
+      <circle cx="100" cy="60" r="18" fill="none" stroke="#fff" stroke-width="2"/>
+      <rect x="2" y="32" width="28" height="56" fill="none" stroke="#fff" stroke-width="2"/>
+      <rect x="170" y="32" width="28" height="56" fill="none" stroke="#fff" stroke-width="2"/>
+      <circle cx="100" cy="60" r="9" fill="#fff"/>
+      <path d="M100 55 l5 3.6 -2 5.8 h-6 l-2 -5.8z" fill="#222"/>
+    </svg>
+    <h1>⚽ Futbalový kvíz</h1>
+    <p class="muted">Koľko toho vieš o futbale? Odpovedz na 20 otázok a zisti, ako si na tom.</p>
+    <ul class="rules">
+      <li>Pri každej otázke kliknutím vyber jednu z odpovedí A, B, C alebo D.</li>
+      <li>Správna odpoveď = 1 bod, nesprávna = 0 bodov.</li>
+      <li>Na odpovedanie nie je časový limit, čas sa len meria.</li>
+      <li>Na konci uvidíš úspešnosť v % a poradie najlepších.</li>
+    </ul>
+    <label for="nameInput">Zadaj svoje meno</label>
+    <input type="text" id="nameInput" maxlength="20" placeholder="Tvoje meno" autocomplete="off">
+    <div class="err" id="nameErr"></div>
+    <button class="btn" id="startBtn">SPUSTIŤ ▶</button>
+  </section>
+
+  <!-- HRA -->
+  <section id="screenGame" class="card hidden">
+    <div class="top">
+      <span id="qNum">Otázka 1 / 20</span>
+      <span>⏱ <span id="timer">0</span> s</span>
+      <span>Body: <span id="score">0</span></span>
+    </div>
+    <div class="bar"><div id="progress"></div></div>
+    <div class="emoji" id="qEmoji"></div>
+    <div class="question" id="qText"></div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="center"><button class="btn hidden" id="nextBtn">Ďalšia otázka ▶</button></div>
+  </section>
+
+  <!-- VÝSLEDOK -->
+  <section id="screenResult" class="card center hidden">
+    <h1 id="resTitle">🏆 Koniec kvízu</h1>
+    <p class="muted" id="resName"></p>
+    <p class="big" id="resPercent"></p>
+    <p id="resVerdict" style="font-weight:700"></p>
+    <div class="stats">
+      <div class="stat"><b id="resScore"></b>body</div>
+      <div class="stat"><b id="resWrong"></b>nesprávne</div>
+      <div class="stat"><b id="resTime"></b>čas</div>
+    </div>
+    <h2>Poradie najlepších</h2>
+    <table>
+      <thead><tr><th>#</th><th>Meno</th><th class="n">Body</th><th class="n">Čas</th></tr></thead>
+      <tbody id="board"></tbody>
+    </table>
+    <p class="muted" id="boardNote"></p>
+    <button class="btn" id="againBtn">HRAŤ ZNOVA ↻</button>
+    <button class="btn second" id="homeBtn">Späť na úvod</button>
+  </section>
+</main>
+
+<script>
+/* ===== DÁTA – otázky môžeš upraviť ===== */
+// q = otázka, a = správna odpoveď (prvá), w = tri nesprávne, e = emoji nad otázkou
+const QUESTIONS = [
+  { e: "🏆", q: "Ktorá krajina vyhrala majstrovstvá sveta v roku 2022?", a: "Argentína", w: ["Francúzsko", "Brazília", "Nemecko"] },
+  { e: "👥", q: "Koľko hráčov jedného tímu je na ihrisku naraz (vrátane brankára)?", a: "11", w: ["10", "9", "12"] },
+  { e: "🌍", q: "Ktorá krajina bola hostiteľom majstrovstiev sveta v roku 2018?", a: "Rusko", w: ["Katar", "Brazília", "Nemecko"] },
+  { e: "🥇", q: "Ktorá krajina vyhrala najviac titulov majstra sveta (5)?", a: "Brazília", w: ["Nemecko", "Taliansko", "Argentína"] },
+  { e: "⏱️", q: "Ako dlho trvá základný čas futbalového zápasu (bez predĺženia)?", a: "90 minút", w: ["80 minút", "100 minút", "120 minút"] },
+  { e: "🏟️", q: "Ktorý klub hrá domáce zápasy na štadióne Santiago Bernabéu?", a: "Real Madrid", w: ["FC Barcelona", "Atlético Madrid", "FC Sevilla"] },
+  { e: "🏟️", q: "Ktorý klub hrá domáce zápasy na štadióne Camp Nou?", a: "FC Barcelona", w: ["Real Madrid", "Valencia CF", "Villarreal"] },
+  { e: "🏆", q: "Ktorá krajina vyhrala majstrovstvá Európy (EURO 2020, hrané v roku 2021)?", a: "Taliansko", w: ["Anglicko", "Španielsko", "Francúzsko"] },
+  { e: "🏆", q: "Ktorá krajina vyhrala majstrovstvá sveta v roku 2014?", a: "Nemecko", w: ["Argentína", "Holandsko", "Brazília"] },
+  { e: "🥅", q: "Kto strelil najviac gólov na majstrovstvách sveta v histórii (16)?", a: "Miroslav Klose", w: ["Ronaldo (Brazília)", "Gerd Müller", "Just Fontaine"] },
+  { e: "🏴", q: "V ktorej krajine sa hrá najvyššia súťaž s názvom Premier League?", a: "Anglicko", w: ["Španielsko", "Taliansko", "Nemecko"] },
+  { e: "🏆", q: "Ktorý klub vyhral najviac titulov v Lige majstrov (Pohár európskych majstrov)?", a: "Real Madrid", w: ["AC Miláno", "FC Bayern Mníchov", "FC Liverpool"] },
+  { e: "⚠️", q: "Čo nariadi rozhodca po faule obrancu v jeho vlastnom pokutovom území?", a: "Pokutový kop", w: ["Rohový kop", "Vhadzovanie", "Nepriamy kop"] },
+  { e: "🟥", q: "Čo znamená, keď rozhodca ukáže hráčovi červenú kartu?", a: "Vylúčenie z hry", w: ["Upozornenie", "Striedanie", "Priamy kop"] },
+  { e: "📏", q: "Z akej vzdialenosti od bránkovej čiary sa kopú pokutové kopy?", a: "11 metrov", w: ["9 metrov", "13 metrov", "16 metrov"] },
+  { e: "⚽", q: "V ktorom meste sídli futbalový klub ŠK Slovan?", a: "Bratislava", w: ["Košice", "Žilina", "Trnava"] },
+  { e: "⚽", q: "Na ktorých majstrovstvách sveta postúpilo Slovensko zo skupiny do osemfinále?", a: "2010 (Juhoafrická republika)", w: ["2006 (Nemecko)", "2014 (Brazília)", "2018 (Rusko)"] },
+  { e: "🏆", q: "Ktorá krajina vyhrala majstrovstvá Európy v roku 1976?", a: "Československo", w: ["Západné Nemecko", "Holandsko", "Taliansko"] },
+  { e: "🌎", q: "Ktorá krajina usporiadala a vyhrala úplne prvé majstrovstvá sveta v roku 1930?", a: "Uruguaj", w: ["Brazília", "Argentína", "Taliansko"] },
+  { e: "👹", q: "Ktorý anglický klub sa prezýva „Červení diabli“?", a: "Manchester United", w: ["Liverpool FC", "Arsenal FC", "Chelsea FC"] }
+];
+const LS_KEY = "futbalovyKviz_poradie"; // kľúč v pamäti prehliadača
+
+/* ===== Pomocné funkcie ===== */
+const $ = id => document.getElementById(id);
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function show(id) {
+  ["screenStart", "screenGame", "screenResult"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+}
+function fmt(sec) {
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  return m > 0 ? m + " min " + s + " s" : s + " s";
+}
+
+/* ===== Stav hry ===== */
+let playerName = "", order = [], idx = 0, score = 0, totalMs = 0, qStart = 0, tick = null, locked = false;
+
+function startGame() {
+  const name = $("nameInput").value.trim();
+  if (!name) { $("nameErr").textContent = "Najprv zadaj svoje meno."; return; }
+  $("nameErr").textContent = "";
+  playerName = name;
+  order = shuffle(QUESTIONS);
+  idx = 0; score = 0; totalMs = 0;
+  $("score").textContent = "0";
+  show("screenGame");
+  showQuestion();
+}
+
+function showQuestion() {
+  const item = order[idx];
+  locked = false;
+  $("qNum").textContent = "Otázka " + (idx + 1) + " / " + order.length;
+  $("progress").style.width = (idx / order.length * 100) + "%";
+  $("qEmoji").textContent = item.e;
+  $("qText").textContent = item.q;
+  $("feedback").textContent = "";
+  $("nextBtn").classList.add("hidden");
+  const box = $("answers");
+  box.innerHTML = "";
+  const opts = shuffle([item.a].concat(item.w));
+  opts.forEach((text, i) => {
+    const b = document.createElement("button");
+    b.className = "ans";
+    b.dataset.val = text;
+    const l = document.createElement("b");
+    l.textContent = "ABCD"[i];
+    const t = document.createElement("span");
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener("click", () => answer(b, item));
+    box.appendChild(b);
+  });
+  qStart = Date.now();
+  $("timer").textContent = "0";
+  clearInterval(tick);
+  tick = setInterval(() => { $("timer").textContent = Math.floor((Date.now() - qStart) / 1000); }, 250);
+}
+
+function answer(btn, item) {
+  if (locked) return;
+  locked = true;
+  clearInterval(tick);
+  totalMs += Date.now() - qStart;
+  const good = btn.dataset.val === item.a;
+  document.querySelectorAll(".ans").forEach(b => {
+    b.disabled = true;
+    if (b.dataset.val === item.a) b.classList.add("ok");
+    else if (b === btn) b.classList.add("bad");
+    else b.classList.add("dim");
+  });
+  if (good) { score++; $("score").textContent = score; $("feedback").textContent = "✅ Správne! +1 bod"; }
+  else { $("feedback").textContent = "❌ Nesprávne. Správna odpoveď: " + item.a; }
+  $("nextBtn").textContent = idx === order.length - 1 ? "Zobraziť výsledok ▶" : "Ďalšia otázka ▶";
+  $("nextBtn").classList.remove("hidden");
+}
+
+function nextStep() {
+  if (idx < order.length - 1) { idx++; showQuestion(); }
+  else finish();
+}
+
+/* ===== Poradie (ukladá sa v prehliadači) ===== */
+function loadBoard() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch (e) { return []; }
+}
+function saveBoard(list) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
+}
+
+function finish() {
+  clearInterval(tick);
+  const n = order.length, sec = Math.round(totalMs / 1000);
+  const pct = Math.round(score / n * 100);
+  $("progress").style.width = "100%";
+  $("resName").textContent = "Hráč: " + playerName;
+  $("resPercent").textContent = pct + " %";
+  $("resScore").textContent = score + " / " + n;
+  $("resWrong").textContent = (n - score) + " / " + n;
+  $("resTime").textContent = fmt(sec);
+  let v = "Skús to znova, futbal sa dá naučiť!";
+  if (pct >= 90) v = "🌟 Svetová trieda! Si skutočný futbalový expert.";
+  else if (pct >= 70) v = "👏 Veľmi dobre! Si pravý fanúšik.";
+  else if (pct >= 50) v = "🙂 Slušné, ale je kam rásť.";
+  $("resVerdict").textContent = v;
+
+  // zápis do poradia
+  const list = loadBoard();
+  const me = { name: playerName, score: score, time: sec, id: Date.now() };
+  list.push(me);
+  list.sort((a, b) => b.score - a.score || a.time - b.time);
+  const top = list.slice(0, 10);
+  const saved = saveBoard(top);
+  const body = $("board");
+  body.innerHTML = "";
+  top.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    if (r.id === me.id) tr.className = "me";
+    [i + 1, r.name, r.score + " / " + n, fmt(r.time)].forEach((val, k) => {
+      const td = document.createElement("td");
+      if (k >= 2) td.className = "n";
+      td.textContent = val;
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  const inTop = top.some(r => r.id === me.id);
+  $("boardNote").textContent = (saved ? "" : "Poradie sa v tomto prehliadači nedá uložiť, platí len pre túto hru. ") +
+    (inTop ? "" : "Tentoraz si sa do prvej desiatky nedostal.");
+  show("screenResult");
+}
+
+/* ===== Tlačidlá ===== */
+$("startBtn").addEventListener("click", startGame);
+$("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") startGame(); });
+$("nextBtn").addEventListener("click", nextStep);
+$("againBtn").addEventListener("click", startGame);
+$("homeBtn").addEventListener("click", () => show("screenStart"));
+</script>
+</body>
+</html>

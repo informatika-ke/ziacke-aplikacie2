@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiro – Game quiz</title>
+<!-- Výber nápadu: zvolený Nápad A (Game quiz, hádanie hier podľa obrázka). Záber z hier sa nesmie použiť, preto sú "obrázky" vlastné emoji-hádanky (SVG karty); Nápad B (filmy) a pôvodné screenshoty sa nerobili. -->
+<style>
+  :root { --bg:#08080c; --card:#15151d; --line:#2a2a38; --text:#f2f2f7; --muted:#9a9ab0; --acc:#27e0a3; --acc2:#7c5cff; --ok:#1fcf7a; --bad:#ff4d6a; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text);
+    background:radial-gradient(circle at 20% 0%,#1a1030 0,transparent 45%),radial-gradient(circle at 90% 100%,#06231d 0,transparent 45%),var(--bg);
+    display:flex; align-items:center; justify-content:center; padding:16px; }
+  .app { width:100%; max-width:560px; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:22px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  .screen { display:none; } .screen.on { display:block; animation:in .3s ease; }
+  @keyframes in { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+  h1 { margin:6px 0; font-size:2.6rem; letter-spacing:2px; text-align:center; background:linear-gradient(90deg,var(--acc),var(--acc2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { text-align:center; margin:8px 0; }
+  p { color:var(--muted); line-height:1.5; }
+  .center { text-align:center; }
+  .btn { display:block; width:100%; padding:14px; border:0; border-radius:14px; font-size:1.05rem; font-weight:700; cursor:pointer; color:#04120d; background:linear-gradient(90deg,var(--acc),#5ef0c0); transition:transform .1s; }
+  .btn:hover { transform:scale(1.02); } .btn:disabled { opacity:.4; cursor:default; transform:none; }
+  .btn.sec { background:#262636; color:var(--text); margin-top:10px; }
+  .hero { display:block; margin:10px auto; width:100%; max-width:300px; }
+  .top { display:flex; justify-content:space-between; font-size:.95rem; color:var(--muted); margin-bottom:8px; }
+  .bar { height:6px; background:#262636; border-radius:4px; overflow:hidden; margin-bottom:14px; }
+  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--acc),var(--acc2)); transition:width .3s; }
+  .pic { width:100%; border-radius:16px; display:block; }
+  .q { text-align:center; font-weight:700; margin:14px 0; font-size:1.15rem; }
+  .opts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:420px){ .opts{ grid-template-columns:1fr; } h1{font-size:2.1rem;} }
+  .opt { padding:14px 10px; border-radius:12px; border:2px solid var(--line); background:#1d1d29; color:var(--text); font-size:1rem; cursor:pointer; font-weight:600; }
+  .opt:hover:not(:disabled) { border-color:var(--acc); }
+  .opt.ok { border-color:var(--ok); background:rgba(31,207,122,.2); } .opt.bad { border-color:var(--bad); background:rgba(255,77,106,.2); }
+  .msg { min-height:1.5em; text-align:center; font-weight:700; margin:12px 0 4px; }
+  .big { font-size:3.4rem; text-align:center; font-weight:800; color:var(--acc); }
+  .tips { text-align:left; display:inline-block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Úvod -->
+  <div id="sStart" class="screen on">
+    <h1>KIRO</h1>
+    <h2>Game quiz</h2>
+    <svg class="hero" viewBox="0 0 300 150" aria-hidden="true">
+      <rect width="300" height="150" rx="18" fill="#1d1d29"/>
+      <text x="150" y="85" font-size="64" text-anchor="middle">🎮👾🕹️</text>
+      <text x="150" y="130" font-size="16" fill="#9a9ab0" text-anchor="middle" font-family="sans-serif">Uhádni hru podľa obrázka</text>
+    </svg>
+    <p class="center">Uvidíš obrázok z emoji a 4 možnosti. Len jedna je správna. Hráš 10 otázok.</p>
+    <button class="btn" id="btnPlay">▶ PLAY</button>
+  </div>
+
+  <!-- Hra -->
+  <div id="sGame" class="screen">
+    <div class="top"><span id="tNum"></span><span id="tScore"></span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="pic"></div>
+    <div class="q">Aká hra sa skrýva v obrázku?</div>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg"></div>
+    <button class="btn" id="btnNext" disabled>Ďalšia otázka ➜</button>
+  </div>
+
+  <!-- Výsledok -->
+  <div id="sEnd" class="screen">
+    <h2>Koniec hry 🏁</h2>
+    <div class="big" id="finalScore"></div>
+    <p class="center" id="finalText"></p>
+    <button class="btn" id="btnAgain">↻ Hrať znova</button>
+  </div>
+</div>
+
+<script>
+// ===== DÁTA – sem môžeš pridávať a meniť hry =====
+// emoji = obrázok hádanky, hint = nápoveda, name = správna odpoveď, bg = farby pozadia karty
+var GAMES = [
+  { name:"Minecraft", emoji:"⛏️🧱🌳", hint:"Kocky, kopanie a stavanie", bg:["#2e7d32","#1b3d1e"] },
+  { name:"Super Mario Bros.", emoji:"🍄🧑‍🔧🐢", hint:"Inštalatér, huby a korytnačky", bg:["#c62828","#4a1111"] },
+  { name:"Angry Birds", emoji:"🐦😠🐷💥", hint:"Vtáci proti prasiatkam", bg:["#1565c0","#0b2a52"] },
+  { name:"Pac-Man", emoji:"🟡👻🍒", hint:"Žltý kruh v bludisku", bg:["#283593","#0c1030"] },
+  { name:"Rocket League", emoji:"⚽🚗🚀", hint:"Futbal s autami", bg:["#ef6c00","#3d1c00"] },
+  { name:"Tetris", emoji:"🟦🟪🟩⬇️", hint:"Padajúce kocky a riadky", bg:["#6a1b9a","#220a30"] },
+  { name:"Crossy Road", emoji:"🐔🛣️🚗", hint:"Sliepka prechádza cez cestu", bg:["#00838f","#042b30"] },
+  { name:"Plants vs. Zombies", emoji:"🧟🌻🌱", hint:"Rastliny bránia záhradu", bg:["#558b2f","#1c2e0e"] },
+  { name:"Pong", emoji:"🏓⚪", hint:"Dve pálky a lopta", bg:["#424242","#111111"] },
+  { name:"Space Invaders", emoji:"👾🚀⬆️", hint:"Vesmírni votrelci zhora", bg:["#37474f","#0b1114"] },
+  { name:"Stardew Valley", emoji:"🌾🐄🎣🏡", hint:"Farma a život na vidieku", bg:["#8d6e63","#2b1f1a"] },
+  { name:"Mario Kart", emoji:"🏎️🍄🍌", hint:"Preteky so banánovými šupkami", bg:["#d84315","#3a1105"] }
+];
+// Ďalšie názvy, ktoré sa použijú len ako zlé odpovede
+var EXTRA = ["Fortnite","Among Us","Candy Crush","Subway Surfers","FIFA","Roblox","Tomb Raider","Sonic","Snake","The Sims"];
+var PER_GAME = 10; // počet otázok v jednej hre
+
+// ===== LOGIKA =====
+var $ = function (id) { return document.getElementById(id); };
+var order = [], idx = 0, score = 0, locked = false;
+
+function show(id) {
+  ["sStart","sGame","sEnd"].forEach(function (s) { $(s).classList.toggle("on", s === id); });
+}
+function shuffle(a) {
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+// obrázok = SVG karta s emoji
+function picSvg(g) {
+  var id = "g" + idx;
+  return '<svg class="pic" viewBox="0 0 400 200" role="img" aria-label="Obrázok hádanky">' +
+    '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + g.bg[0] + '"/><stop offset="1" stop-color="' + g.bg[1] + '"/></linearGradient></defs>' +
+    '<rect width="400" height="200" rx="16" fill="url(#' + id + ')"/>' +
+    '<circle cx="360" cy="30" r="40" fill="#fff" opacity=".07"/><circle cx="30" cy="180" r="55" fill="#fff" opacity=".06"/>' +
+    '<text x="200" y="112" font-size="' + (g.emoji.length > 8 ? 56 : 70) + '" text-anchor="middle">' + g.emoji + '</text>' +
+    '<text x="200" y="180" font-size="15" fill="#fff" opacity=".85" text-anchor="middle" font-family="sans-serif">Nápoveda: ' + g.hint + '</text></svg>';
+}
+function start() {
+  order = shuffle(GAMES).slice(0, Math.min(PER_GAME, GAMES.length));
+  idx = 0; score = 0;
+  show("sGame");
+  ask();
+}
+function ask() {
+  locked = false;
+  var g = order[idx];
+  $("tNum").textContent = "Otázka " + (idx + 1) + " / " + order.length;
+  $("tScore").textContent = "Body: " + score;
+  $("bar").style.width = (idx / order.length * 100) + "%";
+  $("pic").innerHTML = picSvg(g);
+  $("msg").textContent = ""; $("msg").style.color = "";
+  $("btnNext").disabled = true;
+  $("btnNext").textContent = idx === order.length - 1 ? "Zobraziť výsledok ➜" : "Ďalšia otázka ➜";
+  // 1 správna + 3 zlé odpovede
+  var pool = GAMES.map(function (x) { return x.name; }).concat(EXTRA).filter(function (n) { return n !== g.name; });
+  var opts = shuffle([g.name].concat(shuffle(pool).slice(0, 3)));
+  var box = $("opts"); box.innerHTML = "";
+  opts.forEach(function (o) {
+    var b = document.createElement("button");
+    b.className = "opt"; b.textContent = o;
+    b.onclick = function () { answer(b, o); };
+    box.appendChild(b);
+  });
+}
+function answer(btn, o) {
+  if (locked) return;
+  locked = true;
+  var g = order[idx];
+  var all = $("opts").children;
+  for (var i = 0; i < all.length; i++) {
+    all[i].disabled = true;
+    if (all[i].textContent === g.name) all[i].classList.add("ok");
+  }
+  if (o === g.name) { score++; $("msg").textContent = "Správne! +1 bod"; $("msg").style.color = "var(--ok)"; }
+  else { btn.classList.add("bad"); $("msg").textContent = "Nesprávne. Správne: " + g.name; $("msg").style.color = "var(--bad)"; }
+  $("tScore").textContent = "Body: " + score;
+  $("btnNext").disabled = false;
+}
+function next() {
+  idx++;
+  if (idx >= order.length) finish(); else ask();
+}
+function finish() {
+  show("sEnd");
+  $("finalScore").textContent = score + " / " + order.length;
+  var r = score / order.length, t;
+  if (r === 1) t = "Perfektné! Si pravý gamer! 🏆";
+  else if (r >= 0.7) t = "Veľmi dobre, hry poznáš! 🎮";
+  else if (r >= 0.4) t = "Fajn, ešte si zahraj viac. 🙂";
+  else t = "Nabudúce to pôjde lepšie! 💪";
+  $("finalText").textContent = t;
+}
+$("btnPlay").onclick = start;
+$("btnNext").onclick = next;
+$("btnAgain").onclick = start;
+</script>
+</body>
+</html>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Čo je to za plemeno? – poznávačka mačiek</title>
+<!--
+  Interpretácia zadania: z návrhu som vybral nápad B – poznávačku plemien mačiek (kvíz so 4 možnosťami, bodmi, 10 otázok, nápoveda a zaujímavosť po odpovedi).
+  Poznávanie hudobných skupín podľa obalov albumov (nápad A) sa nedalo urobiť (cudzie obaly, logá a skladby); mačky sú nakreslené ako vlastné inline SVG a zvuky vytvára Web Audio.
+-->
+<style>
+  :root{
+    --bg1:#1d1a2f; --bg2:#2d2347; --card:#2a2542; --line:#4a4170;
+    --text:#f5f1ff; --muted:#b4abd6; --accent:#ff9f43; --accent2:#ffd166;
+    --good:#34d399; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(circle at 15% 10%, #ffffff12 0 2px, transparent 3px) 0 0/60px 60px,
+      linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100vh; display:flex; justify-content:center; padding:16px;
+  }
+  #app{width:100%; max-width:700px}
+  .screen{display:none; animation:fade .35s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+  h1{font-size:clamp(1.9rem,7vw,2.8rem); margin:.2em 0 .1em; text-align:center}
+  h1 span{color:var(--accent)}
+  .sub{text-align:center; color:var(--muted); margin:0 0 14px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:18px; box-shadow:0 10px 30px #0006}
+  .hero{display:flex; justify-content:center; gap:6px; background:#ffffff0f; border-radius:16px; padding:10px; margin-bottom:14px}
+  .hero svg{width:30%; max-width:150px; height:auto; animation:bob 2.4s ease-in-out infinite}
+  .hero svg:nth-child(2){animation-delay:.4s} .hero svg:nth-child(3){animation-delay:.8s}
+  @keyframes bob{50%{transform:translateY(-6px) rotate(2deg)}}
+  .rules{color:var(--muted); line-height:1.55; padding-left:18px; margin:6px 0}
+  .btn{display:block; width:100%; margin-top:14px; padding:14px; font-size:1.15rem; font-weight:800; border:0; border-radius:14px; cursor:pointer;
+       color:#2a1a05; background:linear-gradient(135deg,var(--accent2),var(--accent)); box-shadow:0 5px 0 #b86a1d}
+  .btn:active{transform:translateY(3px); box-shadow:0 2px 0 #b86a1d}
+  .btn.ghost{background:#3a3359; color:var(--text); box-shadow:0 4px 0 #1f1a36; font-size:1rem; padding:10px}
+  .top{display:flex; justify-content:space-between; gap:8px; margin-bottom:10px; font-weight:700; flex-wrap:wrap}
+  .pill{background:#201b38; border:1px solid var(--line); border-radius:999px; padding:6px 14px}
+  .prog{height:8px; background:#201b38; border-radius:99px; overflow:hidden; margin-bottom:12px}
+  .prog i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent2),var(--accent)); transition:width .3s}
+  .q{font-size:1.2rem; font-weight:700; text-align:center; margin:4px 0 8px}
+  .pic{background:radial-gradient(circle at 50% 40%,#5b4a8a,#2b2447); border-radius:16px; padding:8px; display:flex; justify-content:center}
+  .pic svg{width:100%; max-width:260px; height:auto; display:block}
+  .clue{margin:10px 0 0; padding:10px 12px; border-radius:12px; background:#201b38; color:var(--accent2); display:none; line-height:1.4}
+  .clue.on{display:block}
+  .opts{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+  @media (max-width:480px){.opts{grid-template-columns:1fr}}
+  .opt{background:#201b38; color:var(--text); border:2px solid var(--line); border-radius:12px; padding:13px 10px; font-size:1.05rem; cursor:pointer; min-height:52px}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt.good{background:#0f5a43; border-color:var(--good)}
+  .opt.bad{background:#7a2230; border-color:var(--bad)}
+  .opt:disabled{cursor:default}
+  .fb{display:none; margin-top:12px; padding:12px; border-radius:12px; background:#201b38; line-height:1.45}
+  .fb.on{display:block}
+  .fb .g{color:var(--good)} .fb .r{color:var(--bad)}
+  #btnNext{display:none}
+  #btnNext.on{display:block}
+  .big{font-size:3.6rem; font-weight:900; text-align:center; color:var(--accent2); margin:0}
+  .emo{font-size:3rem; text-align:center}
+  .review{display:grid; gap:6px; margin:12px 0; font-size:.95rem}
+  .rv{display:flex; justify-content:space-between; gap:8px; background:#201b38; border-radius:10px; padding:8px 12px}
+  .rv.ok{border-left:5px solid var(--good)} .rv.no{border-left:5px solid var(--bad)}
+  #soundBtn{position:fixed; top:10px; right:10px; z-index:5; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:#201b38; color:var(--text); font-size:1.3rem; cursor:pointer}
+</style>
+</head>
+<body>
+<button id="soundBtn" title="Zvuk zap/vyp" aria-label="Zvuk">🔊</button>
+<div id="app">
+
+  <!-- ÚVOD -->
+  <section id="scrStart" class="screen active">
+    <h1>Čo je to za <span>plemeno?</span></h1>
+    <p class="sub">Poznávačka plemien mačiek</p>
+    <div class="card">
+      <div class="hero" id="hero"></div>
+      <ul class="rules">
+        <li>10 otázok: z obrázka uhádni plemeno mačky zo 4 možností.</li>
+        <li>Správna odpoveď bez nápovedy = 2 body, s nápovedou = 1 bod.</li>
+        <li>Obrázky sú zjednodušené kresby, preto sa oplatí použiť nápovedu.</li>
+      </ul>
+      <button class="btn" id="btnStart">SPUSTIŤ</button>
+    </div>
+  </section>
+
+  <!-- HRA -->
+  <section id="scrGame" class="screen">
+    <div class="card">
+      <div class="top">
+        <span class="pill" id="qNum">1 / 10</span>
+        <span class="pill">Body: <span id="score">0</span></span>
+      </div>
+      <div class="prog"><i id="prog"></i></div>
+      <div class="q">Aké plemeno mačky je na obrázku?</div>
+      <div class="pic" id="pic"></div>
+      <div class="clue" id="clue"></div>
+      <button class="btn ghost" id="btnHint">💡 Nápoveda (znižuje body)</button>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+      <button class="btn" id="btnNext">ĎALEJ</button>
+    </div>
+  </section>
+
+  <!-- VÝSLEDOK -->
+  <section id="scrEnd" class="screen">
+    <div class="card">
+      <div class="emo" id="emo"></div>
+      <h1 style="font-size:2rem">Hotovo!</h1>
+      <p class="big"><span id="finalScore">0</span><span style="font-size:1.4rem"> / <span id="maxScore">20</span></span></p>
+      <p class="sub" id="verdict"></p>
+      <div class="review" id="review"></div>
+      <button class="btn" id="btnAgain">HRAŤ ZNOVA</button>
+    </div>
+  </section>
+</div>
+
+<script>
+// =====================================================================
+//  DÁTA (tu môžeš meniť a dopĺňať plemená)
+//  Vzhľad kresby: fur = farba srsti, fur2 = farba "bodov" (uši, maska),
+//  eye = farba očí, ears = normal | big | fold | tuft,
+//  face = round | flat | wedge, pat = none | points | tabby | spots | ticked | bald,
+//  patColor = farba vzoru, fluff = hustý golier, nose = farba nosa
+// =====================================================================
+var QUESTIONS_PER_GAME = 10;
+var BREEDS = [
+  { name:"Sfinga", look:{fur:"#e9b9aa", eye:"#7fc7a4", ears:"big", face:"wedge", pat:"bald", patColor:"#c98f80", nose:"#d9758a"},
+    hint:"Je takmer bezsrstá a má veľké uši.",
+    fact:"Sfinga vznikla v Kanade v 60. rokoch 20. storočia. Napriek názvu nemá nič spoločné s Egyptom." },
+  { name:"Siamská mačka", look:{fur:"#f1e3c8", fur2:"#5a4033", eye:"#3b82f6", ears:"big", face:"wedge", pat:"points"},
+    hint:"Svetlé telo, tmavá maska na tvári, tmavé uši a modré oči.",
+    fact:"Pochádza z dnešného Thajska (kedysi Siam). Mačiatka sa rodia svetlé a tmavé znaky sa objavia až neskôr." },
+  { name:"Mainská mývalia mačka (Maine coon)", look:{fur:"#8a6a4a", eye:"#d9a520", ears:"tuft", face:"round", pat:"tabby", patColor:"#3e2c1c", fluff:true},
+    hint:"Veľmi veľké plemeno s hustou srsťou a strapcami chlpov na ušiach.",
+    fact:"Pochádza z USA zo štátu Maine. Dospelé kocúry zvyčajne vážia 5 až 8 kg, patria medzi najväčšie domáce mačky." },
+  { name:"Škótska klapouchá mačka (Scottish fold)", look:{fur:"#b0b4bd", eye:"#f5a623", ears:"fold", face:"round", pat:"none"},
+    hint:"Malé uši sú preložené dopredu a pripomínajú čiapočku.",
+    fact:"Prvá mačka s preloženými ušami sa našla v Škótsku v roku 1961. Mačiatka sa rodia s rovnými ušami." },
+  { name:"Perzská mačka", look:{fur:"#f4efe6", eye:"#e48a1f", ears:"normal", face:"flat", pat:"none", fluff:true},
+    hint:"Dlhá hustá srsť a plochá tvár s krátkym nosom.",
+    fact:"Je to jedno z najstarších plemien. Dlhá srsť si vyžaduje každodenné česanie." },
+  { name:"Britská krátkosrstá mačka", look:{fur:"#7d8ba3", eye:"#f0a020", ears:"normal", face:"round", pat:"none"},
+    hint:"Okrúhla tvár, husté krátke chlpy a často modrosivá farba.",
+    fact:"Pochádza z Veľkej Británie. Najznámejšia je modrosivá farba srsti." },
+  { name:"Bengálska mačka", look:{fur:"#d9942e", eye:"#c9a227", ears:"normal", face:"round", pat:"spots", patColor:"#5a3418"},
+    hint:"Srsť má škvrny podobné leopardím.",
+    fact:"Vznikla krížením domácej mačky s divokou ázijskou leopardou mačkou." },
+  { name:"Ruská modrá mačka", look:{fur:"#8c98a8", eye:"#4ade80", ears:"big", face:"wedge", pat:"none"},
+    hint:"Striebristo modrosivá srsť a zelené oči.",
+    fact:"Údajne pochádza z ruského prístavu Archangeľsk. Dospelé mačky majú výrazné zelené oči." },
+  { name:"Ragdoll", look:{fur:"#f2ece3", fur2:"#7b5a45", eye:"#3b82f6", ears:"normal", face:"round", pat:"points", fluff:true},
+    hint:"Veľká mäkká mačka s modrými očami a tmavšími ušami a maskou.",
+    fact:"Plemeno vzniklo v USA (Kalifornia) v 60. rokoch 20. storočia. Názov znamená handrová bábika, lebo mačky sú pokojné a poddajné." },
+  { name:"Habešská mačka", look:{fur:"#b8662c", eye:"#7ab648", ears:"big", face:"wedge", pat:"ticked", patColor:"#6b3a1a"},
+    hint:"Štíhla červenohnedá mačka, ktorej každý chlp má viac farebných pásikov.",
+    fact:"Pomenovaná je podľa Habeša (Etiópia), ale dnešné plemeno sa šľachtilo najmä vo Veľkej Británii." },
+  { name:"Nórska lesná mačka", look:{fur:"#6f5a45", eye:"#6fb04b", ears:"tuft", face:"wedge", pat:"tabby", patColor:"#2e2218", fluff:true},
+    hint:"Hustá dvojitá srsť, ktorá chráni pred chladom, a chumáče chlpov v ušiach.",
+    fact:"Pochádza z Nórska a je výborná v lezení po stromoch vďaka silným pazúrom." },
+  { name:"Bombajská mačka", look:{fur:"#1f1f27", eye:"#e0a020", ears:"normal", face:"round", pat:"none", nose:"#3a3a44"},
+    hint:"Úplne čierna lesklá srsť a medené až zlaté oči.",
+    fact:"Vyšľachtili ju v USA v 50. rokoch 20. storočia ako miniatúru čierneho pantera." }
+];
+
+// =====================================================================
+//  KRESLENIE MAČKY (vlastné SVG)
+// =====================================================================
+function catSVG(l){
+  var fur = l.fur, fur2 = l.fur2 || l.fur, s = "", i;
+  var earCol = (l.pat==="points") ? fur2 : fur;
+  var innerEar = (l.pat==="bald") ? "#d9758a" : "#f3a6b5";
+  s += '<svg viewBox="0 0 200 200" role="img" aria-label="mačka">';
+  // hustý golier
+  if(l.fluff){
+    for(i=0;i<9;i++){
+      var a = Math.PI*(0.1 + i*0.1);
+      s += '<circle cx="'+(100+66*Math.cos(a)).toFixed(1)+'" cy="'+(110+58*Math.sin(a)).toFixed(1)+'" r="19" fill="'+fur+'"/>';
+    }
+    s += '<circle cx="34" cy="108" r="17" fill="'+fur+'"/><circle cx="166" cy="108" r="17" fill="'+fur+'"/>';
+  }
+  // uši
+  if(l.ears==="fold"){
+    s += '<ellipse cx="58" cy="54" rx="24" ry="13" transform="rotate(-28 58 54)" fill="'+earCol+'"/>' +
+         '<ellipse cx="142" cy="54" rx="24" ry="13" transform="rotate(28 142 54)" fill="'+earCol+'"/>';
+  } else {
+    var big = (l.ears==="big"), h = big ? 0 : 12;
+    s += '<polygon points="34,86 '+(big?40:50)+','+(big?6:18+h)+' 98,58" fill="'+earCol+'"/>' +
+         '<polygon points="166,86 '+(big?160:150)+','+(big?6:18+h)+' 102,58" fill="'+earCol+'"/>' +
+         '<polygon points="48,76 '+(big?44:54)+','+(big?24:34+h)+' 86,60" fill="'+innerEar+'"/>' +
+         '<polygon points="152,76 '+(big?156:146)+','+(big?24:34+h)+' 114,60" fill="'+innerEar+'"/>';
+    if(l.ears==="tuft"){
+      s += '<path d="M54 30 L50 12 M58 30 L60 8 M62 32 L70 14 M146 30 L150 12 M142 30 L140 8 M138 32 L130 14" stroke="'+fur+'" stroke-width="4" stroke-linecap="round"/>';
+    }
+  }
+  // hlava
+  if(l.face==="wedge"){
+    s += '<path d="M30 92 Q38 46 100 42 Q162 46 170 92 Q162 148 100 168 Q38 148 30 92 Z" fill="'+fur+'"/>';
+  } else if(l.face==="flat"){
+    s += '<ellipse cx="100" cy="108" rx="78" ry="58" fill="'+fur+'"/>';
+  } else {
+    s += '<ellipse cx="100" cy="106" rx="72" ry="62" fill="'+fur+'"/>';
+  }
+  // vzory
+  if(l.pat==="points"){
+    s += '<ellipse cx="100" cy="120" rx="36" ry="30" fill="'+fur2+'" opacity="0.88"/>';
+  } else if(l.pat==="tabby"){
+    s += '<path d="M100 50 L100 78 M84 54 L88 78 M116 54 L112 78 M40 100 L58 104 M160 100 L142 104" stroke="'+l.patColor+'" stroke-width="5" stroke-linecap="round" opacity="0.85"/>';
+  } else if(l.pat==="spots"){
+    var sp = [[100,60,6],[80,66,5],[120,66,5],[52,98,7],[148,98,7],[62,128,6],[138,128,6],[72,80,4],[128,80,4]];
+    sp.forEach(function(p){ s += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="'+l.patColor+'" opacity="0.9"/>'; });
+  } else if(l.pat==="ticked"){
+    s += '<path d="M100 48 L100 70 M90 50 L92 68 M110 50 L108 68 M44 96 L58 98 M156 96 L142 98 M52 120 L64 118 M148 120 L136 118" stroke="'+l.patColor+'" stroke-width="3" stroke-linecap="round" opacity="0.8"/>';
+  } else if(l.pat==="bald"){
+    s += '<path d="M70 62 Q100 54 130 62 M66 72 Q100 62 134 72 M76 52 Q100 46 124 52" fill="none" stroke="'+l.patColor+'" stroke-width="3" stroke-linecap="round"/>';
+  }
+  // oči
+  var rot = (l.face==="wedge") ? 14 : 0, ry = (l.face==="wedge") ? 10 : 12;
+  [[72,100,-rot],[128,100,rot]].forEach(function(e){
+    s += '<g transform="rotate('+e[2]+' '+e[0]+' '+e[1]+')">' +
+         '<ellipse cx="'+e[0]+'" cy="'+e[1]+'" rx="15" ry="'+ry+'" fill="'+l.eye+'" stroke="#00000055" stroke-width="2"/>' +
+         '<ellipse cx="'+e[0]+'" cy="'+e[1]+'" rx="3.5" ry="'+(ry-1)+'" fill="#10101a"/>' +
+         '<circle cx="'+(e[0]+5)+'" cy="'+(e[1]-4)+'" r="3" fill="#fff" opacity="0.9"/></g>';
+  });
+  // nos, ústa, fúzy
+  var ny = (l.face==="flat") ? 112 : 120;
+  s += '<polygon points="92,'+ny+' 108,'+ny+' 100,'+(ny+10)+'" fill="'+(l.nose||"#e58a9b")+'"/>' +
+       '<path d="M100 '+(ny+10)+' Q92 '+(ny+24)+' 80 '+(ny+16)+' M100 '+(ny+10)+' Q108 '+(ny+24)+' 120 '+(ny+16)+'" fill="none" stroke="#2a1a1a" stroke-width="2.5" stroke-linecap="round"/>' +
+       '<path d="M70 '+(ny+4)+' L26 '+(ny-6)+' M70 '+(ny+10)+' L24 '+(ny+12)+' M70 '+(ny+16)+' L30 '+(ny+30)+' M130 '+(ny+4)+' L174 '+(ny-6)+' M130 '+(ny+10)+' L176 '+(ny+12)+' M130 '+(ny+16)+' L170 '+(ny+30)+'" stroke="#ffffffcc" stroke-width="2" stroke-linecap="round"/>';
+  return s + '</svg>';
+}
+
+// =====================================================================
+//  ZVUK (Web Audio, jednoduché tóny – bez cudzích nahrávok)
+// =====================================================================
+var audioCtx = null, soundOn = true;
+function tone(f1, f2, dur, type, vol, delay){
+  if(!soundOn) return;
+  try {
+    if(!audioCtx){ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    var t0 = audioCtx.currentTime + (delay || 0), o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f1, t0);
+    o.frequency.linearRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  } catch(e) { /* zvuk nie je dostupný */ }
+}
+function meow(){ tone(520, 880, 0.18, "triangle", 0.18, 0); tone(880, 560, 0.3, "triangle", 0.18, 0.18); }
+function buzz(){ tone(220, 140, 0.35, "sawtooth", 0.1, 0); }
+
+// =====================================================================
+//  LOGIKA HRY
+// =====================================================================
+var $ = function(id){ return document.getElementById(id); };
+var st = { list:[], idx:0, score:0, hinted:false, locked:false, log:[] };
+
+function shuffle(arr){
+  var a = arr.slice(), i, j, t;
+  for(i=a.length-1;i>0;i--){ j=Math.floor(Math.random()*(i+1)); t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function show(id){
+  ["scrStart","scrGame","scrEnd"].forEach(function(s){ $(s).classList.toggle("active", s===id); });
+}
+function fillHero(){
+  var three = shuffle(BREEDS).slice(0,3);
+  $("hero").innerHTML = three.map(function(b){ return catSVG(b.look); }).join("");
+}
+function startGame(){
+  st.list = shuffle(BREEDS).slice(0, Math.min(QUESTIONS_PER_GAME, BREEDS.length));
+  st.idx = 0; st.score = 0; st.log = [];
+  $("score").textContent = "0";
+  show("scrGame");
+  loadQuestion();
+}
+function loadQuestion(){
+  var b = st.list[st.idx];
+  st.hinted = false; st.locked = false;
+  $("qNum").textContent = (st.idx+1) + " / " + st.list.length;
+  $("prog").style.width = (st.idx/st.list.length*100) + "%";
+  $("pic").innerHTML = catSVG(b.look);
+  $("clue").className = "clue"; $("clue").textContent = "";
+  $("btnHint").style.display = "block";
+  var wrong = shuffle(BREEDS.filter(function(x){ return x !== b; })).slice(0,3);
+  var box = $("opts"); box.innerHTML = "";
+  shuffle([b].concat(wrong)).forEach(function(o){
+    var btn = document.createElement("button");
+    btn.className = "opt"; btn.textContent = o.name;
+    btn.onclick = function(){ choose(btn, o); };
+    box.appendChild(btn);
+  });
+  $("fb").className = "fb"; $("fb").innerHTML = "";
+  $("btnNext").className = "btn";
+  $("btnNext").textContent = (st.idx === st.list.length-1) ? "ZOBRAZIŤ VÝSLEDOK" : "ĎALŠIA MAČKA";
+}
+function useHint(){
+  if(st.locked || st.hinted) return;
+  st.hinted = true;
+  $("clue").textContent = "Nápoveda: " + st.list[st.idx].hint;
+  $("clue").className = "clue on";
+  $("btnHint").style.display = "none";
+}
+function choose(btn, breed){
+  if(st.locked) return;
+  st.locked = true;
+  var b = st.list[st.idx], ok = (breed === b), pts = ok ? (st.hinted ? 1 : 2) : 0;
+  st.score += pts; $("score").textContent = st.score;
+  st.log.push({ name:b.name, ok:ok });
+  Array.prototype.forEach.call($("opts").children, function(x){
+    x.disabled = true;
+    if(x.textContent === b.name) x.classList.add("good");
+  });
+  if(!ok) btn.classList.add("bad");
+  $("btnHint").style.display = "none";
+  $("fb").className = "fb on";
+  $("fb").innerHTML = ok
+    ? '<b class="g">Správne! +' + pts + (pts===1 ? " bod" : " body") + '.</b><br>' + b.fact
+    : '<b class="r">Nesprávne.</b> Správna odpoveď: <b>' + b.name + '</b>.<br>' + b.fact;
+  if(ok) meow(); else buzz();
+  $("btnNext").className = "btn on";
+}
+function nextQuestion(){
+  st.idx++;
+  if(st.idx >= st.list.length) endGame(); else loadQuestion();
+}
+function endGame(){
+  var max = st.list.length * 2, p = st.score / max, emo, text;
+  $("prog").style.width = "100%";
+  $("finalScore").textContent = st.score; $("maxScore").textContent = max;
+  if(p >= 0.85){ emo="😻"; text="Skutočný expert na mačky! Poznáš ich lepšie ako veterinár."; }
+  else if(p >= 0.55){ emo="😸"; text="Veľmi dobré! Mačky poznáš celkom dobre."; }
+  else if(p >= 0.3){ emo="🐱"; text="Slušný začiatok. Skús to znova a využi nápovedy."; }
+  else { emo="🙀"; text="Mačky ti zatiaľ robia hlavu. Skús to ešte raz!"; }
+  $("emo").textContent = emo; $("verdict").textContent = text;
+  $("review").innerHTML = st.log.map(function(r){
+    return '<div class="rv ' + (r.ok?"ok":"no") + '"><span>' + r.name + '</span><span>' + (r.ok?"✔":"✘") + '</span></div>';
+  }).join("");
+  show("scrEnd");
+}
+function backToStart(){ fillHero(); show("scrStart"); }
+
+$("btnStart").onclick = startGame;
+$("btnHint").onclick = useHint;
+$("btnNext").onclick = nextQuestion;
+$("btnAgain").onclick = backToStart;
+$("soundBtn").onclick = function(){
+  soundOn = !soundOn;
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+};
+fillHero();
+</script>
+</body>
+</html>

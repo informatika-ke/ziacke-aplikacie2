@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPOZAUTO – Spoznaj auto</title>
+<!--
+  SPOZAUTO – kvíz na spoznávanie áut.
+  Odchýlka od promptu: namiesto fotografií sú autá nakreslené ako inline SVG ilustrácie
+  (podľa typu karosérie a farby) a ku každému je krátka nápoveda. Ilustrácia sa nemôže
+  nenačítať, takže nič nerozbije rozhranie. Žiadne externé zdroje.
+-->
+<style>
+  /* ===== Základ a farby ===== */
+  :root { --bg:#0b0b0c; --card:#1c1c1f; --card2:#2a2a2e; --line:#3a3a40; --red:#e10600; --red2:#ff3b30; --txt:#fff; --mute:#b5b5bd; --ok:#2ecc71; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; min-height:100vh; display:flex; justify-content:center; padding:16px; }
+  main { width:100%; max-width:640px; }
+  h1 { font-size:clamp(2.2rem,9vw,3.4rem); letter-spacing:.12em; margin:0 0 6px; }
+  h1 span { color:var(--red); }
+  h2 { margin:0 0 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; animation:in .35s ease; }
+  @keyframes in { from {opacity:0; transform:translateY(8px);} to {opacity:1; transform:none;} }
+  .hidden { display:none !important; }
+  .center { text-align:center; }
+  .mute { color:var(--mute); }
+  /* ===== Tlačidlá ===== */
+  .btn { background:var(--red); color:#fff; border:0; border-radius:12px; padding:14px 26px; font-size:1.05rem; font-weight:700; cursor:pointer; min-height:48px; transition:transform .1s, background .2s; }
+  .btn:hover { background:var(--red2); }
+  .btn:active { transform:scale(.97); }
+  .btn:focus-visible, .opt:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  /* ===== Hra ===== */
+  .top { display:flex; justify-content:space-between; font-weight:600; margin-bottom:8px; }
+  .bar { height:8px; background:var(--card2); border-radius:6px; overflow:hidden; margin-bottom:14px; }
+  .bar i { display:block; height:100%; width:0; background:var(--red); transition:width .35s; }
+  .pic { background:linear-gradient(#2a2a2e,#151517); border-radius:14px; padding:10px; }
+  .pic svg { width:100%; height:auto; display:block; }
+  .hint { margin:12px 0; color:var(--mute); font-size:.95rem; text-align:center; }
+  .opts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:480px) { .opts { grid-template-columns:1fr; } }
+  .opt { background:var(--card2); color:#fff; border:2px solid var(--line); border-radius:12px; padding:14px 10px; font-size:1rem; cursor:pointer; min-height:56px; font-weight:600; transition:border-color .2s, background .2s; }
+  .opt:hover:not(:disabled) { border-color:var(--red); }
+  .opt:disabled { cursor:default; }
+  .opt.ok { background:#14532d; border-color:var(--ok); }
+  .opt.bad { background:#7f1d1d; border-color:var(--red2); }
+  .opt.dim { opacity:.55; }
+  .fb { min-height:28px; margin:14px 0 4px; font-weight:700; text-align:center; font-size:1.1rem; }
+  .fb.ok { color:var(--ok); } .fb.bad { color:var(--red2); }
+  .big { font-size:3rem; font-weight:800; color:var(--red); margin:10px 0; }
+</style>
+</head>
+<body>
+<main>
+  <!-- Úvodná obrazovka -->
+  <section id="start" class="card center">
+    <h1>SPOZ<span>AUTO</span></h1>
+    <p class="mute">Spoznaj auto podľa obrázka</p>
+    <div id="logoCar" class="pic" style="margin:18px 0"></div>
+    <button class="btn" id="btnStart">Začať kvíz</button>
+  </section>
+
+  <!-- Hra -->
+  <section id="game" class="card hidden">
+    <div class="top"><span id="qNum">Otázka 1/10</span><span id="score">Skóre: 0/0</span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="pic" id="pic" role="img" aria-label="Ilustrácia auta"></div>
+    <p class="hint" id="hint"></p>
+    <div class="opts" id="opts"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="center"><button class="btn hidden" id="btnNext">Ďalej</button></div>
+  </section>
+
+  <!-- Výsledok -->
+  <section id="end" class="card center hidden">
+    <h2>Koniec hry!</h2>
+    <div class="big" id="final">Tvoje skóre: 0/10</div>
+    <p id="msg"></p>
+    <button class="btn" id="btnAgain">Hrať znova</button>
+  </section>
+</main>
+
+<script>
+/* ===== Tvary karosérií (SVG cesty v priestore 400x160, auto smeruje doprava) ===== */
+var TYPES = {
+  hatch: { b:"M24 120 L24 100 Q26 90 52 86 L120 78 Q150 48 190 46 L255 46 Q285 48 300 76 L350 84 Q378 90 378 106 L378 120 Z",
+           w:"M135 76 Q158 54 190 54 L214 54 L214 76 Z M224 54 L254 54 Q272 56 284 76 L224 76 Z" },
+  sedan: { b:"M20 120 L20 100 Q22 90 50 86 L112 78 L150 54 Q160 46 180 46 L248 46 Q268 46 282 62 L300 80 L366 88 Q384 92 384 106 L384 120 Z",
+           w:"M158 58 Q165 54 180 54 L208 54 L208 78 L128 78 Z M218 54 L246 54 Q258 54 268 66 L282 78 L218 78 Z" },
+  suv:   { b:"M22 120 L22 96 Q24 86 52 82 L96 76 L112 52 Q118 44 134 44 L290 44 Q304 44 312 56 L330 78 L362 84 Q380 90 380 104 L380 120 Z",
+           w:"M124 54 L170 54 L170 76 L108 76 Z M180 54 L232 54 L232 76 L180 76 Z M242 54 L288 54 L304 76 L242 76 Z" },
+  coupe: { b:"M20 120 L20 102 Q22 94 54 90 L130 80 Q160 52 200 50 L238 50 Q262 52 290 80 L360 90 Q384 96 384 108 L384 120 Z",
+           w:"M148 78 Q168 58 200 58 L236 58 Q252 60 270 78 Z" },
+  wagon: { b:"M20 120 L20 100 Q22 90 50 86 L108 78 L146 54 Q156 46 176 46 L300 46 Q318 48 322 64 L328 84 L372 90 Q386 94 386 106 L386 120 Z",
+           w:"M154 58 Q162 54 176 54 L204 54 L204 78 L126 78 Z M214 54 L250 54 L250 78 L214 78 Z M260 54 L300 54 Q310 56 312 66 L314 78 L260 78 Z" },
+  pickup:{ b:"M20 120 L20 98 Q22 90 50 86 L110 80 L140 52 Q146 46 160 46 L214 46 Q226 48 232 62 L240 82 L384 82 L384 120 Z M0 0",
+           w:"M148 56 L176 56 L176 78 L130 78 Z M184 56 L212 56 Q220 58 224 68 L228 78 L184 78 Z" },
+  van:   { b:"M20 120 L20 56 Q20 44 36 44 L292 44 Q306 44 316 58 L340 88 L372 94 Q386 98 386 108 L386 120 Z",
+           w:"M40 58 L90 58 L90 80 L40 80 Z M100 58 L150 58 L150 80 L100 80 Z M240 54 L288 54 Q296 54 302 62 L318 82 L240 82 Z" },
+  cabrio:{ b:"M20 120 L20 102 Q22 94 54 90 L150 82 L170 66 L190 66 L196 82 L300 84 L364 90 Q384 96 384 108 L384 120 Z",
+           w:"M168 68 L178 68 L184 80 L156 82 Z" },
+  super: { b:"M16 120 L16 106 Q20 98 60 94 L150 84 Q190 56 232 58 Q262 62 290 82 L366 92 Q388 98 388 110 L388 120 Z",
+           w:"M178 80 Q200 64 230 66 Q250 70 266 82 Z" },
+  mini:  { b:"M50 120 L50 98 Q52 88 76 84 L120 78 Q142 50 176 48 L240 48 Q268 50 280 76 L330 84 Q352 90 352 106 L352 120 Z",
+           w:"M132 76 Q150 56 178 56 L206 56 L206 76 Z M214 56 L240 56 Q256 58 266 76 L214 76 Z" }
+};
+
+/* Nakreslí auto ako SVG text (typ karosérie + farba) */
+function carSVG(type, color) {
+  var t = TYPES[type];
+  var wx = type === "mini" ? [105, 295] : [100, 300];
+  var wheels = "";
+  for (var i = 0; i < 2; i++) {
+    wheels += '<circle cx="' + wx[i] + '" cy="120" r="31" fill="#0b0b0c"/>' +
+              '<circle cx="' + wx[i] + '" cy="120" r="25" fill="#222"/>' +
+              '<circle cx="' + wx[i] + '" cy="120" r="14" fill="#bdbdc4"/>' +
+              '<circle cx="' + wx[i] + '" cy="120" r="4" fill="#555"/>';
+  }
+  var lightX = type === "mini" ? 346 : 380;
+  var tailX = type === "mini" ? 52 : 22;
+  return '<svg viewBox="0 0 400 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<ellipse cx="200" cy="150" rx="170" ry="7" fill="#000" opacity=".45"/>' +
+    '<path d="' + t.b + '" fill="' + color + '" stroke="#000" stroke-opacity=".5" stroke-width="2"/>' +
+    '<path d="' + t.w + '" fill="#9fc4de" stroke="#000" stroke-opacity=".5" stroke-width="2"/>' +
+    '<path d="M30 104 L370 104" stroke="#000" stroke-opacity=".25" stroke-width="2" fill="none"/>' +
+    '<rect x="' + (lightX - 16) + '" y="92" width="16" height="8" rx="3" fill="#fff3b0"/>' +
+    '<rect x="' + tailX + '" y="92" width="10" height="8" rx="3" fill="#ff2a2a"/>' +
+    wheels + '</svg>';
+}
+
+/* ===== Databáza áut (značka + model, typ, farba, nápoveda) ===== */
+var CARS = [
+  {n:"Volkswagen Golf", t:"hatch", c:"#3b6fb6", h:"Nemecký kompaktný hatchback predstavený v roku 1974 ako nástupca Chrústa."},
+  {n:"Škoda Fabia", t:"hatch", c:"#2e8b57", h:"Malý český hatchback vyrábaný v Mladej Boleslavi."},
+  {n:"Ford Focus", t:"hatch", c:"#c0392b", h:"Americká značka, európsky kompakt, ktorý nahradil model Escort."},
+  {n:"Opel Astra", t:"hatch", c:"#d4a017", h:"Nemecký kompakt, ktorý v roku 1991 nahradil model Kadett."},
+  {n:"Renault Clio", t:"hatch", c:"#e67e22", h:"Francúzsky malý hatchback, prvá generácia z roku 1990."},
+  {n:"Peugeot 308", t:"hatch", c:"#7f8c8d", h:"Francúzsky kompakt, ktorý nahradil model 307."},
+  {n:"Toyota Corolla", t:"hatch", c:"#ecf0f1", h:"Japonský model, ktorý patrí k najpredávanejším autám v histórii."},
+  {n:"BMW Radu 3", t:"sedan", c:"#1f3a5f", h:"Nemecká športová limuzína strednej triedy, v ponuke od roku 1975."},
+  {n:"Mercedes-Benz Trieda C", t:"sedan", c:"#95a5a6", h:"Nemecká limuzína strednej triedy, nástupca modelu 190."},
+  {n:"Audi A4", t:"sedan", c:"#34495e", h:"Nemecká limuzína, ktorá v roku 1994 nahradila model Audi 80."},
+  {n:"Škoda Superb", t:"sedan", c:"#1e1e24", h:"Veľký český model pomenovaný podľa vozidla z 30. rokov."},
+  {n:"Toyota Camry", t:"sedan", c:"#bdc3c7", h:"Japonská limuzína strednej triedy, populárna najmä v USA."},
+  {n:"Volvo S60", t:"sedan", c:"#5d6d7e", h:"Švédska limuzína, ktorá nahradila model S70."},
+  {n:"Toyota RAV4", t:"suv", c:"#27ae60", h:"Japonské SUV, považované za priekopníka kompaktných SUV (1994)."},
+  {n:"Honda CR-V", t:"suv", c:"#8e44ad", h:"Japonské kompaktné SUV z roku 1995."},
+  {n:"Škoda Kodiaq", t:"suv", c:"#a93226", h:"Veľké české SUV pomenované podľa medveďa z Aljašky."},
+  {n:"Nissan Qashqai", t:"suv", c:"#2980b9", h:"Japonský crossover, ktorý odštartoval módu kompaktných crossoverov."},
+  {n:"Land Rover Defender", t:"suv", c:"#556b2f", h:"Britský terénny ikonický model, pôvodne Land Rover Series."},
+  {n:"Jeep Wrangler", t:"suv", c:"#d68910", h:"Americký terénny model odvodený od vojenského Willysa."},
+  {n:"Volvo XC90", t:"suv", c:"#cfd8dc", h:"Veľké švédske SUV predstavené v roku 2002."},
+  {n:"Porsche 911", t:"coupe", c:"#e74c3c", h:"Nemecké kupé s motorom vzadu, vyrábané od roku 1964."},
+  {n:"Ford Mustang", t:"coupe", c:"#1b4f9c", h:"Americký \"pony car\" predstavený v roku 1964."},
+  {n:"Chevrolet Corvette", t:"coupe", c:"#f1c40f", h:"Americký dvojmiestny športiak vyrábaný od roku 1953."},
+  {n:"Audi TT", t:"coupe", c:"#b0b7bd", h:"Nemecké kompaktné kupé s výrazným okrúhlym dizajnom."},
+  {n:"Nissan GT-R", t:"coupe", c:"#ecf0f1", h:"Japonský športiak s prezývkou Godzilla."},
+  {n:"Mazda MX-5", t:"cabrio", c:"#c0392b", h:"Japonský ľahký roadster, najpredávanejší dvojmiestny kabriolet."},
+  {n:"BMW Z4", t:"cabrio", c:"#2c3e50", h:"Nemecký roadster, nástupca modelu Z3."},
+  {n:"Lamborghini Huracán", t:"super", c:"#f4d03f", h:"Taliansky supersport s motorom V10, nástupca modelu Gallardo."},
+  {n:"Ferrari 488", t:"super", c:"#d00000", h:"Taliansky supersport s motorom V8 s turbom, nástupca modelu 458."},
+  {n:"McLaren 720S", t:"super", c:"#e67e22", h:"Britský supersport s motorom V8 s turbom a krídlovými dverami."},
+  {n:"Škoda Octavia Combi", t:"wagon", c:"#2f4f4f", h:"Český rodinný kombi, jeden z najpredávanejších modelov značky."},
+  {n:"Volvo V60", t:"wagon", c:"#7f8c8d", h:"Švédske kombi strednej triedy."},
+  {n:"Audi A6 Avant", t:"wagon", c:"#4a235a", h:"Nemecké veľké kombi, označenie Avant používa Audi pre kombi."},
+  {n:"Ford Ranger", t:"pickup", c:"#e67e22", h:"Americký pick-up s otvorenou nákladnou plochou."},
+  {n:"Toyota Hilux", t:"pickup", c:"#bdc3c7", h:"Japonský pick-up známy mimoriadnou odolnosťou."},
+  {n:"Volkswagen Amarok", t:"pickup", c:"#1e8449", h:"Nemecký pick-up vyrábaný od roku 2010."},
+  {n:"Volkswagen Transporter", t:"van", c:"#e5e7e9", h:"Nemecká dodávka, nástupca legendárneho Typu 2."},
+  {n:"Ford Transit", t:"van", c:"#2874a6", h:"Americká značka, najznámejšia dodávka v Európe."},
+  {n:"Mercedes-Benz Vito", t:"van", c:"#566573", h:"Nemecká stredná dodávka z rodiny Mercedes-Benz."},
+  {n:"Renault Trafic", t:"van", c:"#f5b041", h:"Francúzska stredná dodávka."},
+  {n:"Fiat 500", t:"mini", c:"#85c1e9", h:"Talianske mestské auto, moderná verzia je od roku 2007."},
+  {n:"Mini Cooper", t:"mini", c:"#c0392b", h:"Britské malé auto s pôvodom v roku 1959."},
+  {n:"Toyota Yaris", t:"mini", c:"#f0b27a", h:"Japonské malé mestské auto."},
+  {n:"Citroën C1", t:"mini", c:"#58d68d", h:"Francúzske malé mestské auto, vyrábané spolu s Toyotou Aygo."}
+];
+
+/* ===== Pomocné funkcie ===== */
+function shuffle(a) { // Fisher–Yates
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function $(id) { return document.getElementById(id); }
+function show(id) { ["start", "game", "end"].forEach(function (s) { $(s).classList.toggle("hidden", s !== id); }); }
+
+/* ===== Stav hry ===== */
+var questions = [], idx = 0, score = 0, answered = false;
+
+/* Pripraví 10 otázok: 10 rôznych áut, 3 vierohodné nesprávne možnosti (preferuje rovnaký typ karosérie) */
+function newGame() {
+  var picked = shuffle(CARS).slice(0, 10);
+  questions = picked.map(function (car) {
+    var same = shuffle(CARS.filter(function (c) { return c !== car && c.t === car.t; }));
+    var other = shuffle(CARS.filter(function (c) { return c !== car && c.t !== car.t; }));
+    var wrong = same.concat(other).slice(0, 3);
+    return { car: car, opts: shuffle([car].concat(wrong)) };
+  });
+  idx = 0; score = 0;
+  show("game");
+  renderQ();
+}
+
+function renderQ() {
+  var q = questions[idx];
+  answered = false;
+  $("qNum").textContent = "Otázka " + (idx + 1) + "/10";
+  $("score").textContent = "Skóre: " + score + "/" + idx;
+  $("prog").style.width = (idx / 10 * 100) + "%";
+  $("pic").innerHTML = carSVG(q.car.t, q.car.c);
+  $("hint").textContent = "Nápoveda: " + q.car.h;
+  $("fb").textContent = ""; $("fb").className = "fb";
+  $("btnNext").classList.add("hidden");
+  $("btnNext").textContent = idx === 9 ? "Zobraziť výsledok" : "Ďalej";
+  var box = $("opts"); box.innerHTML = "";
+  q.opts.forEach(function (c) {
+    var b = document.createElement("button");
+    b.className = "opt"; b.type = "button"; b.textContent = c.n;
+    b.onclick = function () { answer(b, c); };
+    box.appendChild(b);
+  });
+}
+
+function answer(btn, c) {
+  if (answered) return; // ochrana pred dvojitým započítaním
+  answered = true;
+  var q = questions[idx], good = c === q.car;
+  if (good) score++;
+  Array.prototype.forEach.call($("opts").children, function (b) {
+    b.disabled = true;
+    if (b.textContent === q.car.n) b.classList.add("ok");
+    else if (b === btn) b.classList.add("bad");
+    else b.classList.add("dim");
+  });
+  $("fb").textContent = good ? "Správne! +1 bod" : "Nesprávne. Správna odpoveď: " + q.car.n;
+  $("fb").className = "fb " + (good ? "ok" : "bad");
+  $("score").textContent = "Skóre: " + score + "/" + (idx + 1);
+  $("prog").style.width = ((idx + 1) / 10 * 100) + "%";
+  $("btnNext").classList.remove("hidden");
+}
+
+function next() {
+  if (!answered) return;
+  if (idx === 9) { finish(); return; }
+  idx++; renderQ();
+}
+
+function finish() {
+  $("final").textContent = "Tvoje skóre: " + score + "/10";
+  var m = score === 10 ? "Dokonalé! Si pravý znalec áut."
+        : score >= 8 ? "Skvelý výkon, autá poznáš naozaj dobre!"
+        : score >= 5 ? "Dobrá práca, ešte trochu tréningu a budeš expert."
+        : score >= 3 ? "Slušný začiatok, skús to znova."
+        : "Nevadí, každý začína. Hraj znova a zlepši sa!";
+  $("msg").textContent = m;
+  show("end");
+}
+
+$("btnStart").onclick = newGame;
+$("btnNext").onclick = next;
+$("btnAgain").onclick = newGame;
+$("logoCar").innerHTML = carSVG("coupe", "#e10600");
+</script>
+</body>
+</html>

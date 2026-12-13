@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<!--
+  Interpretácia zadania: Z nápadov „Album Hunt“ (hudba) a „zvieratá“ som vybral zvieratá, lebo obaly albumov
+  sú cudzí obsah a nedajú sa použiť. Aplikácia je kvíz „ZOO HUNT“: hráč háda názov zvieraťa z obrázka (emoji)
+  a vyberá z 4 možností, farba pozadia sa mení podľa zvieraťa (ako v návrhu pri albumoch). Zvuk je vygenerovaný cez Web Audio.
+-->
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIRO – ZOO HUNT</title>
+<style>
+  /* Farba pozadia sa mení podľa zvieraťa (premenné --c1 a --c2) */
+  :root { --c1: #5b3fd1; --c2: #1f1a4d; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); transition: background .6s; padding: 16px;
+  }
+  .app { width: 100%; max-width: 560px; }
+  .screen { display: none; background: rgba(255,255,255,.12); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.25); border-radius: 24px; padding: 24px; text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .screen.active { display: block; animation: pop .3s ease; }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+  h1 { margin: 6px 0; font-size: 2.4rem; letter-spacing: 3px; }
+  h2 { margin: 8px 0; }
+  p { line-height: 1.5; }
+  .hero { font-size: 2.2rem; letter-spacing: 6px; margin: 10px 0; }
+  .big { font-size: 7rem; line-height: 1.1; margin: 10px 0; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+  .btn { font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 14px 28px; cursor: pointer;
+    background: #fff; color: #1f1a4d; font-size: 1.1rem; margin-top: 12px; transition: transform .1s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .btn.small { padding: 8px 14px; font-size: .9rem; margin: 0; background: rgba(255,255,255,.2); color: #fff; }
+  .top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 8px; }
+  .bar { height: 8px; background: rgba(255,255,255,.2); border-radius: 8px; margin: 10px 0; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: #fff; transition: width .3s; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .opt { font: inherit; font-size: 1.05rem; font-weight: 600; padding: 14px 8px; border-radius: 14px; cursor: pointer;
+    border: 2px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); color: #fff; transition: .15s; }
+  .opt:hover:not(:disabled) { background: rgba(255,255,255,.28); }
+  .opt.selected { background: rgba(255,255,255,.35); border-color: #fff; }
+  .opt.ok { background: #1e9e55; border-color: #b9ffd5; }
+  .opt.bad { background: #c62f3b; border-color: #ffc1c6; }
+  .opt:disabled { cursor: default; }
+  .msg { min-height: 48px; margin-top: 10px; font-weight: 600; }
+  .stars { font-size: 2rem; }
+  .score { font-size: 3.2rem; font-weight: 800; margin: 6px 0; }
+  @media (max-width: 420px) { .big { font-size: 5.5rem; } h1 { font-size: 1.9rem; } .opts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ÚVOD -->
+  <section id="intro" class="screen active">
+    <div class="hero">🦁🐘🦒</div>
+    <h1>ZOO HUNT</h1>
+    <p>Uhádni, aké zviera vidíš na obrázku. Pri každej otázke vyber jednu zo 4 možností, potom klikni ĎALEJ.<br>
+       Za každú správnu odpoveď dostaneš 1 bod.</p>
+    <div class="hero" style="font-size:1.8rem">🐧🦊🐼🐙</div>
+    <button class="btn" id="startBtn">SPUSTIŤ</button>
+  </section>
+
+  <!-- HRA -->
+  <section id="game" class="screen">
+    <div class="top">
+      <span id="counter">Otázka 1 / 15</span>
+      <span>Skóre: <span id="scoreNow">0</span></span>
+      <button class="btn small" id="soundBtn">🔊</button>
+    </div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="big" id="animal">🦁</div>
+    <h2>Aké zviera to je?</h2>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg"></div>
+    <button class="btn" id="nextBtn" disabled>ĎALEJ</button>
+  </section>
+
+  <!-- VÝSLEDOK -->
+  <section id="end" class="screen">
+    <div class="stars" id="stars">⭐⭐⭐</div>
+    <h2>Koniec hry!</h2>
+    <div class="score" id="finalScore">0 / 15</div>
+    <p id="verdict"></p>
+    <button class="btn" id="againBtn">HRAŤ ZNOVA</button>
+  </section>
+
+</div>
+
+<script>
+  // ====== DÁTA (sem môžeš pridávať a meniť zvieratá) ======
+  // emoji = obrázok, name = správny názov, fact = zaujímavosť, c1/c2 = farby pozadia
+  const ANIMALS = [
+    { emoji: "🦁", name: "Lev",         fact: "Levy žijú vo svorkách a hrivu majú len samce.", c1: "#e0922a", c2: "#6b3a0c" },
+    { emoji: "🐘", name: "Slon",        fact: "Slon je najväčší suchozemský živočích.",         c1: "#7d8fa6", c2: "#2d3a4d" },
+    { emoji: "🦒", name: "Žirafa",      fact: "Žirafa je najvyšší suchozemský živočích.",       c1: "#d9a441", c2: "#6b4a12" },
+    { emoji: "🐧", name: "Tučniak",     fact: "Tučniak nevie lietať, ale výborne pláva.",       c1: "#2a7fb8", c2: "#0d2a47" },
+    { emoji: "🦊", name: "Líška",       fact: "Líška má výborný sluch aj čuch.",                c1: "#e2672a", c2: "#5e220a" },
+    { emoji: "🐼", name: "Panda",       fact: "Panda veľká sa živí takmer výhradne bambusom.",  c1: "#4fa36b", c2: "#17402a" },
+    { emoji: "🐨", name: "Koala",       fact: "Koala žije v Austrálii a živí sa listami eukalyptu.", c1: "#8a9aa8", c2: "#35424d" },
+    { emoji: "🦓", name: "Zebra",       fact: "Každá zebra má jedinečný vzor pruhov.",          c1: "#6a6f78", c2: "#1a1c20" },
+    { emoji: "🐢", name: "Korytnačka",  fact: "Korytnačka má pancier a môže sa dožiť veľmi vysokého veku.", c1: "#3f9c6a", c2: "#123d29" },
+    { emoji: "🦉", name: "Sova",        fact: "Sova je aktívna hlavne v noci a vie otočiť hlavu o veľký uhol.", c1: "#7a5a3c", c2: "#241811" },
+    { emoji: "🐙", name: "Chobotnica",  fact: "Chobotnica má osem ramien a tri srdcia.",        c1: "#b8408f", c2: "#3b0f2e" },
+    { emoji: "🦈", name: "Žralok",      fact: "Kostra žraloka je z chrupavky, nie z kostí.",    c1: "#2f8fb5", c2: "#0b2c3d" },
+    { emoji: "🐬", name: "Delfín",      fact: "Delfín je cicavec, nie ryba.",                   c1: "#3aa0d8", c2: "#0e3a5f" },
+    { emoji: "🦘", name: "Klokan",      fact: "Samice klokana nosia mláďa vo vaku na bruchu.",  c1: "#c9743a", c2: "#552a10" },
+    { emoji: "🦔", name: "Jež",         fact: "Jež má na chrbte tŕne a cez zimu spí.",          c1: "#8c6d4e", c2: "#2e2216" }
+  ];
+  // Ďalšie názvy, ktoré sa použijú len ako zlé možnosti
+  const EXTRA_NAMES = ["Medveď", "Žaba", "Motýľ", "Veverička", "Tiger", "Vlk"];
+  const OPTIONS_COUNT = 4; // počet možností pri otázke
+
+  // ====== STAV HRY ======
+  let order = [], index = 0, score = 0, answered = false, selected = null, soundOn = true;
+  let audioCtx = null;
+
+  const $ = id => document.getElementById(id);
+
+  // Pomocná funkcia: náhodné premiešanie poľa
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Prepnutie obrazovky
+  function show(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    $(id).classList.add("active");
+  }
+
+  // Zvuk cez Web Audio (jednoduché tóny)
+  function tone(freq, start, dur) {
+    if (!soundOn) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = freq; o.type = "triangle";
+      g.gain.setValueAtTime(0.15, audioCtx.currentTime + start);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + start + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime + start); o.stop(audioCtx.currentTime + start + dur);
+    } catch (e) { /* zvuk nie je dostupný, hra beží ďalej */ }
+  }
+  function soundOk()  { tone(523, 0, .15); tone(784, .15, .25); }
+  function soundBad() { tone(220, 0, .2);  tone(165, .2, .3); }
+
+  // Začiatok hry
+  function startGame() {
+    order = shuffle(ANIMALS);
+    index = 0; score = 0;
+    show("game");
+    showQuestion();
+  }
+
+  // Zobrazenie otázky
+  function showQuestion() {
+    const a = order[index];
+    answered = false; selected = null;
+    document.documentElement.style.setProperty("--c1", a.c1);
+    document.documentElement.style.setProperty("--c2", a.c2);
+    $("animal").textContent = a.emoji;
+    $("counter").textContent = "Otázka " + (index + 1) + " / " + order.length;
+    $("scoreNow").textContent = score;
+    $("barFill").style.width = (index / order.length * 100) + "%";
+    $("msg").textContent = "";
+    $("nextBtn").disabled = true;
+    $("nextBtn").textContent = index === order.length - 1 ? "VÝSLEDOK" : "ĎALEJ";
+
+    // zlé možnosti: názvy iných zvierat + extra názvy
+    const wrongPool = ANIMALS.filter(x => x.name !== a.name).map(x => x.name).concat(EXTRA_NAMES);
+    const opts = shuffle(shuffle(wrongPool).slice(0, OPTIONS_COUNT - 1).concat(a.name));
+    const box = $("opts");
+    box.innerHTML = "";
+    opts.forEach(name => {
+      const b = document.createElement("button");
+      b.className = "opt"; b.textContent = name;
+      b.addEventListener("click", () => choose(b, name));
+      box.appendChild(b);
+    });
+  }
+
+  // Výber odpovede: zvýrazní sa a hneď sa vyhodnotí
+  function choose(btn, name) {
+    if (answered) return;
+    answered = true;
+    const a = order[index];
+    document.querySelectorAll(".opt").forEach(b => {
+      b.disabled = true;
+      if (b.textContent === a.name) b.classList.add("ok");
+    });
+    if (name === a.name) {
+      score++;
+      $("msg").textContent = "✅ Správne! " + a.fact;
+      soundOk();
+    } else {
+      btn.classList.add("bad");
+      $("msg").textContent = "❌ Nie. Správne je: " + a.name + ". " + a.fact;
+      soundBad();
+    }
+    $("scoreNow").textContent = score;
+    $("nextBtn").disabled = false;
+  }
+
+  // Ďalšia otázka alebo koniec
+  function next() {
+    if (!answered) return;
+    index++;
+    if (index >= order.length) endGame(); else showQuestion();
+  }
+
+  // Koniec hry
+  function endGame() {
+    document.documentElement.style.setProperty("--c1", "#5b3fd1");
+    document.documentElement.style.setProperty("--c2", "#1f1a4d");
+    const total = order.length, pct = score / total;
+    $("finalScore").textContent = score + " / " + total;
+    $("stars").textContent = pct >= 0.9 ? "⭐⭐⭐" : pct >= 0.6 ? "⭐⭐" : pct >= 0.3 ? "⭐" : "🐾";
+    $("verdict").textContent = pct >= 0.9 ? "Gratulujem, si pravý znalec zvierat!"
+      : pct >= 0.6 ? "Pekný výsledok, ešte trochu a budeš majster."
+      : "Skús to znova, určite sa zlepšíš!";
+    show("end");
+  }
+
+  $("startBtn").addEventListener("click", startGame);
+  $("nextBtn").addEventListener("click", next);
+  $("againBtn").addEventListener("click", startGame);
+  $("soundBtn").addEventListener("click", () => {
+    soundOn = !soundOn;
+    $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  });
+</script>
+</body>
+</html>

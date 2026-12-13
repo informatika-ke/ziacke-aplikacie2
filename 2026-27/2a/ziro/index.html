@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AJ NR AF – Americký futbal na Slovensku a v Česku</title>
+  <style>
+    /* =====================================================================
+       1. FARBY A VZHĽAD APLIKÁCIE (CSS PREMENNÉ)
+       Tu si môžeš jednoducho zmeniť hlavné farby celej stránky.
+       ===================================================================== */
+    :root {
+      --cierna: #0e0e10;          /* Hlavné tmavé pozadie */
+      --tmava-karta: #18181c;     /* Pozadie kariet a boxov */
+      --okraj: #2e2e36;           /* Jemné orámovanie */
+      --zlta: #ffd000;            /* Hlavná športová žltá (Nitra Knights štýl) */
+      --zlta-hover: #ffe14d;      /* Svetlejšia žltá po nabehnutí myšou */
+      --biela: #ffffff;           /* Hlavný biely text */
+      --siva: #c4c4cc;            /* Doplnkový text */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--cierna);
+      color: var(--biela);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Horná lišta s názvom aplikácie */
+    header {
+      background-color: #070708;
+      border-bottom: 3px solid var(--zlta);
+      padding: 20px 16px;
+      text-align: center;
+    }
+
+    header h1 {
+      color: var(--zlta);
+      font-size: 1.9rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    header p {
+      color: var(--siva);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    /* Hlavný kontajner */
+    main {
+      width: 100%;
+      max-width: 920px;
+      margin: 28px auto;
+      padding: 0 16px;
+      flex: 1;
+    }
+
+    /* =====================================================================
+       2. HLAVNÉ 3 POLÍČKA NA ÚVODNEJ STRÁNKE
+       ===================================================================== */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .menu-karta {
+      background-color: var(--tmava-karta);
+      border: 2px solid var(--okraj);
+      border-radius: 12px;
+      padding: 22px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      color: var(--biela);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .menu-karta:hover,
+    .menu-karta.aktivna {
+      border-color: var(--zlta);
+      transform: translateY(-3px);
+      box-shadow: 0 6px 18px rgba(255, 208, 0, 0.15);
+    }
+
+    .menu-cislo {
+      display: inline-block;
+      background-color: var(--zlta);
+      color: #000000;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+      width: fit-content;
+    }
+
+    .menu-karta h2 {
+      color: var(--zlta);
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+    }
+
+    .menu-karta p {
+      color: var(--siva);
+      font-size: 0.92rem;
+    }
+
+    /* Sekcie obsahu */
+    .sekcia {
+      display: none;
+      background-color: var(--tmava-karta);
+      border: 1px solid var(--okraj);
+      border-radius: 12px;
+      padding: 26px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .sekcia.viditelna {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sekcia h2 {
+      color: var(--zlta);
+      font-size: 1.6rem;
+      border-bottom: 2px solid var(--okraj);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+
+    .sekcia h3 {
+      color: var(--zlta);
+      font-size: 1.2rem;
+      margin-top: 22px;
+      margin-bottom: 10px;
+    }
+
+    .sekcia p {
+      margin-bottom: 12px;
+      color: var(--biela);
+    }
+
+    .sekcia ul {
+      margin-left: 20px;
+      margin-bottom: 16px;
+    }
+
+    .sekcia li {
+      margin-bottom: 8px;
+      color: var(--siva);
+    }
+
+    .sekcia li strong {
+      color: var(--biela);
+    }
+
+    /* Kartičky bodovania */
+    .body-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .bod-box {
+      background-color: #111114;
+      border: 1px solid var(--zlta);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .bod-hodnota {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--zlta);
+    }
+
+    .bod-nazov {
+      font-weight: 700;
+      margin: 4px 0;
+      color: var(--biela);
+    }
+
+    .bod-popis {
+      font-size: 0.85rem;
+      color: var(--siva);
+    }
+
+    /* Zoznam klubov */
+    .kluby-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .klub-box {
+      background-color: #111114;
+      border-left: 4px solid var(--zlta);
+      padding: 14px;
+      border-radius: 8px;
+    }
+
+    .klub-box.neaktivny {
+      border-left-color: #666670;
+    }
+
+    .klub-box h4 {
+      color: var(--biela);
+      margin-bottom: 4px;
+    }
+
+    .klub-box p {
+      font-size: 0.9rem;
+      color: var(--siva);
+      margin-bottom: 0;
+    }
+
+    /* =====================================================================
+       3. ŠTÝLY PRE KVÍZ A POLÍČKO NA FOTKU NAD OTÁZKOU
+       ===================================================================== */
+    .kviz-hlavicka {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--okraj);
+    }
+
+    .otazka-pocet {
+      font-weight: 700;
+      color: var(--biela);
+      font-size: 1.05rem;
+    }
+
+    .otazka-okruh {
+      background-color: var(--zlta);
+      color: #000000;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+
+    /* Vyhradené políčko na fotku nad kvízovou otázkou */
+    .obrazok-priestor {
+      width: 100%;
+      min-height: 170px;
+      max-height: 280px;
+      background-color: #111114;
+      border: 2px dashed #4a4a55;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .obrazok-priestor img {
+      max-width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .obrazok-placeholder-text {
+      color: #888894;
+      font-size: 0.9rem;
+    }
+
+    .obrazok-placeholder-text span {
+      display: block;
+      color: var(--zlta);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .kviz-otazka-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--biela);
+      margin-bottom: 20px;
+    }
+
+    .moznosti-zoznam {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .moznost-btn {
+      background-color: #111114;
+      color: var(--biela);
+      border: 2px solid var(--okraj);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .moznost-btn:hover {
+      border-color: var(--zlta);
+      background-color: #1f1f26;
+    }
+
+    /* Tlačidlá akcií */
+    .tlacidlo {
+      background-color: var(--zlta);
+      color: #000000;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 22px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      margin-top: 14px;
+      margin-right: 10px;
+    }
+
+    .tlacidlo:hover {
+      background-color: var(--zlta-hover);
+    }
+
+    .tlacidlo-sekundarne {
+      background-color: transparent;
+      color: var(--biela);
+      border: 2px solid var(--biela);
+    }
+
+    .tlacidlo-sekundarne:hover {
+      background-color: var(--biela);
+      color: #000000;
+    }
+
+    /* Výsledková obrazovka */
+    .vysledok-box {
+      text-align: center;
+      padding: 20px 10px;
+    }
+
+    .vysledok-skore {
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--zlta);
+      margin: 10px 0;
+    }
+
+    .vysledok-uroven {
+      display: inline-block;
+      background-color: var(--zlta);
+      color: #000000;
+      font-size: 1.5rem;
+      font-weight: 900;
+      padding: 8px 24px;
+      border-radius: 8px;
+      margin: 10px 0 16px 0;
+      text-transform: uppercase;
+    }
+
+
+    /* Prehľad nesprávnych odpovedí na konci kvízu */
+    .chyby-zoznam {
+      text-align: left;
+      max-width: 720px;
+      margin: 22px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chyba-karta {
+      background-color: #111114;
+      border-left: 4px solid #ff4d4d;
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .chyba-karta .chyba-okruh {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--zlta);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .chyba-karta .chyba-otazka {
+      font-weight: 700;
+      color: var(--biela);
+      margin-bottom: 6px;
+    }
+
+    .chyba-karta .tvoja-odpoved {
+      font-size: 0.9rem;
+      color: #ff7b7b;
+      margin-bottom: 4px;
+    }
+
+    .chyba-karta .spravna-odpoved {
+      font-size: 0.9rem;
+      color: #6ee79c;
+      margin-bottom: 6px;
+    }
+
+    .chyba-karta .vysvetlenie-text {
+      font-size: 0.88rem;
+      color: var(--siva);
+    }
+
+    footer {
+      text-align: center;
+      padding: 18px;
+      color: #7a7a85;
+      font-size: 0.85rem;
+      border-top: 1px solid var(--okraj);
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       HLAVIČKA APLIKÁCIE – Tu môžeš upraviť hlavný názov a podnadpis
+       ===================================================================== -->
+  <header>
+    <h1>AJ NR AF – Americký futbal SK &amp; CZ</h1>
+    <p>Pravidlá, história SAAF, Nitra Knights, česká liga ČAAF a vedomostný kvíz</p>
+  </header>
+
+  <main>
+    <!-- ===================================================================
+         ÚVODNÉ 3 POLÍČKA (HLAVNÉ MENU)
+         =================================================================== -->
+    <div class="menu-grid">
+      <button class="menu-karta aktivna" id="btn-pravidla" onclick="zobrazSekciu('pravidla')">
+        <div>
+          <span class="menu-cislo">1</span>
+          <h2>Bodovanie a pravidlá amerického futbalu</h2>
+        </div>
+        <p>Ako sa delí zápas, systém 4 pokusov, bodovanie a špecifiká českej ligy ČAAF.</p>
+      </button>
+
+      <button class="menu-karta" id="btn-historia" onclick="zobrazSekciu('historia')">
+        <div>
+          <span class="menu-cislo">2</span>
+          <h2>História SAAF</h2>
+        </div>
+        <p>Slovak Bowl do roku 2019, prechod do ČAAF, Nitra Knights, Cassovia Steelers a neaktívne tímy.</p>
+      </button>
+
+      <button class="menu-karta" id="btn-kviz" onclick="spustiNovyKviz()">
+        <div>
+          <span class="menu-cislo">3</span>
+          <h2>Quiz</h2>
+        </div>
+        <p>15 otázok z SK/CZ scény a pravidiel (+ 2 ľahké bonusové z NFL). Zisti, či získaš titul MVP!</p>
+      </button>
+    </div>
+
+    <!-- ===================================================================
+         SEKCIA 1: BODOVANIE A PRAVIDLÁ AMERICKÉHO FUTBALU
+         =================================================================== -->
+    <section id="sekcia-pravidla" class="sekcia viditelna">
+      <h2>1. Bodovanie a pravidlá amerického futbalu</h2>
+      <p>
+        Americký futbal je taktický kolektívny šport, v ktorom proti sebe nastupujú dve družstvá po <strong>11 hráčov</strong> na ihrisku s dĺžkou <strong>100 yardov</strong> (plus dve koncové zóny – endzóny – po 10 yardov).
+      </p>
+
+      <h3>Členenie zápasu a herný systém</h3>
+      <ul>
+        <li><strong>Na koľko častí sa delí zápas:</strong> Riadny hrací čas sa člení na <strong>4 štvrtiny</strong> (quarters). V európskych súťažiach vrátane českej ligy ČAAF trvá jedna štvrtina spravidla 12 minút čistého času (v NFL 15 minút). Medzi 2. a 3. štvrtinou je polčasová prestávka.</li>
+        <li><strong>Systém 4 pokusov (Downs):</strong> Útočiaci tím má 4 pokusy na to, aby posunul loptu behom alebo prihrávkou dopredu aspoň o <strong>10 yardov</strong>. Ak sa mu to podarí, získava nový prvý pokus (1st down). Ak nie, loptu preberá súper.</li>
+        <li><strong>Rozdelenie tímu:</strong> Každý klub má tri špecializované formácie – <strong>útok (Offense)</strong>, <strong>obranu (Defense)</strong> a <strong>špeciálne tímy (Special Teams)</strong> na výkopy a punty.</li>
+        <li><strong>Pravidlá v českej lige (ČAAF):</strong> Súťaže pod hlavičkou Českej asociácie amerického futbalu sa hrajú podľa európskych pravidiel IFAF (vychádzajúcich z univerzitného futbalu NCAA). Oproti NFL majú napríklad odlišné pravidlo pre zachytenie prihrávky v ihrisku (stačí jedna noha v ihrisku namiesto dvoch) a prísnejšie obmedzenia pre počet zahraničných hráčov (importov) na ihrisku naraz.</li>
+      </ul>
+
+      <h3>Spôsoby bodovania</h3>
+      <div class="body-grid">
+        <div class="bod-box">
+          <div class="bod-hodnota">6 bodov</div>
+          <div class="bod-nazov">Touchdown (TD)</div>
+          <div class="bod-popis">Donesenie lopty do súperovej endzóny alebo jej zachytenie v nej.</div>
+        </div>
+        <div class="bod-box">
+          <div class="bod-hodnota">1 / 2 body</div>
+          <div class="bod-nazov">Potvrdenie po TD</div>
+          <div class="bod-popis">Kop na bránku (Extra Point) = 1 bod, rozohrávka do endzóny (2-pt conversion) = 2 body.</div>
+        </div>
+        <div class="bod-box">
+          <div class="bod-hodnota">3 body</div>
+          <div class="bod-nazov">Field Goal (FG)</div>
+          <div class="bod-popis">Kop lopty zo zeme medzi žrde bránky počas útočného drivu.</div>
+        </div>
+        <div class="bod-box">
+          <div class="bod-hodnota">2 body</div>
+          <div class="bod-nazov">Safety</div>
+          <div class="bod-popis">Zloženie útočníka s loptou v jeho vlastnej endzóne obranou.</div>
+        </div>
+      </div>
+
+      <button class="tlacidlo" onclick="spustiNovyKviz()">Otestovať vedomosti v kvíze →</button>
+    </section>
+
+    <!-- ===================================================================
+         SEKCIA 2: HISTÓRIA SAAF A SÚČASNOSŤ V ČAAF
+         =================================================================== -->
+    <section id="sekcia-historia" class="sekcia">
+      <h2>2. História SAAF a pôsobenie slovenských klubov</h2>
+
+      <h3>Slovenská asociácia amerického futbalu (SAAF) a Slovak Bowl</h3>
+      <p>
+        Slovenská asociácia amerického futbalu (<strong>SAAF</strong>) zastrešovala rozvoj amerického futbalu na Slovensku a organizovala domácu Slovenskú futbalovú ligu (SFL), ktorej vrcholom bol finálový zápas <strong>Slovak Bowl</strong>.
+      </p>
+      <ul>
+        <li><strong>Éra Slovak Bowlu (do roku 2019):</strong> Prvý oficiálny ročník SFL sa uskutočnil v roku 2011 (po predchádzajúcej 8-člennej lige SLAF v roku 2010). Posledný klasický 11-členný Slovak Bowl sa odohral v júli <strong>2019</strong> vo Zvolene, kde Bratislava Monarchs zdolali Nitra Knights 38:28.</li>
+        <li><strong>Prechod do českej ligy (ČAAF):</strong> Pre vyšší počet kvalitných súperov a lepšiu konkurenciu sa popredné slovenské kluby presunuli do súťaží Českej asociácie amerického futbalu (<strong>ČAAF</strong> – dnes najvyššia súťaž nesie názov Snapbacks liga).</li>
+        <li><strong>Svetová scéna (NFL):</strong> Pre porovnanie, najprestížnejšia profesionálna liga sveta – americká <strong>NFL</strong> – funguje ako uzavretá súťaž 32 tímov rozdelených do konferencií AFC a NFC, pričom jej sezóna vrcholí finálovým zápasom <strong>Super Bowl</strong>.</li>
+      </ul>
+
+      <h3>Hlavné slovenské kluby v Česku a na východe</h3>
+      <div class="kluby-grid">
+        <div class="klub-box">
+          <h4>Nitra Knights</h4>
+          <p>
+            Jeden z najúspešnejších slovenských klubov (založený v roku 1997). Po viacerých finálových účastiach v Slovak Bowle sa etabloval v českej najvyššej súťaži. V sezóne <strong>2024</strong> dosiahol historický úspech, keď ako prvý slovenský tím vyhral český titul (Czech Bowl XXXI) po dramatickom finále v predĺžení. Klub pokračuje na špici českej ligy aj v <strong>sezóne 2026</strong>, v ktorej sa opäť prebojoval až do domáceho finále Tipsport Czech Bowl XXXIII v Nitre.
+          </p>
+        </div>
+        <div class="klub-box">
+          <h4>Osobnosti Nitra Knights</h4>
+          <p>
+            <strong>Mário Bíro (#11):</strong> Dlhoročný líder, wide receiver a ikona Nitry. Vo finále Czech Bowlu 2024 zachytil víťazný touchdown v predĺžení a v sezóne 2026 prekonal historické rekordy českej ligy v počte kariérnych touchdownov (63) aj nachytaných yardov (4 207).<br>
+            <strong>Desmond Prusia (#3):</strong> Americký quarterback Nitry Knights, ktorý v 10. kole sezóny 2026 proti Brnu Sígrs vytvoril nový absolútny rekord českej súťaže, keď v jedinom zápase nahádzal <strong>7 passových touchdownov</strong>.
+          </p>
+        </div>
+        <div class="klub-box">
+          <h4>Cassovia Steelers</h4>
+          <p>
+            Klub amerického futbalu z Košíc (založený v roku 2012), najvýraznejší zástupca východného Slovenska. V roku 2018 získal bronz v Slovenskej futbalovej lige, zúčastňoval sa aj českej 2. ligy (ČAAF) a v súčasnosti rozvíja najmä bezkontaktný flag futbal.
+          </p>
+        </div>
+      </div>
+
+      <h3>Neaktívne / bývalé tímy, ktoré pôsobili na území Slovenska</h3>
+      <p>V histórii slovenského amerického futbalu pôsobilo viacero klubov, ktoré dnes už nevyvíjajú aktívnu ligovú činnosť v 11-člennom tackle futbale:</p>
+      <div class="kluby-grid">
+        <div class="klub-box neaktivny">
+          <h4>Trnava Bulldogs</h4>
+          <p>Dvojnásobný víťaz Slovak Bowlu (2016, 2018) a dlhoročný rival Nitry aj Bratislavy.</p>
+        </div>
+        <div class="klub-box neaktivny">
+          <h4>Smolenice Eagles</h4>
+          <p>Úspešný klub z malého regiónu, ktorý dokázal vyhrať dva tituly v rade (2013 a 2014).</p>
+        </div>
+        <div class="klub-box neaktivny">
+          <h4>Žilina Warriors</h4>
+          <p>Štvornásobný finalista Slovak Bowlu (striebro v rokoch 2014, 2016, 2017 a 2018).</p>
+        </div>
+        <div class="klub-box neaktivny">
+          <h4>Zvolen Patriots</h4>
+          <p>Tradičný stredoslovenský klub a trojnásobný bronzový medailista SFL (2011, 2014, 2015).</p>
+        </div>
+        <div class="klub-box neaktivny">
+          <h4>Topoľčany Kings &amp; Banská Bystrica Daemons</h4>
+          <p>Ďalšie kluby, ktoré v minulosti tvorili ligovú a mládežnícku mapu amerického futbalu na Slovensku.</p>
+        </div>
+      </div>
+
+      <button class="tlacidlo" onclick="spustiNovyKviz()">Spustiť Quiz →</button>
+    </section>
+
+    <!-- ===================================================================
+         SEKCIA 3: KVÍZ (15 OTÁZOK, VYHODNOTENIE AŽ NA KONCI)
+         =================================================================== -->
+    <section id="sekcia-kviz" class="sekcia">
+      <div id="kviz-priebeh">
+        <div class="kviz-hlavicka">
+          <span class="otazka-pocet" id="otazka-pocitadlo">Otázka 1 / 15</span>
+          <span class="otazka-okruh" id="otazka-okruh">ČAAF</span>
+        </div>
+
+        <!-- VYHRADENÉ POLÍČKO NA UMIESTNENIE FOTKY NAD OTÁZKOU -->
+        <div class="obrazok-priestor" id="obrazok-kontajner">
+          <!-- Obsah sem vkladá JavaScript podľa vlastnosti obrazok pri danej otázke -->
+        </div>
+
+        <div class="kviz-otazka-text" id="otazka-text">Text otázky</div>
+        <div class="moznosti-zoznam" id="moznosti-kontajner"></div>
+      </div>
+
+      <!-- ZÁVEREČNÉ VYHODNOTENIE (Zobrazí sa až po 15. otázke) -->
+      <div id="kviz-vysledok" class="vysledok-box" style="display: none;">
+        <h2>Výsledok tvojho kvízu</h2>
+        <div class="vysledok-skore" id="vysledok-body">0 / 15</div>
+        <div>
+          <span class="vysledok-uroven" id="vysledok-uroven">Začiatočník</span>
+        </div>
+        <p id="vysledok-komentar" style="max-width: 560px; margin: 0 auto 14px auto; color: var(--siva);"></p>
+        <div id="chyby-kontajner" class="chyby-zoznam"></div>
+        <button class="tlacidlo" onclick="spustiNovyKviz()">Hrať znova (nové otázky)</button>
+        <button class="tlacidlo tlacidlo-sekundarne" onclick="zobrazSekciu('pravidla')">Späť na pravidlá</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Školský projekt z informatiky • Americký futbal SK &amp; CZ • Pripravené na vlastné úpravy kódu
+  </footer>
+
+  <script>
+    /* =====================================================================
+       4. BANKA OTÁZOK (JAVASCRIPT)
+       - Každá otázka má:
+         okruh: štítok zobrazený nad otázkou (napr. "Nitra Knights", "ČAAF", "SAAF")
+         obrazok: názov súboru v priečinku 03_OBRAZKY (napr. "nitra.jpg"), zatiaľ ""
+         otazka: znenie otázky
+         moznosti: 4 možnosti odpovede [index 0, 1, 2, 3]
+         spravna: index správnej odpovede (0 = prvá, 1 = druhá, 2 = tretia, 3 = štvrtá)
+         vysvetlenie: krátke vysvetlenie, ktoré sa zobrazí na konci pri nesprávnych odpovediach
+       ===================================================================== */
+
+    // ŠPECIÁLNA BANKA: Otázky o Desmondovi Prusiovi (aspoň 1 sa VŽDY dostane do hry!)
+    const otazkyDesmond = [
+      {
+        okruh: "Nitra Knights / ČAAF",
+        obrazok: "", // Neskôr doplň napr. "desmond_prusia.jpg"
+        otazka: "Aký absolútny rekord českej ligy (ČAAF) vytvoril quarterback Nitry Knights Desmond Prusia v 10. kole sezóny 2026 proti Brnu Sígrs?",
+        moznosti: [
+          "Nahádzal 7 passových touchdownov v jedinom zápase",
+          "Nabehal 350 yardov v jednej štvrtine",
+          "Premenil 6 field goalov z viac ako 50 yardov",
+          "Zaznamenal 5 interceptionov v jednom polčase"
+        ],
+        spravna: 0,
+        vysvetlenie: "Desmond Prusia v zápase proti Brnu Sígrs nahádzal 7 passových touchdownov, čím prepísal rekord českej súťaže."
+      },
+      {
+        okruh: "Nitra Knights",
+        obrazok: "",
+        otazka: "Na akej kľúčovej hernej pozícii nastupuje americká posila Nitra Knights Desmond Prusia s číslom dresu #3?",
+        moznosti: [
+          "Quarterback (rozohrávač)",
+          "Linebacker",
+          "Placekicker",
+          "Offensive Tackle"
+        ],
+        spravna: 0,
+        vysvetlenie: "Desmond Prusia hrá na poste quarterbacka (rozohrávača útoku) s číslom #3."
+      },
+      {
+        okruh: "Nitra Knights / ČAAF",
+        obrazok: "",
+        otazka: "Ktorý wide receiver Nitry Knights bol hlavným terčom prihrávok quarterbacka Desmonda Prusiu pri prekonávaní ligových rekordov v sezóne 2026?",
+        moznosti: [
+          "Mário Bíro",
+          "Tomáš Rosický",
+          "Marek Hamšík",
+          "Juraj Slafkovský"
+        ],
+        spravna: 0,
+        vysvetlenie: "Spojenie quarterbacka Desmonda Prusiu a wide receivera Mária Bíra patrí k hlavným zbraniam Nitry Knights."
+      },
+      {
+        okruh: "Nitra Knights / ČAAF",
+        obrazok: "",
+        otazka: "V ktorom kole sezóny 2026 predviedol Desmond Prusia svoj 7-touchdownový zápas proti Brnu Sígrs?",
+        moznosti: [
+          "V 10. kole základnej časti",
+          "V 1. kole sezóny",
+          "V semifinále play-off",
+          "V prípravnom zápase pred sezónou"
+        ],
+        spravna: 0,
+        vysvetlenie: "Rekordných 7 passových touchdownov zaznamenal Desmond Prusia v 10. kole proti Brnu Sígrs."
+      }
+    ];
+
+    // HLAVNÁ BANKA OTÁZOK: Nitra Knights, Cassovia Steelers, SAAF, Slovak Bowl, ČAAF a pravidlá
+    const otazkySKCZ = [
+      {
+        okruh: "Nitra Knights / ČAAF",
+        obrazok: "",
+        otazka: "V ktorom roku dosiahli Nitra Knights historický úspech a ako prvý slovenský klub vyhrali najvyššiu českú ligu (Czech Bowl)?",
+        moznosti: [
+          "V sezóne 2024",
+          "V sezóne 2019",
+          "V sezóne 2015",
+          "V sezóne 2021"
+        ],
+        spravna: 0,
+        vysvetlenie: "Nitra Knights získali premiérový český titul v sezóne 2024 (Czech Bowl XXXI)."
+      },
+      {
+        okruh: "Nitra Knights",
+        obrazok: "",
+        otazka: "Ktorý hráč Nitry Knights zachytil víťazný touchdown v predĺžení finále Czech Bowlu 2024 a v sezóne 2026 drží historické rekordy českej ligy v kariérnych touchdownoch aj nachytaných yardoch?",
+        moznosti: [
+          "Mário Bíro",
+          "Ľuboš Paprčka",
+          "Martin Pavlík",
+          "Oskar Krištofík"
+        ],
+        spravna: 0,
+        vysvetlenie: "Mário Bíro (#11) rozhodol predĺženie Czech Bowlu 2024 a prepísal historické rekordy českej ligy."
+      },
+      {
+        okruh: "Nitra Knights / ČAAF",
+        obrazok: "",
+        otazka: "Ako sa skončilo finále českej Snapbacks ligy (Tipsport Czech Bowl XXXIII) v júli 2026 na štadióne v Nitre?",
+        moznosti: [
+          "Nitra Knights prehrali s Vysočinou Gladiators 6:32",
+          "Nitra Knights zdolali Znojmo Knights 35:14",
+          "Nitra Knights porazili Ostravu Steelers 28:21",
+          "Zápas sa nedohral pre búrku"
+        ],
+        spravna: 0,
+        vysvetlenie: "Vo finále Tipsport Czech Bowl XXXIII v Nitre vyhrala Vysočina Gladiators 32:6 nad domácimi Knights."
+      },
+      {
+        okruh: "Nitra Knights",
+        obrazok: "",
+        otazka: "Na akom domácom štadióne hrávajú Nitra Knights svoje domáce zápasy v českej najvyššej súťaži?",
+        moznosti: [
+          "Štadión pod Zoborom v Nitre",
+          "Štadión Pasienky v Bratislave",
+          "Štadión Antona Malatinského v Trnave",
+          "Štadión pod Dubňom v Žiline"
+        ],
+        spravna: 0,
+        vysvetlenie: "Nitra Knights hrávajú domáce zápasy na Štadióne pod Zoborom v Nitre."
+      },
+      {
+        okruh: "Nitra Knights",
+        obrazok: "",
+        otazka: "Koľko kariérnych touchdownov v českej lige mal na konte rekordér Mário Bíro po základnej časti sezóny 2026?",
+        moznosti: [
+          "63 touchdownov",
+          "25 touchdownov",
+          "41 touchdownov",
+          "90 touchdownov"
+        ],
+        spravna: 0,
+        vysvetlenie: "Mário Bíro sa dostal na 63 kariérnych touchdownov v českej lige a prekonal historický rekord súťaže."
+      },
+      {
+        okruh: "Nitra Knights",
+        obrazok: "",
+        otazka: "Približne koľko nachytaných yardov v českej lige dosiahol Mário Bíro po základnej časti sezóny 2026 pri prekonávaní ligového rekordu?",
+        moznosti: [
+          "4 207 yardov",
+          "1 150 yardov",
+          "2 490 yardov",
+          "7 800 yardov"
+        ],
+        spravna: 0,
+        vysvetlenie: "Mário Bíro sa v českej lige dostal na 4 207 nachytaných yardov."
+      },
+      {
+        okruh: "Nitra Knights",
+        obrazok: "",
+        otazka: "Aká je tradičná farebná kombinácia klubu Nitra Knights?",
+        moznosti: [
+          "Čierna, žltá (zlatá) a biela",
+          "Červená a modrá",
+          "Zelená a oranžová",
+          "Fialová a strieborná"
+        ],
+        spravna: 0,
+        vysvetlenie: "Klubové farby Nitra Knights sú čierna, žltá (zlatá) a biela."
+      },
+      {
+        okruh: "Nitra Knights / História",
+        obrazok: "",
+        otazka: "V ktorom roku bol založený klub Nitra Knights?",
+        moznosti: [
+          "V roku 1997",
+          "V roku 2012",
+          "V roku 2005",
+          "V roku 2018"
+        ],
+        spravna: 0,
+        vysvetlenie: "Nitra Knights patria medzi najstaršie kluby na Slovensku – vznikli v roku 1997."
+      },
+      {
+        okruh: "Cassovia Steelers",
+        obrazok: "",
+        otazka: "Z ktorého slovenského mesta pochádza klub amerického futbalu Cassovia Steelers?",
+        moznosti: [
+          "Z Košíc",
+          "Z Prešova",
+          "Zo Zvolena",
+          "Z Trenčína"
+        ],
+        spravna: 0,
+        vysvetlenie: "Cassovia Steelers je klub z Košíc (názov Cassovia odkazuje na historický názov mesta)."
+      },
+      {
+        okruh: "Cassovia Steelers / SAAF",
+        obrazok: "",
+        otazka: "Aký medailový úspech dosiahol tím Cassovia Steelers v Slovenskej futbalovej lige v roku 2018?",
+        moznosti: [
+          "Získal bronzovú medailu po postupe do semifinále",
+          "Vyhral finále Slovak Bowlu",
+          "Obsadil druhé miesto za Nitrou",
+          "V tom roku nehral žiadnu súťaž"
+        ],
+        spravna: 0,
+        vysvetlenie: "Cassovia Steelers získali v sezóne 2018 bronzovú medailu v SFL."
+      },
+      {
+        okruh: "Cassovia Steelers",
+        obrazok: "",
+        otazka: "V ktorom roku bol založený košický klub Cassovia Steelers?",
+        moznosti: [
+          "2012",
+          "1995",
+          "2020",
+          "2004"
+        ],
+        spravna: 0,
+        vysvetlenie: "Košický klub Cassovia Steelers bol založený v roku 2012."
+      },
+      {
+        okruh: "Cassovia Steelers / ČAAF",
+        obrazok: "",
+        otazka: "V ktorej súťaži pod hlavičkou ČAAF sa Cassovia Steelers okrem domácej scény predstavili v minulosti?",
+        moznosti: [
+          "V českej 2. lige amerického futbalu",
+          "V zámorskej CFL",
+          "V švédskej najvyššej lige",
+          "V univerzitnej NCAA"
+        ],
+        spravna: 0,
+        vysvetlenie: "Cassovia Steelers hrali aj v českej 2. lige ČAAF a rozvíjajú aj flag futbal."
+      },
+      {
+        okruh: "SAAF / Slovak Bowl",
+        obrazok: "",
+        otazka: "Dokedy sa hral tradičný 11-členný finálový zápas slovenskej ligy Slovak Bowl?",
+        moznosti: [
+          "Do roku 2019",
+          "Do roku 2025",
+          "Do roku 2012",
+          "Do roku 2023"
+        ],
+        spravna: 0,
+        vysvetlenie: "Posledný klasický 11-členný Slovak Bowl sa odohral v roku 2019."
+      },
+      {
+        okruh: "SAAF / Slovak Bowl",
+        obrazok: "",
+        otazka: "Ktorý klub sa stal najúspešnejším tímom histórie Slovenskej futbalovej ligy s piatimi titulmi zo Slovak Bowlu (2011, 2012, 2015, 2017, 2019)?",
+        moznosti: [
+          "Bratislava Monarchs",
+          "Zvolen Patriots",
+          "Cassovia Steelers",
+          "Žilina Warriors"
+        ],
+        spravna: 0,
+        vysvetlenie: "Bratislava Monarchs získali v histórii SFL päť titulov zo Slovak Bowlu."
+      },
+      {
+        okruh: "SAAF / Slovak Bowl",
+        obrazok: "",
+        otazka: "Ktoré dva tímy proti sebe nastúpili v poslednom 11-člennom finále Slovak Bowlu v roku 2019 vo Zvolene?",
+        moznosti: [
+          "Bratislava Monarchs a Nitra Knights (38:28)",
+          "Trnava Bulldogs a Cassovia Steelers (24:12)",
+          "Smolenice Eagles a Žilina Warriors (20:19)",
+          "Nitra Knights a Zvolen Patriots (14:7)"
+        ],
+        spravna: 0,
+        vysvetlenie: "Vo finále Slovak Bowlu 2019 vo Zvolene zvíťazili Bratislava Monarchs nad Nitra Knights 38:28."
+      },
+      {
+        okruh: "SAAF / História",
+        obrazok: "",
+        otazka: "Ktorý dnes už neaktívny klub vyhral dva tituly v slovenskej lige za sebou v rokoch 2013 a 2014?",
+        moznosti: [
+          "Smolenice Eagles",
+          "Topoľčany Kings",
+          "Banská Bystrica Daemons",
+          "Cassovia Steelers"
+        ],
+        spravna: 0,
+        vysvetlenie: "Smolenice Eagles ovládli slovenskú ligu v rokoch 2013 aj 2014."
+      },
+      {
+        okruh: "SAAF / História",
+        obrazok: "",
+        otazka: "Ktorý bývalý slovenský klub prehral štyri finálové zápasy Slovak Bowlu (v rokoch 2014, 2016, 2017 a 2018) a získal tak štyri strieborné medaily?",
+        moznosti: [
+          "Žilina Warriors",
+          "Trnava Bulldogs",
+          "Zvolen Patriots",
+          "Smolenice Eagles"
+        ],
+        spravna: 0,
+        vysvetlenie: "Žilina Warriors sa prebojovali do štyroch finále Slovak Bowlu, v ktorých vždy obsadili 2. miesto."
+      },
+      {
+        okruh: "SAAF / História",
+        obrazok: "",
+        otazka: "Ktorý bývalý slovenský klub získal dva tituly majstra Slovenska v rokoch 2016 a 2018?",
+        moznosti: [
+          "Trnava Bulldogs",
+          "Zvolen Patriots",
+          "Topoľčany Kings",
+          "Žilina Warriors"
+        ],
+        spravna: 0,
+        vysvetlenie: "Trnava Bulldogs vyhrali Slovak Bowl v rokoch 2016 a 2018."
+      },
+      {
+        okruh: "SAAF / História",
+        obrazok: "",
+        otazka: "Akým spôsobom sa hrala úvodná Slovenská liga amerického futbalu (SLAF) v roku 2010 pre nižší počet hráčov?",
+        moznosti: [
+          "Vo formáte 8 na 8 hráčov",
+          "Vo formáte 5 na 5 na ľade",
+          "Len ako kopáčska súťaž",
+          "Bez prilieb a chráničov"
+        ],
+        spravna: 0,
+        vysvetlenie: "V roku 2010 sa hrala súťaž SLAF vo formáte 8 na 8 hráčov."
+      },
+      {
+        okruh: "SAAF / História",
+        obrazok: "",
+        otazka: "Ktorý klub získal tri bronzové medaily v Slovenskej futbalovej lige v rokoch 2011, 2014 a 2015?",
+        moznosti: [
+          "Zvolen Patriots",
+          "Smolenice Eagles",
+          "Topoľčany Kings",
+          "Banská Bystrica Daemons"
+        ],
+        spravna: 0,
+        vysvetlenie: "Zvolen Patriots patril medzi tradičné kluby SFL a vybojoval tri bronzy (2011, 2014, 2015)."
+      },
+      {
+        okruh: "ČAAF",
+        obrazok: "",
+        otazka: "Pod akým sponzorským názvom sa hrá najvyššia česká liga amerického futbalu pod hlavičkou ČAAF (v ktorej hrajú aj Nitra Knights)?",
+        moznosti: [
+          "Snapbacks liga",
+          "Fortuna liga",
+          "Tipsport Extraliga",
+          "Niké liga"
+        ],
+        spravna: 0,
+        vysvetlenie: "Najvyššia súťaž pod hlavičkou ČAAF nesie názov Snapbacks liga."
+      },
+      {
+        okruh: "ČAAF / Pravidlá",
+        obrazok: "",
+        otazka: "Podľa akého súboru pravidiel sa hrajú súťaže v českej asociácii ČAAF?",
+        moznosti: [
+          "Podľa európskych pravidiel IFAF (vychádzajúcich z univerzitnej NCAA)",
+          "Výhradne podľa pravidiel kanadskej CFL s 12 hráčmi",
+          "Podľa pravidiel ragby bez prihrávok dopredu",
+          "Podľa pravidiel halového futbalu"
+        ],
+        spravna: 0,
+        vysvetlenie: "V ČAAF sa hrá podľa európskych pravidiel IFAF vychádzajúcich z univerzitného futbalu NCAA."
+      },
+      {
+        okruh: "ČAAF / Pravidlá",
+        obrazok: "",
+        otazka: "Koľko nôh musí mať hráč v ihrisku podľa pravidiel IFAF / ČAAF pri zachytení prihrávky (na rozdiel od NFL, kde sú potrebné dve)?",
+        moznosti: [
+          "Stačí jedna noha v ihrisku",
+          "Musia byť obe ruky aj kolená na zemi",
+          "Noha nemusí byť v ihrisku vôbec",
+          "Potrebné sú tri dotyky so zemou"
+        ],
+        spravna: 0,
+        vysvetlenie: "Podľa pravidiel IFAF / ČAAF stačí pri zachytení prihrávky v ihrisku jedna noha (v NFL dve)."
+      },
+      {
+        okruh: "Pravidlá",
+        obrazok: "",
+        otazka: "Na koľko hracích častí sa člení riadny hrací čas zápasu amerického futbalu?",
+        moznosti: [
+          "Na 4 štvrtiny (quarters)",
+          "Na 3 tretiny po 20 minút",
+          "Na 2 polčasy po 45 minút",
+          "Na 5 setov"
+        ],
+        spravna: 0,
+        vysvetlenie: "Zápas amerického futbalu sa delí na 4 štvrtiny (polčas je po druhej štvrtine)."
+      },
+      {
+        okruh: "Pravidlá",
+        obrazok: "",
+        otazka: "Koľko pokusov (downov) má útočiaci tím na to, aby posunul loptu dopredu aspoň o 10 yardov?",
+        moznosti: [
+          "4 pokusy",
+          "3 pokusy",
+          "5 pokusov",
+          "6 pokusov"
+        ],
+        spravna: 0,
+        vysvetlenie: "Útok má na prekonanie 10 yardov 4 pokusy (downy)."
+      },
+      {
+        okruh: "Bodovanie",
+        obrazok: "",
+        otazka: "Koľko bodov získa tím za skórovanie touchdownu (ešte pred následným potvrdením)?",
+        moznosti: [
+          "6 bodov",
+          "7 bodov",
+          "3 body",
+          "5 bodov"
+        ],
+        spravna: 0,
+        vysvetlenie: "Samotný touchdown má hodnotu 6 bodov."
+      },
+      {
+        okruh: "Bodovanie",
+        obrazok: "",
+        otazka: "Koľko bodov získa obrana za tzv. Safety (zloženie útočníka s loptou v jeho vlastnej endzóne)?",
+        moznosti: [
+          "2 body",
+          "1 bod",
+          "3 body",
+          "6 bodov"
+        ],
+        spravna: 0,
+        vysvetlenie: "Safety znamená 2 body pre brániaci tím."
+      },
+      {
+        okruh: "Bodovanie",
+        obrazok: "",
+        otazka: "Aký je bodový rozdiel medzi kopom na bránku (Extra Point) a rozohrávkou do endzóny (Two-Point Conversion) po touchdowne?",
+        moznosti: [
+          "Kop je za 1 bod, rozohrávka do endzóny je za 2 body",
+          "Kop je za 2 body, rozohrávka je za 3 body",
+          "Obidve možnosti sú za 1 bod",
+          "Kop je za 3 body, rozohrávka za 1 bod"
+        ],
+        spravna: 0,
+        vysvetlenie: "Úspešný kop (PAT) je za 1 bod, úspešná rozohrávka do endzóny (2-pt conversion) za 2 body."
+      },
+      {
+        okruh: "Bodovanie",
+        obrazok: "",
+        otazka: "Koľko bodov znamená úspešný Field Goal (kop lopty zo zeme medzi žrde bránky)?",
+        moznosti: [
+          "3 body",
+          "1 bod",
+          "2 body",
+          "6 bodov"
+        ],
+        spravna: 0,
+        vysvetlenie: "Field Goal prináša tímu 3 body."
+      },
+      {
+        okruh: "Pravidlá",
+        obrazok: "",
+        otazka: "Aká je dĺžka hracej plochy amerického futbalu medzi oboma koncovými zónami (endzónami)?",
+        moznosti: [
+          "100 yardov",
+          "50 yardov",
+          "150 yardov",
+          "80 metrov"
+        ],
+        spravna: 0,
+        vysvetlenie: "Hlavné ihrisko medzi endzónami meria 100 yardov (každá endzóna má ďalších 10 yardov)."
+      },
+      {
+        okruh: "Pravidlá",
+        obrazok: "",
+        otazka: "Čo znamená pojem 'Interception' v americkom futbale?",
+        moznosti: [
+          "Zachytenie prihrávky súpera brániacim hráčom a okamžité získanie lopty pre obranu",
+          "Vykopnutie lopty na začiatku polčasu",
+          "Oddychový čas trénera",
+          "Prešľap útočnej línie pred rozohrávkou"
+        ],
+        spravna: 0,
+        vysvetlenie: "Interception je zachytenie vzdušnej prihrávky brániacim hráčom."
+      },
+      {
+        okruh: "Pravidlá",
+        obrazok: "",
+        otazka: "Koľko hráčov z jedného tímu smie byť súčasne na ihrisku počas jednej rozohrávky v klasickom americkom futbale?",
+        moznosti: [
+          "11 hráčov",
+          "9 hráčov",
+          "13 hráčov",
+          "15 hráčov"
+        ],
+        spravna: 0,
+        vysvetlenie: "V klasickom americkom futbale hrá na ihrisku 11 hráčov na každej strane."
+      },
+      {
+        okruh: "Pravidlá",
+        obrazok: "",
+        otazka: "Aké tri špecializované formácie tvoria tím amerického futbalu?",
+        moznosti: [
+          "Útok (Offense), obrana (Defense) a špeciálne tímy (Special Teams)",
+          "Brankári, stredopoliari a krídla",
+          "Rozohrávači, smečiari a libero",
+          "Šprintéri, vrhači a skokani"
+        ],
+        spravna: 0,
+        vysvetlenie: "Každý tím má útok, obranu a špeciálne tímy (napr. na punty a výkopy)."
+      }
+    ];
+
+    // BANKA ĽAHKÝCH OTÁZOK Z NFL (20 otázok – do každej hry sa náhodne vyberú 2)
+    const otazkyNFL = [
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ako sa nazýva slávny finálový zápas sezóny v americkej NFL?",
+        moznosti: ["Super Bowl", "World Series", "Stanley Cup", "NBA Finals"],
+        spravna: 0,
+        vysvetlenie: "Finále sezóny v NFL sa volá Super Bowl."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Koľko tímov hrá v americkej profesionálnej lige NFL?",
+        moznosti: ["32 tímov", "20 tímov", "16 tímov", "40 tímov"],
+        spravna: 0,
+        vysvetlenie: "V NFL pôsobí 32 profesionálnych tímov."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Na koľko konferencií (AFC a NFC) je rozdelená liga NFL?",
+        moznosti: ["Na 2 konferencie", "Na 4 konferencie", "Na 6 konferencií", "Nie je rozdelená"],
+        spravna: 0,
+        vysvetlenie: "NFL má dve konferencie: AFC a NFC."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ako sa volá trofej, ktorú získava víťaz Super Bowlu v NFL?",
+        moznosti: ["Vince Lombardi Trophy", "Heisman Trophy", "Larry O'Brien Trophy", "Calder Cup"],
+        spravna: 0,
+        vysvetlenie: "Víťaz Super Bowlu získava Vince Lombardi Trophy."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ktorý legendárny quarterback vyhral rekordných 7 titulov v Super Bowle?",
+        moznosti: ["Tom Brady", "Peyton Manning", "Aaron Rodgers", "Dan Marino"],
+        spravna: 0,
+        vysvetlenie: "Tom Brady vyhral 7 titulov v Super Bowle (6 s Patriots, 1 s Buccaneers)."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ktorý klub NFL má v znaku žlté písmeno 'G' a pochádza z mesta Green Bay?",
+        moznosti: ["Green Bay Packers", "New York Giants", "Dallas Cowboys", "Miami Dolphins"],
+        spravna: 0,
+        vysvetlenie: "Zelený 'G' znak patrí klubu Green Bay Packers."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ktorý tím NFL má prezývku 'Chiefs' a pôsobí v Kansas City?",
+        moznosti: ["Kansas City Chiefs", "Chicago Bears", "Buffalo Bills", "Seattle Seahawks"],
+        spravna: 0,
+        vysvetlenie: "Kansas City Chiefs sú tím z Missouri v konferencii AFC."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Koľko minút trvá jedna štvrtina riadneho hracieho času v zápase NFL?",
+        moznosti: ["15 minút", "10 minút", "20 minút", "12 minút"],
+        spravna: 0,
+        vysvetlenie: "V NFL trvá jedna štvrtina 15 minút hracieho času."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ktorý tím NFL nosí na prilbe logo iba na jednej (pravej) strane a má rovnakú prezývku ako košický klub – Steelers?",
+        moznosti: ["Pittsburgh Steelers", "Philadelphia Eagles", "Denver Broncos", "San Francisco 49ers"],
+        spravna: 0,
+        vysvetlenie: "Pittsburgh Steelers majú znak len na pravej strane prilby."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Akú farbu majú zvyčajne tresty (vlajky – penalty flags), ktoré rozhodcovia v NFL hádžu na trávnik pri faule?",
+        moznosti: ["Žltú", "Modrú", "Zelenú", "Fialovú"],
+        spravna: 0,
+        vysvetlenie: "Rozhodcovia hádžu na ihrisko žltú vlajku (penalty flag)."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ktoré mesto je domovom tímu Cowboys s hviezdou v logu?",
+        moznosti: ["Dallas", "Boston", "Las Vegas", "Detroit"],
+        spravna: 0,
+        vysvetlenie: "Dallas Cowboys sídlia v Dallase v štáte Texas."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Čo znamená skratka NFL?",
+        moznosti: ["National Football League", "New Federation League", "North Field League", "National Flag League"],
+        spravna: 0,
+        vysvetlenie: "NFL znamená National Football League."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ktorý quarterback Kansas City Chiefs vyhral tri Super Bowly v rokoch 2020, 2023 a 2024?",
+        moznosti: ["Patrick Mahomes", "Josh Allen", "Joe Burrow", "Lamar Jackson"],
+        spravna: 0,
+        vysvetlenie: "Patrick Mahomes je quarterbackom Kansas City Chiefs."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "V ktorom mesiaci sa tradične hrá finále NFL – Super Bowl?",
+        moznosti: ["Vo februári", "V júli", "V októbri", "V máji"],
+        spravna: 0,
+        vysvetlenie: "Super Bowl sa hrá tradične vo februári."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ktorý tím NFL sídli v Kalifornii a má v názve číslo 49 (49ers)?",
+        moznosti: ["San Francisco 49ers", "Los Angeles Rams", "San Diego Chargers", "Oakland Raiders"],
+        spravna: 0,
+        vysvetlenie: "San Francisco 49ers pochádzajú zo San Francisca v Kalifornii."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ako sa volá každoročný výber mladých univerzitných hráčov do tímov NFL?",
+        moznosti: ["NFL Draft", "NFL Trade", "NFL Cup", "NFL All-Star"],
+        spravna: 0,
+        vysvetlenie: "Výber nováčikov do NFL sa nazýva NFL Draft."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ktorý klub NFL má v názve delfína (Dolphins) a sídli na Floride?",
+        moznosti: ["Miami Dolphins", "Minnesota Vikings", "New England Patriots", "Baltimore Ravens"],
+        spravna: 0,
+        vysvetlenie: "Miami Dolphins hrajú v Miami na Floride."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Čo je to 'Halftime Show' počas Super Bowlu?",
+        moznosti: ["Veľká hudobná šou počas polčasovej prestávky", "Predĺženie zápasu", "Súťaž v kopaní na bránku", "Odovzdávanie medailí"],
+        spravna: 0,
+        vysvetlenie: "Halftime Show je hudobné vystúpenie počas polčasovej prestávky."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Z akého materiálu je vyrobená klasická lopta na americký futbal (prezývaná aj 'pigskin')?",
+        moznosti: ["Z kože", "Z gumy ako basketbalová lopta", "Z plastu", "Z textilu"],
+        spravna: 0,
+        vysvetlenie: "Lopta na americký futbal sa tradične vyrába z kože."
+      },
+      {
+        okruh: "NFL",
+        obrazok: "",
+        otazka: "Ktorý tím NFL má v logu havrana (Ravens) a sídli v Baltimore?",
+        moznosti: ["Baltimore Ravens", "Atlanta Falcons", "Arizona Cardinals", "Seattle Seahawks"],
+        spravna: 0,
+        vysvetlenie: "Baltimore Ravens sídlia v Baltimore v štáte Maryland."
+      }
+    ];
+
+    /* =====================================================================
+       5. LOGIKA APLIKÁCIE A KVÍZU (BEZ ZBYTOČNÉHO OPAKOVANIA MEDZI HRAMI)
+       ===================================================================== */
+    let aktualneOtazky = [];
+    let aktualnyIndex = 0;
+    let skore = 0;
+    let zleOdpovede = [];
+
+    // Pamäť už použitých textov otázok v aktuálnej relácii, aby sa neopakovali dookola
+    let pouziteDesmond = [];
+    let pouziteSKCZ = [];
+    let pouziteNFL = [];
+
+    function zobrazSekciu(nazov) {
+      document.querySelectorAll('.sekcia').forEach(s => s.classList.remove('viditelna'));
+      document.querySelectorAll('.menu-karta').forEach(b => b.classList.remove('aktivna'));
+
+      document.getElementById('sekcia-' + nazov).classList.add('viditelna');
+      document.getElementById('btn-' + nazov).classList.add('aktivna');
+    }
+
+    function premiesajPole(pole) {
+      const kopia = [...pole];
+      for (let i = kopia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [kopia[i], kopia[j]] = [kopia[j], kopia[i]];
+      }
+      return kopia;
+    }
+
+    // Vyberie N otázok z banky tak, aby uprednostnilo tie, ktoré ešte neboli použité
+    function vyberBezOpakovania(banka, pocet, pouzitePole) {
+      let dostupne = banka.filter(q => !pouzitePole.includes(q.otazka));
+
+      // Ak už boli použité skoro všetky otázky z banky, doplníme zvyšok z premiešanej banky
+      if (dostupne.length < pocet) {
+        const doplnok = premiesajPole(banka.filter(q => pouzitePole.includes(q.otazka)));
+        dostupne = [...premiesajPole(dostupne), ...doplnok];
+        pouzitePole.length = 0; // reset pamäte danej banky pre nový cyklus
+      } else {
+        dostupne = premiesajPole(dostupne);
+      }
+
+      const vybrane = dostupne.slice(0, pocet);
+      vybrane.forEach(q => {
+        if (!pouzitePole.includes(q.otazka)) {
+          pouzitePole.push(q.otazka);
+        }
+      });
+      return vybrane;
+    }
+
+    // Spustenie novej 15-otázkovovej hry (1 Desmond Prusia + 12 SK/CZ + 2 NFL)
+    function spustiNovyKviz() {
+      zobrazSekciu('kviz');
+      aktualnyIndex = 0;
+      skore = 0;
+      zleOdpovede = [];
+
+      document.getElementById('kviz-priebeh').style.display = 'block';
+      document.getElementById('kviz-vysledok').style.display = 'none';
+
+      const vybranyDesmond = vyberBezOpakovania(otazkyDesmond, 1, pouziteDesmond);
+      const vybraneSKCZ = vyberBezOpakovania(otazkySKCZ, 12, pouziteSKCZ);
+      const vybraneNFL = vyberBezOpakovania(otazkyNFL, 2, pouziteNFL);
+
+      aktualneOtazky = premiesajPole([...vybranyDesmond, ...vybraneSKCZ, ...vybraneNFL]);
+      zobrazOtazku();
+    }
+
+    function zobrazOtazku() {
+      const q = aktualneOtazky[aktualnyIndex];
+
+      document.getElementById('otazka-pocitadlo').textContent = `Otázka ${aktualnyIndex + 1} / 15`;
+      document.getElementById('otazka-okruh').textContent = q.okruh;
+      document.getElementById('otazka-text').textContent = q.otazka;
+
+      const obrKontajner = document.getElementById('obrazok-kontajner');
+      if (q.obrazok && q.obrazok.trim() !== "") {
+        obrKontajner.innerHTML = `<img src="../03_OBRAZKY/${q.obrazok}" alt="Obrázok k otázke">`;
+      } else {
+        obrKontajner.innerHTML = `
+          <div class="obrazok-placeholder-text">
+            <span>[ Pripravené miesto pre fotografiu z priečinka 03_OBRAZKY ]</span>
+            Neskôr sem vložíme vlastnú fotku pre okruh: <strong>${q.okruh}</strong>
+          </div>
+        `;
+      }
+
+      const pismena = ['A', 'B', 'C', 'D'];
+      const spravnaOdpovedText = q.moznosti[q.spravna];
+      const moznostiObjekty = q.moznosti.map((text, index) => ({
+        text: text,
+        jeSpravna: index === q.spravna
+      }));
+      const premiesaneMoznosti = premiesajPole(moznostiObjekty);
+
+      const moznostiKontajner = document.getElementById('moznosti-kontajner');
+      moznostiKontajner.innerHTML = '';
+
+      premiesaneMoznosti.forEach((moznost, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'moznost-btn';
+        btn.innerHTML = `<strong>${pismena[idx]}.</strong> ${moznost.text}`;
+        btn.onclick = () => spracujOdpoved(q, moznost.text, spravnaOdpovedText, moznost.jeSpravna);
+        moznostiKontajner.appendChild(btn);
+      });
+    }
+
+    function spracujOdpoved(otazkaObj, zvolenyText, spravnyText, jeSpravna) {
+      if (jeSpravna) {
+        skore += 1;
+      } else {
+        zleOdpovede.push({
+          okruh: otazkaObj.okruh,
+          otazka: otazkaObj.otazka,
+          tvoja: zvolenyText,
+          spravna: spravnyText,
+          vysvetlenie: otazkaObj.vysvetlenie || ""
+        });
+      }
+
+      aktualnyIndex += 1;
+
+      if (aktualnyIndex < aktualneOtazky.length) {
+        zobrazOtazku();
+      } else {
+        zobrazKonecnyVysledok();
+      }
+    }
+
+    // =====================================================================
+    // 6. VYHODNOTENIE NA KONCI KVÍZU (Začiatočník, Pokročilý, Expert, MVP)
+    // =====================================================================
+    function zobrazKonecnyVysledok() {
+      document.getElementById('kviz-priebeh').style.display = 'none';
+      document.getElementById('kviz-vysledok').style.display = 'block';
+
+      document.getElementById('vysledok-body').textContent = `${skore} / 15 bodov`;
+
+      let uroven = '';
+      let komentar = '';
+
+      if (skore === 15) {
+        uroven = 'MVP';
+        komentar = 'Absolútna dokonalosť! Ovládaš pravidlá, históriu SAAF aj rekordy Nitry Knights na 100 %.';
+      } else if (skore >= 11) {
+        uroven = 'Expert';
+        komentar = 'Skvelý výkon! Máš výborný prehľad o slovensko-českom americkom futbale.';
+      } else if (skore >= 6) {
+        uroven = 'Pokročilý';
+        komentar = 'Dobrý základ! Pozri si, čo ti nevyšlo, a skús zaútočiť na titul MVP.';
+      } else {
+        uroven = 'Začiatočník';
+        komentar = 'Nevadí, každý raz začínal. Pozri si prehľad chýb nižšie a skús to znova.';
+      }
+
+      document.getElementById('vysledok-uroven').textContent = uroven;
+      document.getElementById('vysledok-komentar').textContent = komentar;
+
+      const chybyKontajner = document.getElementById('chyby-kontajner');
+      if (zleOdpovede.length === 0) {
+        chybyKontajner.innerHTML = `<div style="text-align:center; color:#6ee79c; font-weight:700;">Nemal si ani jednu chybu! Všetkých 15 otázok máš správne.</div>`;
+      } else {
+        let htmlChyb = `<h3 style="color:var(--zlta); margin-bottom:6px;">Čo si mal zle (${zleOdpovede.length}):</h3>`;
+        zleOdpovede.forEach(item => {
+          htmlChyb += `
+            <div class="chyba-karta">
+              <div class="chyba-okruh">${item.okruh}</div>
+              <div class="chyba-otazka">${item.otazka}</div>
+              <div class="tvoja-odpoved">Tvoja odpoveď: ${item.tvoja}</div>
+              <div class="spravna-odpoved">Správna odpoveď: ${item.spravna}</div>
+              ${item.vysvetlenie ? `<div class="vysvetlenie-text">${item.vysvetlenie}</div>` : ''}
+            </div>
+          `;
+        });
+        chybyKontajner.innerHTML = htmlChyb;
+      }
+    }
+    </script>
+</body>
+</html>

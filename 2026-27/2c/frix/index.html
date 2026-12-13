@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<!-- Interpretácia: Pexeso „Uhádni vlajky“ (Nápad A) – hľadáme dvojice vlajka + názov krajiny, meno hráča, 3 obtiažnosti (6/10/15 dvojíc), náhodný výber z 30 krajín (Európa + svet), rebríčky v localStorage. -->
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frix – Pexeso: Uhádni vlajky</title>
+<style>
+  /* Farby aplikácie – ružová paleta (dá sa ľahko zmeniť) */
+  :root{
+    --ruzova:#e91e8c; --ruzova-tmava:#b0126a; --ruzova-svetla:#ffe0f0; --ruzova-bg:#fff4fa;
+    --text:#3a1530; --modra:#2a6fdb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--text);
+    background:linear-gradient(160deg,#ffe0f0,#e8f1ff 60%,#fff4fa);min-height:100vh}
+  .app{max-width:900px;margin:0 auto;padding:14px}
+  h1{margin:6px 0;font-size:clamp(1.6rem,5vw,2.4rem);color:var(--ruzova-tmava);text-align:center;letter-spacing:1px}
+  .obrazovka{display:none;animation:fade .3s}
+  .obrazovka.aktivna{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .panel{background:#fff;border-radius:20px;padding:20px;box-shadow:0 6px 24px rgba(176,18,106,.18);max-width:520px;margin:12px auto}
+  .zemegula{display:block;margin:0 auto;width:150px;height:150px}
+  .uvod-text{text-align:center;margin:8px 0 14px}
+  label{font-weight:700;display:block;margin:12px 0 6px}
+  input[type=text]{width:100%;padding:12px;border:2px solid #f3b6d6;border-radius:12px;font-size:1.05rem}
+  input[type=text]:focus{outline:none;border-color:var(--ruzova)}
+  .chyba{color:#c0102a;font-weight:700;min-height:1.3em;margin:6px 0}
+  .obt{display:flex;gap:8px;flex-wrap:wrap}
+  .obt button{flex:1;min-width:100px;padding:10px 6px;border:2px solid #f3b6d6;background:#fff;border-radius:12px;cursor:pointer;font-size:1rem;color:var(--text)}
+  .obt button small{display:block;opacity:.7}
+  .obt button.vybrana{background:var(--ruzova);border-color:var(--ruzova);color:#fff}
+  .tlacidlo{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;background:var(--ruzova);color:#fff;
+    font-size:1.1rem;font-weight:800;letter-spacing:1px;cursor:pointer;box-shadow:0 4px 0 var(--ruzova-tmava)}
+  .tlacidlo:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ruzova-tmava)}
+  .tlacidlo.sekundarne{background:#fff;color:var(--ruzova-tmava);border:2px solid var(--ruzova);box-shadow:none}
+  /* Horná lišta hry */
+  .lista{display:flex;justify-content:space-around;gap:8px;background:#fff;border-radius:14px;padding:8px;margin:8px 0;font-weight:700;box-shadow:0 3px 12px rgba(176,18,106,.15);flex-wrap:wrap}
+  .lista span{white-space:nowrap}
+  /* Mriežka kariet */
+  .mriezka{display:grid;gap:8px;margin:10px auto}
+  .karta{perspective:700px;aspect-ratio:3/4;cursor:pointer;border:0;padding:0;background:none;-webkit-tap-highlight-color:transparent}
+  .karta .vnutro{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+  .karta.otocena .vnutro,.karta.nasla .vnutro{transform:rotateY(180deg)}
+  .strana{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .zadna{background:linear-gradient(135deg,#ff7ac0,var(--ruzova));color:#fff;font-size:clamp(1.6rem,6vw,2.6rem);font-weight:900;border:3px solid #fff;box-shadow:0 3px 8px rgba(176,18,106,.3)}
+  .predna{transform:rotateY(180deg);background:#fff;border:3px solid #f3b6d6;flex-direction:column;padding:4px;text-align:center}
+  .karta.nasla .predna{background:var(--ruzova-svetla);border-color:var(--ruzova);box-shadow:0 0 0 2px var(--ruzova)}
+  .predna svg{width:92%;height:auto;max-height:70%;border:1px solid #ddd;border-radius:3px}
+  .predna .nazov{font-weight:800;font-size:clamp(.5rem,2.2vw,1.05rem);line-height:1.1;overflow-wrap:anywhere}
+  .predna .typ{font-size:.6rem;opacity:.6;text-transform:uppercase}
+  /* Výsledok a rebríček */
+  .vysledok h2{text-align:center;color:var(--ruzova-tmava);margin:4px 0}
+  .smajlo{font-size:4rem;text-align:center}
+  .statistiky{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .statistiky div{background:var(--ruzova-bg);border-radius:12px;padding:10px;text-align:center}
+  .statistiky b{display:block;font-size:1.3rem;color:var(--ruzova-tmava)}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  th,td{padding:8px 4px;text-align:center;border-bottom:1px solid #f3d1e4}
+  th{color:var(--ruzova-tmava)}
+  tr.moj td{background:var(--ruzova-svetla);font-weight:800}
+  .zalozky{display:flex;gap:6px}
+  .zalozky button{flex:1;padding:8px;border:2px solid #f3b6d6;background:#fff;border-radius:10px;cursor:pointer;color:var(--text)}
+  .zalozky button.vybrana{background:var(--ruzova);color:#fff;border-color:var(--ruzova)}
+  .konfeta{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .konfeta i{position:absolute;top:-20px;font-style:normal;animation:pad 3s linear forwards}
+  @keyframes pad{to{transform:translateY(110vh) rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🌍 PEXESO – UHÁDNI VLAJKY</h1>
+
+  <!-- ÚVODNÁ OBRAZOVKA -->
+  <section id="uvod" class="obrazovka aktivna">
+    <div class="panel">
+      <!-- Veselá zemeguľa s vlajkami (inline SVG) -->
+      <svg class="zemegula" viewBox="0 0 160 160" aria-hidden="true">
+        <circle cx="80" cy="84" r="58" fill="#5ab4f0"/>
+        <path d="M45 60q15-20 35-8t10 25-25 8-20 20q-15-15 0-45z" fill="#6cc46c"/>
+        <path d="M95 95q15-8 25 5t-5 25-25-5z" fill="#6cc46c"/>
+        <circle cx="80" cy="84" r="58" fill="none" stroke="#2a6fdb" stroke-width="4"/>
+        <g transform="translate(8,18) rotate(-15)"><rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#0055A4"/><rect x="20" width="10" height="20" fill="#EF4135"/></g>
+        <g transform="translate(120,20) rotate(14)"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width=".5"/><rect y="10" width="30" height="10" fill="#DC143C"/></g>
+        <g transform="translate(112,122) rotate(-10)"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width=".5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></g>
+        <g transform="translate(14,118) rotate(10)"><rect width="30" height="6.7" fill="#000"/><rect y="6.7" width="30" height="6.7" fill="#DD0000"/><rect y="13.4" width="30" height="6.6" fill="#FFCE00"/></g>
+      </svg>
+      <p class="uvod-text">Otáčaj kartičky a hľadaj dvojice: <b>vlajka</b> + <b>názov krajiny</b>. Čím menej pokusov a kratší čas, tým lepšie umiestnenie v rebríčku!</p>
+      <label for="meno">Tvoje meno alebo prezývka</label>
+      <input type="text" id="meno" maxlength="20" placeholder="Napr. Mamka" autocomplete="off">
+      <div class="chyba" id="chybaMeno"></div>
+      <label>Obtiažnosť</label>
+      <div class="obt" id="obtiaznosti"></div>
+      <button class="tlacidlo" id="btnStart">SPUSTIŤ HRU</button>
+      <button class="tlacidlo sekundarne" id="btnRebricekUvod">🏆 Rebríček</button>
+    </div>
+  </section>
+
+  <!-- HERNÁ OBRAZOVKA -->
+  <section id="hra" class="obrazovka">
+    <div class="lista">
+      <span id="infoHrac">👤 –</span>
+      <span id="infoPokusy">🎯 Pokusy: 0</span>
+      <span id="infoCas">⏱️ 0:00</span>
+      <span id="infoDvojice">💞 0/0</span>
+    </div>
+    <div class="mriezka" id="mriezka"></div>
+  </section>
+
+  <!-- VÝSLEDOK -->
+  <section id="vysledok" class="obrazovka">
+    <div class="panel vysledok">
+      <div class="smajlo" id="vSmajlo">🎉</div>
+      <h2 id="vNadpis">Gratulujeme!</h2>
+      <p id="vText" style="text-align:center"></p>
+      <div class="statistiky">
+        <div>Hráč<b id="vMeno"></b></div>
+        <div>Obtiažnosť<b id="vObt"></b></div>
+        <div>Čas<b id="vCas"></b></div>
+        <div>Pokusy<b id="vPokusy"></b></div>
+      </div>
+      <p id="vPoradie" style="text-align:center;font-weight:700"></p>
+      <button class="tlacidlo" id="btnZnova">SKÚSIŤ ZNOVA</button>
+      <button class="tlacidlo sekundarne" id="btnRebricekVysl">ZOBRAZIŤ REBRÍČEK</button>
+    </div>
+  </section>
+
+  <!-- REBRÍČEK -->
+  <section id="rebricek" class="obrazovka">
+    <div class="panel">
+      <h2 style="text-align:center;margin:0 0 10px;color:#b0126a">🏆 Rebríček</h2>
+      <div class="zalozky" id="zalozky"></div>
+      <div id="tabulka"></div>
+      <button class="tlacidlo sekundarne" id="btnSpat">⬅ Späť</button>
+    </div>
+  </section>
+</div>
+<div class="konfeta" id="konfeta"></div>
+
+<script>
+// ======================= DÁTA (tu môžeš meniť) =======================
+// Obtiažnosti: názov, počet dvojíc, počet stĺpcov v mriežke (PC / mobil)
+var OBTIAZNOSTI = [
+  {id:"lahka",  nazov:"Ľahká",  dvojice:6,  stlpce:4, stlpceMobil:3},
+  {id:"stredna",nazov:"Stredná",dvojice:10, stlpce:5, stlpceMobil:4},
+  {id:"tazka",  nazov:"Ťažká",  dvojice:15, stlpce:6, stlpceMobil:5}
+];
+var CAS_NEPRIDANIA_MS = 1000; // ako dlho ostanú viditeľné nesprávne kartičky
+
+// Krajiny: id, názov a vlajka ako inline SVG (obrázok môžeš nahradiť vlastným).
+// Pomocné skratky pre jednoduché vlajky: pruhy zvislé (v) alebo vodorovné (h).
+function pruhyV(farby){var w=30/farby.length;return '<svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid meet">'+farby.map(function(f,i){return '<rect x="'+(i*w)+'" width="'+(w+0.05)+'" height="20" fill="'+f+'"/>';}).join('')+'</svg>';}
+function pruhyH(farby,vahy){vahy=vahy||farby.map(function(){return 1;});var s=vahy.reduce(function(a,b){return a+b;},0),y=0,o='<svg viewBox="0 0 30 20">';farby.forEach(function(f,i){var h=20*vahy[i]/s;o+='<rect y="'+y+'" width="30" height="'+(h+0.05)+'" fill="'+f+'"/>';y+=h;});return o+'</svg>';}
+// Škandinávske kríže: w,h = rozmery vlajky; x,y = poloha stredu zvislého a vodorovného pruhu; t = hrúbka
+function kriz(w,h,pozadie,farba,x,y,t,farba2,t2){var o='<svg viewBox="0 0 '+w+' '+h+'"><rect width="'+w+'" height="'+h+'" fill="'+pozadie+'"/>';
+  o+='<rect x="'+(x-t/2)+'" width="'+t+'" height="'+h+'" fill="'+farba+'"/><rect y="'+(y-t/2)+'" width="'+w+'" height="'+t+'" fill="'+farba+'"/>';
+  if(farba2){o+='<rect x="'+(x-t2/2)+'" width="'+t2+'" height="'+h+'" fill="'+farba2+'"/><rect y="'+(y-t2/2)+'" width="'+w+'" height="'+t2+'" fill="'+farba2+'"/>';}
+  return o+'</svg>';}
+
+var KRAJINY = [
+  {id:"fr", nazov:"Francúzsko", vlajka:pruhyV(["#0055A4","#FFFFFF","#EF4135"])},
+  {id:"it", nazov:"Taliansko",  vlajka:pruhyV(["#009246","#FFFFFF","#CE2B37"])},
+  {id:"de", nazov:"Nemecko",    vlajka:pruhyH(["#000000","#DD0000","#FFCE00"])},
+  {id:"ie", nazov:"Írsko",      vlajka:pruhyV(["#169B62","#FFFFFF","#FF883E"])},
+  {id:"be", nazov:"Belgicko",   vlajka:pruhyV(["#000000","#FAE042","#ED2939"])},
+  {id:"nl", nazov:"Holandsko",  vlajka:pruhyH(["#AE1C28","#FFFFFF","#21468B"])},
+  {id:"ru", nazov:"Rusko",      vlajka:pruhyH(["#FFFFFF","#0039A6","#D52B1E"])},
+  {id:"pl", nazov:"Poľsko",     vlajka:pruhyH(["#FFFFFF","#DC143C"])},
+  {id:"hu", nazov:"Maďarsko",   vlajka:pruhyH(["#CE2939","#FFFFFF","#477050"])},
+  {id:"at", nazov:"Rakúsko",    vlajka:pruhyH(["#ED2939","#FFFFFF","#ED2939"])},
+  {id:"se", nazov:"Švédsko",    vlajka:kriz(16,10,"#006AA7","#FECC00",6,5,2)},
+  {id:"fi", nazov:"Fínsko",     vlajka:kriz(18,11,"#FFFFFF","#003580",6.5,5.5,3)},
+  {id:"dk", nazov:"Dánsko",     vlajka:kriz(37,28,"#C8102E","#FFFFFF",14,14,4)},
+  {id:"no", nazov:"Nórsko",     vlajka:kriz(22,16,"#BA0C2F","#FFFFFF",8,8,4,"#00205B",2)},
+  {id:"is", nazov:"Island",     vlajka:kriz(25,18,"#02529C","#FFFFFF",9,9,4,"#DC1E35",2)},
+  {id:"jp", nazov:"Japonsko",   vlajka:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>'},
+  {id:"ch", nazov:"Švajčiarsko",vlajka:'<svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#DA291C"/><rect x="13" y="6" width="6" height="20" fill="#fff"/><rect x="6" y="13" width="20" height="6" fill="#fff"/></svg>'},
+  {id:"ua", nazov:"Ukrajina",   vlajka:pruhyH(["#0057B7","#FFD700"])},
+  {id:"bg", nazov:"Bulharsko",  vlajka:pruhyH(["#FFFFFF","#00966E","#D62612"])},
+  {id:"cz", nazov:"Česko",      vlajka:'<svg viewBox="0 0 30 20"><rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#D7141A"/><polygon points="0,0 15,10 0,20" fill="#11457E"/></svg>'},
+  {id:"lt", nazov:"Litva",      vlajka:pruhyH(["#FDB913","#006A44","#C1272D"])},
+  {id:"ee", nazov:"Estónsko",   vlajka:pruhyH(["#0072CE","#000000","#FFFFFF"])},
+  {id:"lv", nazov:"Lotyšsko",   vlajka:pruhyH(["#9E3039","#FFFFFF","#9E3039"],[2,1,2])},
+  {id:"gr", nazov:"Grécko",     vlajka:(function(){var o='<svg viewBox="0 0 27 18"><rect width="27" height="18" fill="#fff"/>';for(var i=0;i<9;i+=2){o+='<rect y="'+(i*2)+'" width="27" height="2" fill="#0D5EAF"/>';}return o+'<rect width="10" height="10" fill="#0D5EAF"/><rect x="4" width="2" height="10" fill="#fff"/><rect y="4" width="10" height="2" fill="#fff"/></svg>';})()},
+  {id:"ro", nazov:"Rumunsko",   vlajka:pruhyV(["#002B7F","#FCD116","#CE1126"])},
+  {id:"ng", nazov:"Nigéria",    vlajka:pruhyV(["#008751","#FFFFFF","#008751"])},
+  {id:"bd", nazov:"Bangladéš",  vlajka:'<svg viewBox="0 0 30 18"><rect width="30" height="18" fill="#006A4E"/><circle cx="13.5" cy="9" r="5.4" fill="#F42A41"/></svg>'},
+  {id:"co", nazov:"Kolumbia",   vlajka:pruhyH(["#FCD116","#003893","#CE1126"],[2,1,1])},
+  {id:"ml", nazov:"Mali",       vlajka:pruhyV(["#14B53A","#FCD116","#CE1126"])},
+  {id:"sk", nazov:"Slovensko",  vlajka:'<svg viewBox="0 0 30 20"><rect width="30" height="6.7" fill="#fff"/><rect y="6.7" width="30" height="6.7" fill="#0B4EA2"/><rect y="13.4" width="30" height="6.6" fill="#EE1C25"/>'+
+     '<path d="M5 4H15V11.5C15 15 10 17.5 10 17.5S5 15 5 11.5Z" fill="#fff"/><path d="M5.7 4.7H14.3V11.4C14.3 14.3 10 16.7 10 16.7S5.7 14.3 5.7 11.4Z" fill="#EE1C25"/>'+
+     '<rect x="9.4" y="5.6" width="1.2" height="7.6" fill="#fff"/><rect x="7.6" y="7" width="4.8" height="1.2" fill="#fff"/><rect x="8.2" y="9.3" width="3.6" height="1.2" fill="#fff"/>'+
+     '<path d="M5.7 13.3Q7.2 11 8.8 13.3 10 11 11.2 13.3 12.8 11 14.3 13.3 14 14.6 10 16.7 6 14.6 5.7 13.3Z" fill="#0B4EA2"/></svg>'}
+];
+
+// Texty gratulácie podľa počtu pokusov (pomer k počtu dvojíc)
+var HLASKY = [
+  {max:1.3, smajlo:"🤩", nadpis:"Pamäťový majster!", text:"Takmer bez omylu – si ozajstný znalec vlajok!"},
+  {max:2.0, smajlo:"😎", nadpis:"Výborne!",          text:"Skvelá pamäť, svet je ti malý."},
+  {max:3.0, smajlo:"😊", nadpis:"Dobrá práca!",      text:"Pekný výsledok, nabudúce to bude ešte lepšie."},
+  {max:999, smajlo:"😄", nadpis:"Hotovo!",           text:"Cvičenie robí majstra – skús to znova a porazíš svoj rekord!"}
+];
+
+// ======================= LOGIKA HRY =======================
+var $ = function(id){return document.getElementById(id);};
+var stav = {obt:OBTIAZNOSTI[0], meno:"", karty:[], otocene:[], pokusy:0, najdene:0, zamknute:false, start:0, casSek:0, casovac:null, bezi:false};
+var KLUC = "frix_rebricek_v1";
+
+// Bezpečné čítanie/zápis do localStorage (ak nie je dostupný, hra funguje ďalej)
+function nacitajRebricek(){try{return JSON.parse(localStorage.getItem(KLUC))||{};}catch(e){return memRebricek;}}
+var memRebricek = {};
+function ulozRebricek(r){memRebricek=r;try{localStorage.setItem(KLUC,JSON.stringify(r));}catch(e){}}
+
+function ukaz(id){
+  document.querySelectorAll(".obrazovka").forEach(function(s){s.classList.remove("aktivna");});
+  $(id).classList.add("aktivna");
+  window.scrollTo(0,0);
+}
+function formatCas(s){return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);}
+function zamiesaj(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+// Výber obtiažnosti na úvode
+function vykresliObtiaznosti(){
+  var box=$("obtiaznosti");box.innerHTML="";
+  OBTIAZNOSTI.forEach(function(o){
+    var b=document.createElement("button");
+    b.innerHTML=o.nazov+"<small>"+o.dvojice+" dvojíc</small>";
+    if(o.id===stav.obt.id)b.className="vybrana";
+    b.onclick=function(){stav.obt=o;vykresliObtiaznosti();};
+    box.appendChild(b);
+  });
+}
+
+// Spustenie novej hry (po kontrole mena)
+function spustiHru(){
+  var meno=$("meno").value.trim();
+  if(!meno){$("chybaMeno").textContent="Najprv zadaj svoje meno alebo prezývku.";$("meno").focus();return;}
+  $("chybaMeno").textContent="";
+  stav.meno=meno;
+  novaHra();
+}
+function novaHra(){
+  var vyber=zamiesaj(KRAJINY).slice(0,stav.obt.dvojice);
+  var karty=[];
+  vyber.forEach(function(k){karty.push({id:k.id,typ:"vlajka",k:k});karty.push({id:k.id,typ:"nazov",k:k});});
+  stav.karty=zamiesaj(karty);
+  stav.otocene=[];stav.pokusy=0;stav.najdene=0;stav.zamknute=false;stav.casSek=0;stav.bezi=false;
+  clearInterval(stav.casovac);stav.casovac=null;
+  $("infoHrac").textContent="👤 "+stav.meno;
+  aktualizujInfo();
+  var m=$("mriezka");m.innerHTML="";
+  var mobil=window.innerWidth<600;
+  m.style.gridTemplateColumns="repeat("+(mobil?stav.obt.stlpceMobil:stav.obt.stlpce)+",1fr)";
+  m.style.maxWidth=(stav.obt.dvojice>10?"820px":stav.obt.dvojice>6?"700px":"560px");
+  stav.karty.forEach(function(kt,i){
+    var el=document.createElement("button");
+    el.className="karta";el.setAttribute("aria-label","Kartička "+(i+1));
+    var predna=kt.typ==="vlajka"?kt.k.vlajka+'<span class="typ">vlajka</span>':'<span class="nazov">'+kt.k.nazov+'</span><span class="typ">krajina</span>';
+    el.innerHTML='<div class="vnutro"><div class="strana zadna">?</div><div class="strana predna">'+predna+'</div></div>';
+    el.onclick=function(){otoc(i,el);};
+    kt.el=el;m.appendChild(el);
+  });
+  ukaz("hra");
+}
+function aktualizujInfo(){
+  $("infoPokusy").textContent="🎯 Pokusy: "+stav.pokusy;
+  $("infoCas").textContent="⏱️ "+formatCas(stav.casSek);
+  $("infoDvojice").textContent="💞 "+stav.najdene+"/"+stav.obt.dvojice;
+}
+function otoc(i,el){
+  var kt=stav.karty[i];
+  if(stav.zamknute||el.classList.contains("otocena")||el.classList.contains("nasla"))return;
+  if(!stav.bezi){ // časovač sa spustí prvým otočením
+    stav.bezi=true;stav.start=Date.now();
+    stav.casovac=setInterval(function(){stav.casSek=Math.floor((Date.now()-stav.start)/1000);aktualizujInfo();},250);
+  }
+  el.classList.add("otocena");stav.otocene.push(kt);
+  if(stav.otocene.length===2){
+    stav.pokusy++;stav.zamknute=true;
+    var a=stav.otocene[0],b=stav.otocene[1];
+    if(a.id===b.id&&a.typ!==b.typ){ // správna dvojica
+      setTimeout(function(){
+        a.el.classList.remove("otocena");b.el.classList.remove("otocena");
+        a.el.classList.add("nasla");b.el.classList.add("nasla");
+        stav.najdene++;stav.otocene=[];stav.zamknute=false;aktualizujInfo();
+        if(stav.najdene===stav.obt.dvojice)koniec();
+      },400);
+    }else{ // nesprávna – po chvíli späť
+      setTimeout(function(){
+        a.el.classList.remove("otocena");b.el.classList.remove("otocena");
+        stav.otocene=[];stav.zamknute=false;
+      },CAS_NEPRIDANIA_MS);
+    }
+    aktualizujInfo();
+  }
+}
+
+// Koniec hry: uloženie výsledku a zobrazenie výsledku
+function koniec(){
+  clearInterval(stav.casovac);stav.bezi=false;
+  stav.casSek=Math.max(1,Math.round((Date.now()-stav.start)/1000));
+  var r=nacitajRebricek();
+  var zoznam=r[stav.obt.id]||[];
+  var zaznam={meno:stav.meno,pokusy:stav.pokusy,cas:stav.casSek,t:Date.now()};
+  zoznam.push(zaznam);
+  zoznam.sort(porovnaj);
+  zoznam=zoznam.slice(0,50);
+  r[stav.obt.id]=zoznam;ulozRebricek(r);
+  var poradie=1;
+  zoznam.forEach(function(z){if(z.pokusy<zaznam.pokusy||(z.pokusy===zaznam.pokusy&&z.cas<zaznam.cas))poradie++;});
+  var pomer=stav.pokusy/stav.obt.dvojice;
+  var h=HLASKY.filter(function(x){return pomer<=x.max;})[0];
+  $("vSmajlo").textContent=h.smajlo;$("vNadpis").textContent=h.nadpis;$("vText").textContent=h.text;
+  $("vMeno").textContent=stav.meno;$("vObt").textContent=stav.obt.nazov;
+  $("vCas").textContent=formatCas(stav.casSek);$("vPokusy").textContent=stav.pokusy;
+  $("vPoradie").textContent="Umiestnenie v rebríčku ("+stav.obt.nazov+"): "+poradie+".";
+  ukaz("vysledok");konfety();
+}
+// Zoradenie: menej pokusov, potom kratší čas
+function porovnaj(a,b){return a.pokusy-b.pokusy||a.cas-b.cas;}
+
+// Rebríček
+var zalozka=OBTIAZNOSTI[0].id;
+function ukazRebricek(){
+  var z=$("zalozky");z.innerHTML="";
+  OBTIAZNOSTI.forEach(function(o){
+    var b=document.createElement("button");b.textContent=o.nazov;
+    if(o.id===zalozka)b.className="vybrana";
+    b.onclick=function(){zalozka=o.id;ukazRebricek();};
+    z.appendChild(b);
+  });
+  var zoznam=(nacitajRebricek()[zalozka]||[]).slice().sort(porovnaj);
+  var t=$("tabulka");
+  if(!zoznam.length){t.innerHTML='<p style="text-align:center">Zatiaľ tu nikto nie je. Buď prvý! 🏁</p>';}
+  else{
+    var h='<table><tr><th>#</th><th>Hráč</th><th>Pokusy</th><th>Čas</th></tr>',p=0;
+    zoznam.slice(0,10).forEach(function(r,i){
+      // rovnaké výsledky = rovnaké umiestnenie
+      if(i===0||r.pokusy!==zoznam[i-1].pokusy||r.cas!==zoznam[i-1].cas)p=i+1;
+      var meno=String(r.meno).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});
+      h+='<tr><td>'+p+'.</td><td>'+meno+'</td><td>'+r.pokusy+'</td><td>'+formatCas(r.cas)+'</td></tr>';
+    });
+    t.innerHTML=h+'</table>';
+  }
+  ukaz("rebricek");
+}
+var predosla="uvod";
+function konfety(){
+  var k=$("konfeta");k.innerHTML="";var e=["🎉","🌍","🏳️","⭐","💖","🎈"];
+  for(var i=0;i<24;i++){var s=document.createElement("i");s.textContent=e[i%e.length];s.style.left=Math.random()*100+"%";s.style.animationDelay=Math.random()*1.5+"s";s.style.fontSize=(16+Math.random()*18)+"px";k.appendChild(s);}
+  setTimeout(function(){k.innerHTML="";},5000);
+}
+
+// Tlačidlá
+$("btnStart").onclick=spustiHru;
+$("meno").addEventListener("keydown",function(e){if(e.key==="Enter")spustiHru();});
+$("btnZnova").onclick=novaHra; // rovnaká obtiažnosť, nové premiešanie
+$("btnRebricekUvod").onclick=function(){predosla="uvod";zalozka=stav.obt.id;ukazRebricek();};
+$("btnRebricekVysl").onclick=function(){predosla="vysledok";zalozka=stav.obt.id;ukazRebricek();};
+$("btnSpat").onclick=function(){ukaz(predosla);};
+vykresliObtiaznosti();
+</script>
+</body>
+</html>

@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="sk" data-theme="pastel">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spoznaj architektúru</title>
+    <style>
+        /* ==========================================================================
+           1. FAREBNÉ MOTÍVY (CSS PREMENNÉ)
+           Tu môžeš jednoducho upraviť farby pre jednotlivé motívy aplikácie.
+           ========================================================================== */
+        :root,
+        [data-theme="pastel"] {
+            --theme-name: "Prírodný pastelový";
+            --theme-icon: "🌿";
+            --bg-gradient: linear-gradient(135deg, #f3f6f1 0%, #e5ece3 50%, #f5efe6 100%);
+            --card-bg: rgba(255, 255, 255, 0.92);
+            --card-border: #d5dfd1;
+            --text-main: #2c382e;
+            --text-muted: #5d6e60;
+            --primary: #5b8266;
+            --primary-hover: #476951;
+            --primary-text: #ffffff;
+            --secondary-bg: #eef3ec;
+            --secondary-hover: #dfe8dc;
+            --accent: #c98a5b;
+            --badge-bg: #e3ece0;
+            --badge-text: #3d5a45;
+            --shadow: 0 12px 32px rgba(44, 56, 46, 0.08);
+            --placeholder-bg: linear-gradient(135deg, #e9f0e6 0%, #f4ede4 100%);
+            --placeholder-stroke: #6e8f77;
+        }
+
+        [data-theme="winter"] {
+            --theme-name: "Zimný";
+            --theme-icon: "❄️";
+            --bg-gradient: linear-gradient(135deg, #eef5fb 0%, #dce9f5 50%, #edf2f8 100%);
+            --card-bg: rgba(255, 255, 255, 0.94);
+            --card-border: #c5d9ec;
+            --text-main: #1e3246;
+            --text-muted: #526b84;
+            --primary: #2f6fa3;
+            --primary-hover: #225680;
+            --primary-text: #ffffff;
+            --secondary-bg: #e8f1f9;
+            --secondary-hover: #d5e5f4;
+            --accent: #5ba4cf;
+            --badge-bg: #dcebf7;
+            --badge-text: #1f537d;
+            --shadow: 0 12px 32px rgba(30, 50, 70, 0.1);
+            --placeholder-bg: linear-gradient(135deg, #e4eff9 0%, #f0f6fc 100%);
+            --placeholder-stroke: #4c86b5;
+        }
+
+        [data-theme="halloween"] {
+            --theme-name: "Halloweensky";
+            --theme-icon: "🎃";
+            --bg-gradient: linear-gradient(135deg, #1b1724 0%, #261e33 50%, #1c1926 100%);
+            --card-bg: rgba(36, 30, 48, 0.95);
+            --card-border: #483b61;
+            --text-main: #f4effa;
+            --text-muted: #b8adc9;
+            --primary: #e66c2c;
+            --primary-hover: #cc581b;
+            --primary-text: #ffffff;
+            --secondary-bg: #312842;
+            --secondary-hover: #3f3454;
+            --accent: #9d65ff;
+            --badge-bg: #3b2d52;
+            --badge-text: #f7a477;
+            --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+            --placeholder-bg: linear-gradient(135deg, #2b223b 0%, #362947 100%);
+            --placeholder-stroke: #e66c2c;
+        }
+
+        [data-theme="summer"] {
+            --theme-name: "Jarný / Letný";
+            --theme-icon: "☀️";
+            --bg-gradient: linear-gradient(135deg, #fff9eb 0%, #ffefd2 50%, #e8f7f2 100%);
+            --card-bg: rgba(255, 255, 255, 0.94);
+            --card-border: #f3dcb3;
+            --text-main: #3b3022;
+            --text-muted: #75634b;
+            --primary: #e07a2e;
+            --primary-hover: #c5641d;
+            --primary-text: #ffffff;
+            --secondary-bg: #fdf2df;
+            --secondary-hover: #fae4be;
+            --accent: #2a9d8f;
+            --badge-bg: #fce8c5;
+            --badge-text: #9c4d14;
+            --shadow: 0 12px 32px rgba(120, 82, 30, 0.09);
+            --placeholder-bg: linear-gradient(135deg, #fff3dc 0%, #e6f6f0 100%);
+            --placeholder-stroke: #d9823b;
+        }
+
+        /* Spoločné farby pre spätnú väzbu odpovedí */
+        :root {
+            --correct-bg: #2e8b57;
+            --correct-border: #1f663e;
+            --correct-text: #ffffff;
+            --wrong-bg: #c94040;
+            --wrong-border: #992929;
+            --wrong-text: #ffffff;
+        }
+
+        /* ==========================================================================
+           2. ZÁKLADNÉ ŠTÝLY A ROZLOŽENIE
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            transition: background 0.35s ease, color 0.35s ease;
+            overflow-x: hidden;
+        }
+
+        /* Hlavný kontajner aplikácie */
+        .app-shell {
+            width: 100%;
+            max-width: 960px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            padding: 24px;
+            position: relative;
+            z-index: 2;
+            transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        @media (min-width: 768px) {
+            .app-shell {
+                padding: 36px;
+            }
+        }
+
+        /* Horná lišta (navigácia, skóre, prepínač motívu) */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .brand-mini {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--text-main);
+        }
+
+        .top-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Tlačidlá */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: none;
+            border-radius: 14px;
+            padding: 12px 20px;
+            font-size: 0.98rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-theme {
+            background: var(--secondary-bg);
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+            padding: 10px 16px;
+            font-size: 0.9rem;
+        }
+
+        .btn-theme:hover {
+            background: var(--secondary-hover);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: var(--primary-text);
+            font-size: 1.1rem;
+            padding: 15px 34px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--card-border);
+            padding: 9px 14px;
+            font-size: 0.88rem;
+        }
+
+        .btn-ghost:hover {
+            background: var(--secondary-bg);
+            color: var(--text-main);
+        }
+
+        /* Obrazovky */
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==========================================================================
+           3. ÚVODNÁ OBRAZOVKA
+           ========================================================================== */
+        .intro-hero {
+            text-align: center;
+            padding: 12px 0 8px;
+        }
+
+        .arch-emblem {
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 16px;
+            background: var(--secondary-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+        }
+
+        h1 {
+            font-size: clamp(1.85rem, 4vw, 2.6rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 10px;
+            line-height: 1.15;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            max-width: 600px;
+            margin: 0 auto 28px;
+            line-height: 1.5;
+        }
+
+        /* Karty výberu levelu */
+        .level-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            margin-bottom: 28px;
+            text-align: left;
+        }
+
+        @media (min-width: 640px) {
+            .level-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .level-card {
+            background: var(--secondary-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 18px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .level-card:hover {
+            background: var(--secondary-hover);
+            transform: translateY(-2px);
+        }
+
+        .level-card.selected {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(91, 130, 102, 0.18);
+        }
+
+        [data-theme="winter"] .level-card.selected {
+            box-shadow: 0 0 0 3px rgba(47, 111, 163, 0.2);
+        }
+
+        [data-theme="halloween"] .level-card.selected {
+            box-shadow: 0 0 0 3px rgba(230, 108, 44, 0.28);
+        }
+
+        [data-theme="summer"] .level-card.selected {
+            box-shadow: 0 0 0 3px rgba(224, 122, 46, 0.22);
+        }
+
+        .level-tag {
+            display: inline-block;
+            background: var(--badge-bg);
+            color: var(--badge-text);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 4px 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .level-card h3 {
+            font-size: 1.22rem;
+            margin-bottom: 6px;
+        }
+
+        .level-card p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            line-height: 1.45;
+        }
+
+        .level-check {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            color: transparent;
+            transition: all 0.2s ease;
+        }
+
+        .level-card.selected .level-check {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+
+        /* ==========================================================================
+           4. HERNÁ OBRAZOVKA (OTÁZKY, 3 OBRÁZKY, 4 MOŽNOSTI)
+           ========================================================================== */
+        .game-status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .status-badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            background: var(--badge-bg);
+            color: var(--badge-text);
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .badge-repeat {
+            background: var(--accent);
+            color: #ffffff;
+            animation: pulseSoft 1.8s infinite;
+        }
+
+        @keyframes pulseSoft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.82; }
+        }
+
+        .score-pill {
+            background: var(--primary);
+            color: var(--primary-text);
+            padding: 8px 18px;
+            border-radius: 14px;
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: 0.02em;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Ukazovateľ postupu */
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: var(--secondary-bg);
+            border-radius: 99px;
+            overflow: hidden;
+            margin-bottom: 22px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            border-radius: 99px;
+            transition: width 0.35s ease;
+        }
+
+        .question-prompt {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        /* Mriežka pre 3 obrázky */
+        .images-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        @media (min-width: 640px) {
+            .images-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .image-card {
+            position: relative;
+            aspect-ratio: 4 / 3;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+            background: var(--placeholder-bg);
+            cursor: zoom-in;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .image-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .image-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .image-zoom-hint {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            font-size: 0.72rem;
+            padding: 3px 8px;
+            border-radius: 8px;
+            pointer-events: none;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Náhradné zobrazenie (placeholder), kým nie je súbor v 03_OBRAZKY nahraný */
+        .img-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            text-align: center;
+            background: var(--placeholder-bg);
+            color: var(--text-main);
+        }
+
+        .img-placeholder svg {
+            width: 44px;
+            height: 44px;
+            stroke: var(--placeholder-stroke);
+            margin-bottom: 8px;
+            opacity: 0.85;
+        }
+
+        .placeholder-file {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            background: rgba(128, 128, 128, 0.14);
+            padding: 3px 8px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            word-break: break-all;
+        }
+
+        .placeholder-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        /* 4 možnosti odpovede */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 640px) {
+            .options-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            background: var(--secondary-bg);
+            color: var(--text-main);
+            border: 2px solid var(--card-border);
+            border-radius: 16px;
+            padding: 16px 18px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.18s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: var(--secondary-hover);
+            border-color: var(--primary);
+            transform: translateY(-1px);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .option-letter {
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        /* Stavy správnej a nesprávnej odpovede */
+        .option-btn.correct {
+            background: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: var(--correct-text) !important;
+            transform: scale(1.01);
+        }
+
+        .option-btn.correct .option-letter {
+            background: rgba(255, 255, 255, 0.22);
+            border-color: transparent;
+            color: #ffffff;
+        }
+
+        .option-btn.wrong {
+            background: var(--wrong-bg) !important;
+            border-color: var(--wrong-border) !important;
+            color: var(--wrong-text) !important;
+            animation: shake 0.35s ease;
+        }
+
+        .option-btn.wrong .option-letter {
+            background: rgba(255, 255, 255, 0.22);
+            border-color: transparent;
+            color: #ffffff;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .feedback-banner {
+            margin-top: 16px;
+            min-height: 28px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.96rem;
+            color: var(--text-muted);
+        }
+
+        /* ==========================================================================
+           5. ZÁVEREČNÁ OBRAZOVKA (GRATULÁCIA + MAČIČKA)
+           ========================================================================== */
+        .end-screen {
+            text-align: center;
+            padding: 12px 0;
+        }
+
+        .cat-frame {
+            width: 210px;
+            height: 210px;
+            margin: 0 auto 20px;
+            border-radius: 26px;
+            overflow: hidden;
+            border: 3px solid var(--primary);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.12);
+            background: var(--placeholder-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cat-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .final-score-box {
+            display: inline-block;
+            background: var(--badge-bg);
+            color: var(--badge-text);
+            font-size: 1.35rem;
+            font-weight: 800;
+            padding: 10px 26px;
+            border-radius: 16px;
+            margin: 12px 0 18px;
+        }
+
+        .end-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        /* ==========================================================================
+           6. LIGHTBOX (ZVÄČŠENIE OBRÁZKA PO KLIKNUTÍ) & KONFETI CANVAS
+           ========================================================================== */
+        .lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 18, 22, 0.85);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .lightbox.open {
+            display: flex;
+        }
+
+        .lightbox-content {
+            max-width: 90vw;
+            max-height: 85vh;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 14px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .lightbox-content img {
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: 12px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .lightbox-caption {
+            margin-top: 10px;
+            font-size: 0.92rem;
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Vlastné plátno pre offline konfeti efekt -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <main class="app-shell">
+        <!-- Horná lišta aplikácie -->
+        <header class="top-bar">
+            <div class="brand-mini">
+                <!-- Jednoduchá vektorová ikona architektúry -->
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);">
+                    <path d="M3 21h18"></path>
+                    <path d="M5 21V7l7-4 7 4v14"></path>
+                    <path d="M9 21v-6h6v6"></path>
+                    <path d="M9 9h.01"></path>
+                    <path d="M15 9h.01"></path>
+                </svg>
+                <span>Spoznaj architektúru</span>
+            </div>
+
+            <div class="top-controls">
+                <button id="btn-home-nav" class="btn btn-ghost" style="display: none;" title="Späť na úvodnú obrazovku">
+                    ← Úvod
+                </button>
+                <button id="btn-theme" class="btn btn-theme" type="button" title="Zmeniť farebný motív">
+                    <span id="theme-icon">🌿</span>
+                    <span>MOTÍV: <strong id="theme-label">Prírodný pastelový</strong></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ======================================================================
+             OBRAZOVKA 1: ÚVODNÁ OBRAZOVKA
+             ====================================================================== -->
+        <section id="screen-intro" class="screen active">
+            <div class="intro-hero">
+                <div class="arch-emblem" aria-hidden="true">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                        <polyline points="2 17 12 22 22 17"></polyline>
+                        <polyline points="2 12 12 17 22 12"></polyline>
+                    </svg>
+                </div>
+                <h1>Spoznaj architektúru</h1>
+                <p class="subtitle">
+                    Interaktívny tréning svetových aj domácich stavieb a architektonických slohov. Vyber si úroveň a otestuj svoj vizuálny prehľad.
+                </p>
+
+                <!-- Výber levelu -->
+                <div class="level-grid" role="radiogroup" aria-label="Výber úrovne">
+                    <div class="level-card selected" data-level="1" tabindex="0" role="radio" aria-checked="true">
+                        <span class="level-check">✓</span>
+                        <span class="level-tag">Level 1 • 10 otázok</span>
+                        <h3>Známe stavby</h3>
+                        <p>Spoznaj ikonické diela svetovej a slovenskej architektúry podľa 3 záberov z rôznych uhlov pohľadu.</p>
+                    </div>
+
+                    <div class="level-card" data-level="2" tabindex="0" role="radio" aria-checked="false">
+                        <span class="level-check">✓</span>
+                        <span class="level-tag">Level 2 • 10 otázok</span>
+                        <h3>Architektonické štýly</h3>
+                        <p>Urči správny architektonický sloh na základe 3 rôznych stavieb postavených v danom štýle.</p>
+                    </div>
+                </div>
+
+                <button id="btn-start" class="btn btn-primary" type="button">
+                    SPUSTIŤ
+                </button>
+            </div>
+        </section>
+
+        <!-- ======================================================================
+             OBRAZOVKA 2: HERNÁ OBRAZOVKA
+             ====================================================================== -->
+        <section id="screen-game" class="screen">
+            <div class="game-status-bar">
+                <div class="status-badges">
+                    <span id="badge-level" class="badge">Level 1</span>
+                    <span id="badge-progress" class="badge">Otázka 1 / 10</span>
+                    <span id="badge-repeat" class="badge badge-repeat" style="display: none;">Opakovacie kolo</span>
+                </div>
+                <div id="score-display" class="score-pill">Skóre: 0 / 10</div>
+            </div>
+
+            <div class="progress-track">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+
+            <h2 id="question-title" class="question-prompt">Ktorá známa stavba je na obrázkoch?</h2>
+
+            <!-- 3 obrázky -->
+            <div id="images-container" class="images-grid"></div>
+
+            <!-- 4 možnosti odpovede -->
+            <div id="options-container" class="options-grid"></div>
+
+            <!-- Textová spätná väzba -->
+            <div id="feedback-banner" class="feedback-banner" aria-live="polite"></div>
+        </section>
+
+        <!-- ======================================================================
+             OBRAZOVKA 3: ZÁVEREČNÁ OBRAZOVKA
+             ====================================================================== -->
+        <section id="screen-end" class="screen">
+            <div class="end-screen">
+                <div id="cat-container" class="cat-frame">
+                    <img src="03_OBRAZKY/macka.jpg" alt="Roztomilá mačička architektka" onerror="renderCatPlaceholder(this)">
+                </div>
+
+                <h2>Gratulujeme! Výborná práca! 🎉</h2>
+                <p id="end-level-text" class="subtitle" style="margin-bottom: 6px;">
+                    Úspešne si dokončil všetky otázky vrátane opakovacieho kola.
+                </p>
+
+                <div id="final-score-box" class="final-score-box">
+                    Výsledné skóre: 10 / 10
+                </div>
+
+                <div class="end-actions">
+                    <button id="btn-play-again" class="btn btn-primary" type="button">
+                        Hrať tento level znova
+                    </button>
+                    <button id="btn-back-intro" class="btn btn-theme" type="button">
+                        Späť na úvod
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Lightbox modálne okno na zväčšenie obrázka -->
+    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Detail obrázka">
+        <div class="lightbox-content">
+            <div id="lightbox-body"></div>
+            <div id="lightbox-caption" class="lightbox-caption"></div>
+            <button id="btn-close-lightbox" class="btn btn-theme" style="margin-top: 12px;" type="button">Zavrieť náhľad</button>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           KONFIGURÁCIA A DATABÁZA OTÁZOK (JEDNODUCHÁ ÚPRAVA)
+           ==========================================================================
+           - Všetky obrázky sa načítavajú z priečinka: 03_OBRAZKY/
+           - Pre Level 1: 03_OBRAZKY/l1_q1_1.jpg, l1_q1_2.jpg, l1_q1_3.jpg ... až l1_q10_3.jpg
+           - Pre Level 2: 03_OBRAZKY/l2_q1_1.jpg, l2_q1_2.jpg, l2_q1_3.jpg ... až l2_q10_3.jpg
+           - Záverečný obrázok: 03_OBRAZKY/macka.jpg
+           ========================================================================== */
+
+        const APP_CONFIG = {
+            imageFolder: "03_OBRAZKY/",
+            nextQuestionDelayMs: 1250, // Čas v milisekundách pred prechodom na ďalšiu otázku
+            storageThemeKey: "spoznaj_architekturu_theme_v1"
+        };
+
+        // Zoznam motívov v požadovanom poradí prepínania
+        const THEMES = [
+            { id: "pastel",    label: "Prírodný pastelový", icon: "🌿" },
+            { id: "winter",    label: "Zimný",              icon: "❄️" },
+            { id: "halloween", label: "Halloweensky",       icon: "🎃" },
+            { id: "summer",    label: "Jarný / Letný",      icon: "☀️" }
+        ];
+
+        // Databáza otázok pre Level 1 (Známe stavby - 3 uhly pohľadu tej istej stavby)
+        const LEVEL_1_QUESTIONS = [
+            {
+                id: "l1_q1",
+                prompt: "Ktorá známa stavba je zachytená na týchto troch záberoch?",
+                images: [
+                    { src: "03_OBRAZKY/l1_q1_1.jpg", hint: "Celkový pohľad z parku" },
+                    { src: "03_OBRAZKY/l1_q1_2.jpg", hint: "Detail oceľovej konštrukcie" },
+                    { src: "03_OBRAZKY/l1_q1_3.jpg", hint: "Podhľad spod oblúka" }
+                ],
+                options: [
+                    "Eiffelova veža (Paríž)",
+                    "Blackpool Tower (Anglicko)",
+                    "Petřínska rozhľadňa (Praha)",
+                    "Tokyo Tower (Japonsko)"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l1_q2",
+                prompt: "Spoznaj túto antickú pamiatku podľa troch pohľadov:",
+                images: [
+                    { src: "03_OBRAZKY/l1_q2_1.jpg", hint: "Exteriér s arkádami" },
+                    { src: "03_OBRAZKY/l1_q2_2.jpg", hint: "Pohľad do arény a hypogea" },
+                    { src: "03_OBRAZKY/l1_q2_3.jpg", hint: "Detail travertínových stĺpov" }
+                ],
+                options: [
+                    "Koloseum (Rím)",
+                    "Amfiteáter v Pule",
+                    "Aréna v Verone",
+                    "Divadlo v Epidaure"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l1_q3",
+                prompt: "Ako sa volá tento unikátny chrám navrhnutý Antonim Gaudím?",
+                images: [
+                    { src: "03_OBRAZKY/l1_q3_1.jpg", hint: "Fasáda Narodenia" },
+                    { src: "03_OBRAZKY/l1_q3_2.jpg", hint: "Pohľad na veže z diaľky" },
+                    { src: "03_OBRAZKY/l1_q3_3.jpg", hint: "Detail organickej kamennej výzdoby" }
+                ],
+                options: [
+                    "Sagrada Família (Barcelona)",
+                    "Katedrála v Miláne",
+                    "Chrám sv. Víta (Praha)",
+                    "Katedrála v Burgose"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l1_q4",
+                prompt: "Ktorá významná slovenská gotická pamiatka je na obrázkoch?",
+                images: [
+                    { src: "03_OBRAZKY/l1_q4_1.jpg", hint: "Západné priečelie s vežou" },
+                    { src: "03_OBRAZKY/l1_q4_2.jpg", hint: "Severný portál a oporný systém" },
+                    { src: "03_OBRAZKY/l1_q4_3.jpg", hint: "Letecký pohľad na pôdorys kríža" }
+                ],
+                options: [
+                    "Dóm svätej Alžbety (Košice)",
+                    "Dóm svätého Martina (Bratislava)",
+                    "Bazilika svätého Jakuba (Levoča)",
+                    "Bazilika svätého Egídia (Bardejov)"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l1_q5",
+                prompt: "Urči túto dominantu hlavného mesta Slovenska:",
+                images: [
+                    { src: "03_OBRAZKY/l1_q5_1.jpg", hint: "Pohľad od Dunaja" },
+                    { src: "03_OBRAZKY/l1_q5_2.jpg", hint: "Čestné nádvorie a vstup" },
+                    { src: "03_OBRAZKY/l1_q5_3.jpg", hint: "Detail nárožnej Korunnej veže" }
+                ],
+                options: [
+                    "Bratislavský hrad",
+                    "Trenčiansky hrad",
+                    "Spišský hrad",
+                    "Zvolenský zámok"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l1_q6",
+                prompt: "Ktorá slávna funkcionalistická stavba Ludwiga Miesa van der Rohe je na záberoch?",
+                images: [
+                    { src: "03_OBRAZKY/l1_q6_1.jpg", hint: "Záhradná fasáda s pásovým oknom" },
+                    { src: "03_OBRAZKY/l1_q6_2.jpg", hint: "Vstupná uličná strana" },
+                    { src: "03_OBRAZKY/l1_q6_3.jpg", hint: "Prepojenie terasy so záhradou" }
+                ],
+                options: [
+                    "Vila Tugendhat (Brno)",
+                    "Vila Savoye (Poissy)",
+                    "Dom nad vodopádom (Fallingwater)",
+                    "Pavilon v Barcelone"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l1_q7",
+                prompt: "Ktorú dekonštruktivistickú stavbu navrhol architekt Frank Gehry?",
+                images: [
+                    { src: "03_OBRAZKY/l1_q7_1.jpg", hint: "Pohľad cez rieku Nervión" },
+                    { src: "03_OBRAZKY/l1_q7_2.jpg", hint: "Detail titánového obkladu" },
+                    { src: "03_OBRAZKY/l1_q7_3.jpg", hint: "Vstupné námestie" }
+                ],
+                options: [
+                    "Guggenheimovo múzeum (Bilbao)",
+                    "Koncertná sieň Walta Disneyho (LA)",
+                    "Tancujúci dom (Praha)",
+                    "Múzeum Fondation Louis Vuitton"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l1_q8",
+                prompt: "Ktorá kultúrna dominanta prístavu bola navrhnutá Jørnom Utzonom?",
+                images: [
+                    { src: "03_OBRAZKY/l1_q8_1.jpg", hint: "Pohľad z prístavu na škrupiny" },
+                    { src: "03_OBRAZKY/l1_q8_2.jpg", hint: "Monumentálne vstupné schodisko" },
+                    { src: "03_OBRAZKY/l1_q8_3.jpg", hint: "Detail keramického obkladu rebier" }
+                ],
+                options: [
+                    "Opera v Sydney",
+                    "Auditorio de Tenerife",
+                    "Filharmónia na Labe (Hamburg)",
+                    "Múzeum umenia v Milwaukee"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l1_q9",
+                prompt: "Spoznaj toto monumentálne mramorové mauzóleum zo 17. storočia:",
+                images: [
+                    { src: "03_OBRAZKY/l1_q9_1.jpg", hint: "Symetrický pohľad cez vodný kanál" },
+                    { src: "03_OBRAZKY/l1_q9_2.jpg", hint: "Bočný pohľad od rieky Jamuna" },
+                    { src: "03_OBRAZKY/l1_q9_3.jpg", hint: "Detail vstupného ívánu a kupoly" }
+                ],
+                options: [
+                    "Tádž Mahal (Ágra)",
+                    "Humájúnova hrobka (Dillí)",
+                    "Mešita šejka Zayeda (Abú Zabí)",
+                    "Modrá mešita (Istanbul)"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l1_q10",
+                prompt: "Ktorý starogrécky dórsky chrám sa týči na aténskej Akropole?",
+                images: [
+                    { src: "03_OBRAZKY/l1_q10_1.jpg", hint: "Západné priečelie s tympanónom" },
+                    { src: "03_OBRAZKY/l1_q10_2.jpg", hint: "Pohľad na kolonádu z juhu" },
+                    { src: "03_OBRAZKY/l1_q10_3.jpg", hint: "Detail dórskych stĺpov a entázy" }
+                ],
+                options: [
+                    "Parthenón (Atény)",
+                    "Erechtheion (Atény)",
+                    "Héfaistov chrám (Atény)",
+                    "Chrám v Paestume"
+                ],
+                correctIndex: 0
+            }
+        ];
+
+        // Databáza otázok pre Level 2 (Architektonické štýly - 3 rôzne stavby v tom istom štýle)
+        const LEVEL_2_QUESTIONS = [
+            {
+                id: "l2_q1",
+                prompt: "Aký architektonický štýl spája tieto tri stavby?",
+                images: [
+                    { src: "03_OBRAZKY/l2_q1_1.jpg", hint: "Lomené oblúky a oporné piliere" },
+                    { src: "03_OBRAZKY/l2_q1_2.jpg", hint: "Štíhle vertikálne veže a rozeta" },
+                    { src: "03_OBRAZKY/l2_q1_3.jpg", hint: "Fiály a krížová rebrová klenba" }
+                ],
+                options: [
+                    "Gotika",
+                    "Románsky sloh",
+                    "Renesancia",
+                    "Klasicizmus"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l2_q2",
+                prompt: "Urči architektonický sloh typický pre tieto tri stavby:",
+                images: [
+                    { src: "03_OBRAZKY/l2_q2_1.jpg", hint: "Hrubé kamenné múry a malé okná" },
+                    { src: "03_OBRAZKY/l2_q2_2.jpg", hint: "Polkruhový ústupkový portál" },
+                    { src: "03_OBRAZKY/l2_q2_3.jpg", hint: "Rotunda s apsidou a združenými oknami" }
+                ],
+                options: [
+                    "Románsky sloh",
+                    "Barok",
+                    "Secesia",
+                    "Brutalizmus"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l2_q3",
+                prompt: "Ktorý architektonický štýl vidíš na týchto troch stavbách?",
+                images: [
+                    { src: "03_OBRAZKY/l2_q3_1.jpg", hint: "Horizontálne členenie a arkádové nádvorie" },
+                    { src: "03_OBRAZKY/l2_q3_2.jpg", hint: "Sgrafitová fasáda a atika" },
+                    { src: "03_OBRAZKY/l2_q3_3.jpg", hint: "Symetria, kupola a antické proporcie" }
+                ],
+                options: [
+                    "Renesancia",
+                    "Gotika",
+                    "Funkcionalizmus",
+                    "Secesia"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l2_q4",
+                prompt: "Do akého architektonického štýlu patria tieto dynamické stavby?",
+                images: [
+                    { src: "03_OBRAZKY/l2_q4_1.jpg", hint: "Zvlnená fasáda a bohatý štuk" },
+                    { src: "03_OBRAZKY/l2_q4_2.jpg", hint: "Monumentálne schodisko a plastiky" },
+                    { src: "03_OBRAZKY/l2_q4_3.jpg", hint: "Cibuľovité veže a dynamický pôdorys" }
+                ],
+                options: [
+                    "Barok",
+                    "Klasicizmus",
+                    "Funkcionalizmus",
+                    "Románsky sloh"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l2_q5",
+                prompt: "Ktorý štýl prelomu 19. a 20. storočia spája tieto tri budovy?",
+                images: [
+                    { src: "03_OBRAZKY/l2_q5_1.jpg", hint: "Rastlinné ornamenty a vlnivé línie" },
+                    { src: "03_OBRAZKY/l2_q5_2.jpg", hint: "Farebná keramika a kované zábradlia" },
+                    { src: "03_OBRAZKY/l2_q5_3.jpg", hint: "Asymetrické okná a organické tvary" }
+                ],
+                options: [
+                    "Secesia (Art Nouveau)",
+                    "Brutalizmus",
+                    "Klasicizmus",
+                    "Románsky sloh"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l2_q6",
+                prompt: "Spoznaj architektonický smer 20. storočia na týchto záberoch:",
+                images: [
+                    { src: "03_OBRAZKY/l2_q6_1.jpg", hint: "Plochá strecha, biela omietka a pásové okná" },
+                    { src: "03_OBRAZKY/l2_q6_2.jpg", hint: "Skeletová konštrukcia bez ornamentov" },
+                    { src: "03_OBRAZKY/l2_q6_3.jpg", hint: "Čisté kubické objemy a strešná terasa" }
+                ],
+                options: [
+                    "Funkcionalizmus",
+                    "Barok",
+                    "Secesia",
+                    "Ľudová architektúra"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l2_q7",
+                prompt: "Aký architektonický štýl charakterizuje tieto tri stavby?",
+                images: [
+                    { src: "03_OBRAZKY/l2_q7_1.jpg", hint: "Priznaný pohľadový betón (béton brut)" },
+                    { src: "03_OBRAZKY/l2_q7_2.jpg", hint: "Masívne geometrické hmoty a konzoly" },
+                    { src: "03_OBRAZKY/l2_q7_3.jpg", hint: "Surová štruktúra debnenia na fasáde" }
+                ],
+                options: [
+                    "Brutalizmus",
+                    "Renesancia",
+                    "Klasicizmus",
+                    "Secesia"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l2_q8",
+                prompt: "Ktorý štýl inšpirovaný antikou je na týchto troch objektoch?",
+                images: [
+                    { src: "03_OBRAZKY/l2_q8_1.jpg", hint: "Trojuholníkový tympanón a stĺpový portikus" },
+                    { src: "03_OBRAZKY/l2_q8_2.jpg", hint: "Prísna osová symetria a pokojné línie" },
+                    { src: "03_OBRAZKY/l2_q8_3.jpg", hint: "Iónske a korintské hlavice stĺpov" }
+                ],
+                options: [
+                    "Klasicizmus",
+                    "Gotika",
+                    "Brutalizmus",
+                    "Secesia"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l2_q9",
+                prompt: "Do akej kategórie patrí táto tradičná staviteľská tvorba?",
+                images: [
+                    { src: "03_OBRAZKY/l2_q9_1.jpg", hint: "Zrubová drevenica so šindľovou strechou" },
+                    { src: "03_OBRAZKY/l2_q9_2.jpg", hint: "Maľované ornamenty okolo okien" },
+                    { src: "03_OBRAZKY/l2_q9_3.jpg", hint: "Tradičné prírodné materiály (drevo, hlina, slama)" }
+                ],
+                options: [
+                    "Ľudová architektúra",
+                    "Funkcionalizmus",
+                    "Barok",
+                    "Klasicizmus"
+                ],
+                correctIndex: 0
+            },
+            {
+                id: "l2_q10",
+                prompt: "Ako označujeme tento smer z konca 20. a 21. storočia?",
+                images: [
+                    { src: "03_OBRAZKY/l2_q10_1.jpg", hint: "Parametrické krivky a presklené fasády" },
+                    { src: "03_OBRAZKY/l2_q10_2.jpg", hint: "Inovatívne oceľové a kompozitné konštrukcie" },
+                    { src: "03_OBRAZKY/l2_q10_3.jpg", hint: "Dynamické organické tvary 21. storočia" }
+                ],
+                options: [
+                    "Súčasná / moderná architektúra",
+                    "Románsky sloh",
+                    "Renesancia",
+                    "Klasicizmus"
+                ],
+                correctIndex: 0
+            }
+        ];
+
+        /* ==========================================================================
+           STAV APLIKÁCIE (STATE)
+           ========================================================================== */
+        const state = {
+            currentThemeIndex: 0,
+            selectedLevel: 1,
+            queue: [],              // Aktuálny front otázok (najprv 10 základných, potom nesprávne)
+            totalQuestions: 10,
+            score: 0,
+            answeredCorrectIds: new Set(), // Sleduje už správne zodpovedané otázky (aby sa body nikdy neodčítali ani nezdvojili)
+            isRepeatPhase: false,
+            isLocked: false         // Blokuje viacnásobné kliknutie počas vyhodnotenia
+        };
+
+        /* ==========================================================================
+           DOM ELEMENTY
+           ========================================================================== */
+        const screens = {
+            intro: document.getElementById("screen-intro"),
+            game: document.getElementById("screen-game"),
+            end: document.getElementById("screen-end")
+        };
+
+        const btnTheme = document.getElementById("btn-theme");
+        const themeIconEl = document.getElementById("theme-icon");
+        const themeLabelEl = document.getElementById("theme-label");
+        const btnHomeNav = document.getElementById("btn-home-nav");
+        const levelCards = document.querySelectorAll(".level-card");
+        const btnStart = document.getElementById("btn-start");
+
+        const badgeLevel = document.getElementById("badge-level");
+        const badgeProgress = document.getElementById("badge-progress");
+        const badgeRepeat = document.getElementById("badge-repeat");
+        const scoreDisplay = document.getElementById("score-display");
+        const progressFill = document.getElementById("progress-fill");
+        const questionTitle = document.getElementById("question-title");
+        const imagesContainer = document.getElementById("images-container");
+        const optionsContainer = document.getElementById("options-container");
+        const feedbackBanner = document.getElementById("feedback-banner");
+
+        const finalScoreBox = document.getElementById("final-score-box");
+        const endLevelText = document.getElementById("end-level-text");
+        const btnPlayAgain = document.getElementById("btn-play-again");
+        const btnBackIntro = document.getElementById("btn-back-intro");
+
+        const lightbox = document.getElementById("lightbox");
+        const lightboxBody = document.getElementById("lightbox-body");
+        const lightboxCaption = document.getElementById("lightbox-caption");
+        const btnCloseLightbox = document.getElementById("btn-close-lightbox");
+
+        /* ==========================================================================
+           1. SPRÁVA FAREBNÝCH MOTÍVOV (S TRVALÝM ULOŽENÍM V LOCALSTORAGE)
+           ========================================================================== */
+        function applyTheme(index) {
+            state.currentThemeIndex = index % THEMES.length;
+            const theme = THEMES[state.currentThemeIndex];
+            document.documentElement.setAttribute("data-theme", theme.id);
+            themeIconEl.textContent = theme.icon;
+            themeLabelEl.textContent = theme.label;
+
+            try {
+                localStorage.setItem(APP_CONFIG.storageThemeKey, theme.id);
+            } catch (e) {
+                // Ignorujeme, ak prehliadač blokuje localStorage v režime inkognito
+            }
+        }
+
+        function initTheme() {
+            try {
+                const savedId = localStorage.getItem(APP_CONFIG.storageThemeKey);
+                if (savedId) {
+                    const foundIndex = THEMES.findIndex(t => t.id === savedId);
+                    if (foundIndex !== -1) {
+                        applyTheme(foundIndex);
+                        return;
+                    }
+                }
+            } catch (e) {}
+            applyTheme(0); // Predvolený: Prírodný pastelový
+        }
+
+        btnTheme.addEventListener("click", () => {
+            applyTheme(state.currentThemeIndex + 1);
+        });
+
+        /* ==========================================================================
+           2. PREPÍNANIE OBRAZOVIEK A VÝBER LEVELU
+           ========================================================================== */
+        function showScreen(screenName) {
+            Object.values(screens).forEach(s => s.classList.remove("active"));
+            screens[screenName].classList.add("active");
+            btnHomeNav.style.display = screenName === "intro" ? "none" : "inline-flex";
+        }
+
+        levelCards.forEach(card => {
+            const selectThisLevel = () => {
+                levelCards.forEach(c => {
+                    c.classList.remove("selected");
+                    c.setAttribute("aria-checked", "false");
+                });
+                card.classList.add("selected");
+                card.setAttribute("aria-checked", "true");
+                state.selectedLevel = Number(card.dataset.level);
+            };
+
+            card.addEventListener("click", selectThisLevel);
+            card.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    selectThisLevel();
+                }
+            });
+        });
+
+        btnStart.addEventListener("click", () => startLevel(state.selectedLevel));
+        btnPlayAgain.addEventListener("click", () => startLevel(state.selectedLevel));
+        btnBackIntro.addEventListener("click", () => showScreen("intro"));
+        btnHomeNav.addEventListener("click", () => showScreen("intro"));
+
+        /* ==========================================================================
+           3. HERNÁ LOGIKA A OPAKOVACIE KOLO
+           ========================================================================== */
+        function startLevel(levelNumber) {
+            state.selectedLevel = levelNumber;
+            const sourceQuestions = levelNumber === 1 ? LEVEL_1_QUESTIONS : LEVEL_2_QUESTIONS;
+
+            // Vytvoríme kópiu otázok s označením, či sú zo základného alebo opakovacieho kola
+            state.queue = sourceQuestions.map(q => ({
+                ...q,
+                isRepeat: false
+            }));
+
+            state.totalQuestions = sourceQuestions.length;
+            state.score = 0;
+            state.answeredCorrectIds.clear();
+            state.isRepeatPhase = false;
+            state.isLocked = false;
+
+            badgeLevel.textContent = levelNumber === 1
+                ? "Level 1: Známe stavby"
+                : "Level 2: Architektonické štýly";
+
+            showScreen("game");
+            renderCurrentQuestion();
+        }
+
+        function updateStatusUI() {
+            scoreDisplay.textContent = `Skóre: ${state.score} / ${state.totalQuestions}`;
+            const percent = Math.round((state.score / state.totalQuestions) * 100);
+            progressFill.style.width = `${percent}%`;
+
+            if (state.queue.length === 0) return;
+
+            const current = state.queue[0];
+            if (current.isRepeat) {
+                badgeRepeat.style.display = "inline-block";
+                badgeProgress.textContent = `Zostáva opraviť: ${state.queue.length}`;
+            } else {
+                badgeRepeat.style.display = "none";
+                const answeredInitialCount = state.totalQuestions - state.queue.filter(q => !q.isRepeat).length;
+                badgeProgress.textContent = `Otázka ${answeredInitialCount + 1} / ${state.totalQuestions}`;
+            }
+        }
+
+        function renderCurrentQuestion() {
+            if (state.queue.length === 0) {
+                finishGame();
+                return;
+            }
+
+            state.isLocked = false;
+            feedbackBanner.textContent = "";
+            updateStatusUI();
+
+            const question = state.queue[0];
+            questionTitle.textContent = question.prompt;
+
+            // Vykreslenie 3 obrázkov
+            imagesContainer.innerHTML = "";
+            question.images.forEach((imgObj, idx) => {
+                const card = document.createElement("div");
+                card.className = "image-card";
+                card.title = "Klikni pre zväčšenie náhľadu";
+
+                const img = document.createElement("img");
+                img.src = imgObj.src;
+                img.alt = `${imgObj.hint} (${imgObj.src})`;
+                img.loading = "lazy";
+
+                // Ak súbor v 03_OBRAZKY ešte neexistuje, zobrazí sa vkusný architektonický placeholder
+                img.onerror = function () {
+                    renderImagePlaceholder(card, imgObj.src, imgObj.hint, idx + 1);
+                };
+
+                const zoomHint = document.createElement("span");
+                zoomHint.className = "image-zoom-hint";
+                zoomHint.textContent = `🔍 Záber ${idx + 1}`;
+
+                card.appendChild(img);
+                card.appendChild(zoomHint);
+
+                // Kliknutie otvorí zväčšený náhľad (lightbox)
+                card.addEventListener("click", () => openLightbox(imgObj.src, imgObj.hint, idx + 1));
+
+                imagesContainer.appendChild(card);
+            });
+
+            // Premiešanie 4 možností odpovede, pričom si pamätáme, ktorá je správna
+            const preparedOptions = question.options.map((text, index) => ({
+                text,
+                isCorrect: index === question.correctIndex
+            }));
+            shuffleArray(preparedOptions);
+
+            const letters = ["A", "B", "C", "D"];
+            optionsContainer.innerHTML = "";
+
+            preparedOptions.forEach((opt, i) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "option-btn";
+                btn.innerHTML = `
+                    <span class="option-letter">${letters[i]}</span>
+                    <span>${opt.text}</span>
+                `;
+                btn.addEventListener("click", () => handleAnswer(btn, opt.isCorrect, question));
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(clickedBtn, isCorrect, question) {
+            if (state.isLocked) return;
+            state.isLocked = true;
+
+            // Zablokujeme všetky tlačidlá možností
+            const allOptionBtns = optionsContainer.querySelectorAll(".option-btn");
+            allOptionBtns.forEach(b => b.disabled = true);
+
+            // Odstránime aktuálnu otázku zo začiatku frontu
+            state.queue.shift();
+
+            if (isCorrect) {
+                clickedBtn.classList.add("correct");
+
+                if (!state.answeredCorrectIds.has(question.id)) {
+                    state.answeredCorrectIds.add(question.id);
+                    state.score += 1;
+                }
+
+                updateStatusUI();
+                launchConfetti();
+
+                feedbackBanner.textContent = question.isRepeat
+                    ? "Výborne! Opravené správne (+1 bod)."
+                    : "Správne! (+1 bod)";
+            } else {
+                clickedBtn.classList.add("wrong");
+
+                // Nesprávna otázka sa presunie na koniec do opakovacieho kola
+                state.queue.push({
+                    ...question,
+                    isRepeat: true
+                });
+
+                feedbackBanner.textContent = "Nesprávne — otázka sa vráti v opakovacom kole.";
+            }
+
+            setTimeout(() => {
+                renderCurrentQuestion();
+            }, APP_CONFIG.nextQuestionDelayMs);
+        }
+
+        function finishGame() {
+            updateStatusUI();
+            const levelName = state.selectedLevel === 1
+                ? "Level 1 (Známe stavby)"
+                : "Level 2 (Architektonické štýly)";
+
+            endLevelText.textContent = `Úspešne si dokončil ${levelName} vrátane všetkých opakovacích otázok.`;
+            finalScoreBox.textContent = `Výsledné skóre: ${state.score} / ${state.totalQuestions}`;
+
+            showScreen("end");
+            launchConfetti();
+        }
+
+        /* ==========================================================================
+           4. NÁHRADNÉ ZOBRAZENIA OBRÁZKOV (PLACEHOLDERY) A LIGHTBOX
+           ========================================================================== */
+        function createPlaceholderHTML(filePath, hintText, indexNum) {
+            return `
+                <div class="img-placeholder">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18"></path>
+                        <path d="M6 21V9l6-5 6 5v12"></path>
+                        <path d="M10 21v-5h4v5"></path>
+                        <path d="M9 11h1"></path>
+                        <path d="M14 11h1"></path>
+                    </svg>
+                    <div class="placeholder-file">${filePath}</div>
+                    <div class="placeholder-desc">Záber ${indexNum}: ${hintText}</div>
+                </div>
+            `;
+        }
+
+        function renderImagePlaceholder(container, filePath, hintText, indexNum) {
+            container.innerHTML = createPlaceholderHTML(filePath, hintText, indexNum);
+        }
+
+        // Náhradný obrázok roztomilej mačičky architekta, ak 03_OBRAZKY/macka.jpg ešte chýba
+        window.renderCatPlaceholder = function (imgEl) {
+            const parent = imgEl.parentElement;
+            parent.innerHTML = `
+                <div style="padding: 16px; text-align: center;">
+                    <svg width="115" height="115" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Ušká -->
+                        <polygon points="28,48 36,18 56,38" fill="#f4a261" stroke="#3b3022" stroke-width="3" stroke-linejoin="round"/>
+                        <polygon points="92,48 84,18 64,38" fill="#f4a261" stroke="#3b3022" stroke-width="3" stroke-linejoin="round"/>
+                        <!-- Hlava mačičky -->
+                        <circle cx="60" cy="66" r="36" fill="#ffd199" stroke="#3b3022" stroke-width="3"/>
+                        <!-- Architektonická prilba -->
+                        <path d="M32,46 C32,28 88,28 88,46 Z" fill="#e9c46a" stroke="#3b3022" stroke-width="3"/>
+                        <rect x="26" y="44" width="68" height="6" rx="3" fill="#e76f51" stroke="#3b3022" stroke-width="2.5"/>
+                        <!-- Oči a ňufáčik -->
+                        <circle cx="47" cy="65" r="4" fill="#3b3022"/>
+                        <circle cx="73" cy="65" r="4" fill="#3b3022"/>
+                        <polygon points="56,73 64,73 60,78" fill="#e76f51"/>
+                        <path d="M51,82 Q60,89 69,82" stroke="#3b3022" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                        <!-- Fúziky -->
+                        <line x1="22" y1="68" x2="38" y2="70" stroke="#3b3022" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="22" y1="76" x2="38" y2="75" stroke="#3b3022" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="82" y1="70" x2="98" y2="68" stroke="#3b3022" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="82" y1="75" x2="98" y2="76" stroke="#3b3022" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <div class="placeholder-file" style="margin-top: 4px;">03_OBRAZKY/macka.jpg</div>
+                </div>
+            `;
+        };
+
+        function openLightbox(src, hint, indexNum) {
+            lightboxBody.innerHTML = "";
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = hint;
+            img.onerror = function () {
+                lightboxBody.innerHTML = `<div style="width: 320px; max-width: 80vw; height: 220px;">${createPlaceholderHTML(src, hint, indexNum)}</div>`;
+            };
+            lightboxBody.appendChild(img);
+            lightboxCaption.textContent = `Záber ${indexNum} — ${hint} (${src})`;
+            lightbox.classList.add("open");
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove("open");
+        }
+
+        btnCloseLightbox.addEventListener("click", closeLightbox);
+        lightbox.addEventListener("click", (e) => {
+            if (e.target === lightbox) closeLightbox();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && lightbox.classList.contains("open")) {
+                closeLightbox();
+            }
+        });
+
+        /* ==========================================================================
+           5. POMOCNÉ FUNKCIE A OFFLINE KONFETI EFEKT
+           ========================================================================== */
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Vlastný offline konfeti generátor na HTML5 Canvas
+        const confettiCanvas = document.getElementById("confetti-canvas");
+        const ctx = confettiCanvas.getContext("2d");
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function resizeConfettiCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeConfettiCanvas);
+        resizeConfettiCanvas();
+
+        function launchConfetti() {
+            const colors = ["#5b8266", "#e07a2e", "#2f6fa3", "#e9c46a", "#2a9d8f", "#e76f51", "#9d65ff"];
+            for (let i = 0; i < 85; i++) {
+                confettiParticles.push({
+                    x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+                    y: confettiCanvas.height * 0.45,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: -Math.random() * 12 - 4,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 12,
+                    gravity: 0.35 + Math.random() * 0.15,
+                    alpha: 1
+                });
+            }
+
+            if (!confettiAnimId) {
+                animateConfetti();
+            }
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.vx *= 0.98;
+                p.rotation += p.vRot;
+                p.alpha -= 0.012;
+
+                if (p.alpha <= 0 || p.y > confettiCanvas.height + 20) {
+                    confettiParticles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                ctx.restore();
+            }
+
+            if (confettiParticles.length > 0) {
+                confettiAnimId = requestAnimationFrame(animateConfetti);
+            } else {
+                confettiAnimId = null;
+            }
+        }
+
+        // Inicializácia pri načítaní stránky
+        initTheme();
+    </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">Zdroje a licencie obrázkov</a></p>
+</body>
+</html>

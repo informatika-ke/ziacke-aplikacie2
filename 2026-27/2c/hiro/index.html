@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animal Pexeso</title>
+<!--
+  Interpretácia zadania: Pexeso zvierat (nápad A) – 15 dvojíc: karta so zvieraťom (emoji, voliteľne vlastný obrázok)
+  a karta s anglickým názvom VEĽKÝMI písmenami; čas sa spúšťa pri prvom otočení, na konci sa zobrazí čas a 15/15.
+  Dizajn: tmavá sivá/vyblednutá čierna + svetloružová, mašličky. Správne dvojice odletia nahor.
+-->
+<style>
+/* ===== 1. FARBY A ZÁKLAD (tu sa dajú jednoducho meniť farby) ===== */
+:root{
+  --bg:#2a2a2f;          /* vyblednutá čierna / sivá */
+  --bg2:#3a3a42;         /* tmavá sivá */
+  --pink:#ffc2d6;        /* svetloružová */
+  --pink2:#ff8fb3;       /* sýtejšia ružová */
+  --text:#fff3f7;
+  --card-front:#fff0f5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  color:var(--text);
+  background:radial-gradient(circle at 20% 10%,#4a3a45 0,transparent 45%),radial-gradient(circle at 85% 90%,#463a4a 0,transparent 45%),var(--bg);
+  overflow-x:hidden;
+}
+button{font:inherit;cursor:pointer;border:none}
+.screen{display:none;min-height:100vh;min-height:100dvh;padding:14px;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:1}
+.screen.active{display:flex}
+
+/* ===== 2. OZDOBNÉ MAŠLIČKY V POZADÍ ===== */
+.bows{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bows svg{position:absolute;width:44px;height:44px;opacity:.16;animation:drift 9s ease-in-out infinite}
+@keyframes drift{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-14px) rotate(8deg)}}
+
+/* ===== 3. TLAČIDLÁ ===== */
+.btn{
+  background:linear-gradient(180deg,var(--pink),var(--pink2));color:#4a2236;font-weight:700;
+  padding:14px 34px;border-radius:999px;font-size:1.15rem;letter-spacing:.06em;
+  box-shadow:0 6px 0 #c4617f,0 10px 22px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s;
+}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c4617f}
+.btn.ghost{background:transparent;color:var(--pink);border:2px solid var(--pink);box-shadow:none}
+
+/* ===== 4. ÚVODNÁ A KONCOVÁ OBRAZOVKA ===== */
+.hero{text-align:center;max-width:520px}
+.hero h1{font-size:clamp(2.2rem,8vw,3.8rem);color:var(--pink);text-shadow:0 3px 0 #7a3b55;margin:10px 0 6px}
+.hero p{opacity:.85;margin-bottom:22px}
+.bigbow{width:110px;height:110px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.emoji-row{font-size:clamp(1.8rem,6vw,2.6rem);margin-bottom:18px;letter-spacing:.2em}
+.end-img{width:min(240px,60vw);height:auto;border-radius:20px;border:4px solid var(--pink);margin:6px 0}
+.trophy{font-size:5rem;animation:pop 1.2s ease-in-out infinite alternate}
+@keyframes pop{from{transform:scale(1) rotate(-6deg)}to{transform:scale(1.12) rotate(6deg)}}
+.stats{display:flex;gap:14px;justify-content:center;margin:16px 0 22px;flex-wrap:wrap}
+.stat{background:var(--bg2);border:2px solid var(--pink);border-radius:18px;padding:10px 22px;min-width:130px}
+.stat small{display:block;opacity:.75;font-size:.85rem}
+.stat b{font-size:1.9rem;color:var(--pink);font-variant-numeric:tabular-nums}
+.end-buttons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* ===== 5. HRACIA PLOCHA ===== */
+#game{justify-content:flex-start;padding-top:10px}
+.hud{display:flex;gap:14px;margin-bottom:10px}
+.hud .stat{min-width:0;padding:6px 20px}
+.hud .stat b{font-size:1.5rem}
+.board{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(5px,1.2vw,10px);
+  width:min(100%, calc((100vh - 150px) * .68));
+  margin:0 auto;
+}
+.card{perspective:700px;aspect-ratio:4/5;container-type:inline-size;background:none;padding:0;
+  transition:transform .8s cubic-bezier(.5,-.3,.7,.4),opacity .8s;}
+.card .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .5s}
+.card.open .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:12%;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.face.back{background:repeating-linear-gradient(45deg,#2b2b30 0 8px,#33333a 8px 16px);border:3px solid var(--pink2)}
+.face.back svg{width:62%;height:62%}
+.face.front{background:var(--card-front);color:#4a2236;transform:rotateY(180deg);border:3px solid var(--pink)}
+.face.front .emo{font-size:48cqw;line-height:1}
+.face.front .word{font-weight:800;font-size:17cqw;letter-spacing:0;text-align:center}
+.face.front img{width:100%;height:100%;object-fit:cover}
+.card:not(.open):not(.gone):hover .inner{transform:translateY(-3px)}
+.card.gone{transform:translateY(-130vh) rotate(18deg);opacity:0;pointer-events:none}
+.card.gone .face{box-shadow:0 0 22px var(--pink2)}
+.card.wrong .face.front{background:#ffd9e2}
+.msg{min-height:1.5em;margin-top:8px;color:var(--pink);font-size:.95rem}
+
+@media (max-width:600px){
+  .board{width:100%}
+  .hud .stat b{font-size:1.25rem}
+  .face{border-radius:10%}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Mašlička (SVG symbol) – používa sa na kartách, v pozadí aj na obrazovkách -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bow" viewBox="0 0 100 100">
+    <path d="M50 50 C28 18 4 22 6 48 C8 72 30 78 50 50Z" fill="#ff8fb3" stroke="#ffc2d6" stroke-width="3"/>
+    <path d="M50 50 C72 18 96 22 94 48 C92 72 70 78 50 50Z" fill="#ff8fb3" stroke="#ffc2d6" stroke-width="3"/>
+    <path d="M50 50 L28 84 L40 82 L50 60Z" fill="#ffc2d6"/>
+    <path d="M50 50 L72 84 L60 82 L50 60Z" fill="#ffc2d6"/>
+    <circle cx="50" cy="50" r="10" fill="#ffc2d6" stroke="#ff8fb3" stroke-width="3"/>
+    <path d="M18 40 Q26 36 34 44 M82 40 Q74 36 66 44" stroke="#ffc2d6" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+<div class="bows" id="bows"></div>
+
+<!-- ===== ÚVODNÁ OBRAZOVKA ===== -->
+<main id="start" class="screen active">
+  <div class="hero">
+    <svg class="bigbow"><use href="#bow"/></svg>
+    <h1>Animal Pexeso</h1>
+    <p>Nájdi dvojice: zviera a jeho anglický názov.</p>
+    <div class="emoji-row" aria-hidden="true">🦊 🐱 🐻</div>
+    <button class="btn" id="btnStart">SPUSTIŤ HRU</button>
+  </div>
+</main>
+
+<!-- ===== HRACIA OBRAZOVKA ===== -->
+<main id="game" class="screen">
+  <div class="hud">
+    <div class="stat"><small>Čas</small><b id="time">00:00</b></div>
+    <div class="stat"><small>Dvojice</small><b id="pairs">0/15</b></div>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="msg" id="msg"></div>
+</main>
+
+<!-- ===== KONCOVÁ OBRAZOVKA ===== -->
+<main id="end" class="screen">
+  <div class="hero">
+    <div id="endPic"></div>
+    <h1>Gratulujem, vyhral si!</h1>
+    <div class="stats">
+      <div class="stat"><small>Tvoj čas</small><b id="endTime">00:00</b></div>
+      <div class="stat"><small>Nájdené dvojice</small><b id="endPairs">15/15</b></div>
+    </div>
+    <div class="end-buttons">
+      <button class="btn" id="btnAgain">HRAŤ ZNOVA</button>
+      <button class="btn ghost" id="btnHome">DOMOV</button>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ===== A. DÁTA – tu môžeš meniť zvieratá, slovíčka a obrázky ===== */
+// word = anglický názov (veľkými písmenami), emoji = zviera,
+// img = voliteľná cesta k vlastnému obrázku (napr. "03_OBRAZKY/fox.jpg"); ak je prázdna, použije sa emoji.
+const ANIMALS = [
+  { word: "FOX",      emoji: "🦊", img: "" },
+  { word: "CAT",      emoji: "🐱", img: "" },
+  { word: "BEAR",     emoji: "🐻", img: "" },
+  { word: "DEER",     emoji: "🦌", img: "" },
+  { word: "RABBIT",   emoji: "🐰", img: "" },
+  { word: "DOG",      emoji: "🐶", img: "" },
+  { word: "LION",     emoji: "🦁", img: "" },
+  { word: "ELEPHANT", emoji: "🐘", img: "" },
+  { word: "GIRAFFE",  emoji: "🦒", img: "" },
+  { word: "PENGUIN",  emoji: "🐧", img: "" },
+  { word: "OWL",      emoji: "🦉", img: "" },
+  { word: "FROG",     emoji: "🐸", img: "" },
+  { word: "HORSE",    emoji: "🐴", img: "" },
+  { word: "PIG",      emoji: "🐷", img: "" },
+  { word: "TURTLE",   emoji: "🐢", img: "" }
+];
+const END_IMAGE = "";            // voliteľná cesta k obrázku na konci (ak je prázdna, zobrazí sa pohár)
+const MISMATCH_DELAY = 1000;     // ako dlho (ms) ostanú nesprávne karty otvorené
+const FLY_DELAY = 750;           // dĺžka odletu správnej dvojice (ms)
+
+/* ===== B. POMOCNÉ PREMENNÉ ===== */
+const $ = id => document.getElementById(id);
+let first = null, lock = false, found = 0, started = false, t0 = 0, timer = null, finalTime = "00:00";
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+}
+function fmt(ms){
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+// Fisher-Yates zmiešanie
+function shuffle(a){
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ===== C. TVORBA KARIET ===== */
+function makeCard(c){
+  const b = document.createElement("button");
+  b.className = "card";
+  b.type = "button";
+  b.dataset.key = c.key;       // spoločný kľúč dvojice
+  b.dataset.kind = c.kind;     // "img" alebo "word"
+  let front;
+  if(c.kind === "word") front = '<span class="word">' + c.animal.word + '</span>';
+  else if(c.animal.img) front = '<img src="' + c.animal.img + '" alt="' + c.animal.word + '">';
+  else front = '<span class="emo">' + c.animal.emoji + '</span>';
+  b.innerHTML = '<div class="inner"><div class="face back"><svg><use href="#bow"/></svg></div>' +
+                '<div class="face front">' + front + '</div></div>';
+  b.addEventListener("click", () => flip(b));
+  return b;
+}
+
+function newGame(){
+  clearInterval(timer);
+  first = null; lock = false; found = 0; started = false;
+  $("time").textContent = "00:00";
+  $("pairs").textContent = "0/" + ANIMALS.length;
+  $("msg").textContent = "";
+  const cards = [];
+  ANIMALS.forEach(a => {
+    cards.push({ key: a.word, kind: "img", animal: a });
+    cards.push({ key: a.word, kind: "word", animal: a });
+  });
+  const board = $("board");
+  board.innerHTML = "";
+  shuffle(cards).forEach(c => board.appendChild(makeCard(c)));
+  show("game");
+}
+
+/* ===== D. PRIEBEH HRY ===== */
+function startTimer(){
+  started = true;
+  t0 = Date.now();
+  timer = setInterval(() => { $("time").textContent = fmt(Date.now() - t0); }, 250);
+}
+
+function flip(card){
+  if(lock || card.classList.contains("open") || card.classList.contains("gone")) return;
+  if(!started) startTimer();           // čas začne bežať až pri prvej karte
+  card.classList.add("open");
+  if(!first){ first = card; return; }  // prvá karta ostáva otvorená
+
+  const second = card;
+  lock = true;                          // počas vyhodnotenia nejde klikať
+  const a = first;
+  first = null;
+  const isPair = a.dataset.key === second.dataset.key && a.dataset.kind !== second.dataset.kind;
+  if(isPair){
+    $("msg").textContent = "Správne! " + a.dataset.key;
+    setTimeout(() => {
+      a.classList.add("gone"); second.classList.add("gone");
+      found++;
+      $("pairs").textContent = found + "/" + ANIMALS.length;
+      lock = false;
+      if(found === ANIMALS.length) setTimeout(finish, FLY_DELAY);
+    }, 500);
+  } else {
+    $("msg").textContent = "To nie je dvojica, skús znova.";
+    setTimeout(() => {
+      a.classList.remove("open"); second.classList.remove("open");
+      lock = false;
+    }, MISMATCH_DELAY);
+  }
+}
+
+function finish(){
+  clearInterval(timer);
+  finalTime = fmt(Date.now() - t0);
+  $("endTime").textContent = finalTime;
+  $("endPairs").textContent = found + "/" + ANIMALS.length;
+  $("endPic").innerHTML = END_IMAGE ? '<img class="end-img" src="' + END_IMAGE + '" alt="">' : '<div class="trophy">🏆</div>';
+  show("end");
+}
+
+/* ===== E. TLAČIDLÁ ===== */
+$("btnStart").addEventListener("click", newGame);
+$("btnAgain").addEventListener("click", newGame);
+$("btnHome").addEventListener("click", () => { clearInterval(timer); show("start"); });
+
+/* ===== F. OZDOBNÉ MAŠLIČKY V POZADÍ ===== */
+(function(){
+  const box = $("bows");
+  for(let i = 0; i < 14; i++){
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.innerHTML = '<use href="#bow"/>';
+    s.setAttribute("viewBox", "0 0 100 100");
+    s.style.left = (Math.random() * 94) + "%";
+    s.style.top = (Math.random() * 92) + "%";
+    s.style.animationDelay = (-Math.random() * 9) + "s";
+    s.style.transform = "scale(" + (0.6 + Math.random() * 1.1) + ")";
+    box.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>

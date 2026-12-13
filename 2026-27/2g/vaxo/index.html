@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Popcat Duck</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* 1. VIZUÁL A DIZAJN (Retro štýl) */
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #7ec0ee 0%, #7ec0ee 70%, #55a055 70%, #55a055 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Úvodná obrazovka */
+        #start-screen {
+            position: absolute;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.3);
+            width: 100%;
+            height: 100%;
+        }
+
+        h1.title {
+            font-size: 5rem;
+            color: #ffeb3b;
+            text-shadow: 4px 4px #000;
+            margin-bottom: 2rem;
+            letter-spacing: 4px;
+        }
+
+        .btn-play {
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 15px 40px;
+            background-color: #4CAF50;
+            color: white;
+            border: 4px solid #fff;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 6px #2e7d32;
+            transition: all 0.1s ease;
+        }
+
+        .btn-play:hover {
+            background-color: #45a049;
+        }
+
+        .btn-play:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px #2e7d32;
+        }
+
+        /* Herná plocha (skrytá kým sa neklikne PLAY) */
+        #game-area {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Skóre v pravom hornom rohu */
+        #score-board {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px #000;
+            z-index: 5;
+        }
+
+        /* Kačka a jej animácia */
+        .duck-wrapper {
+            position: relative;
+            cursor: pointer;
+            animation: floatDuck 2s ease-in-out infinite;
+        }
+
+        @keyframes floatDuck {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(1deg); }
+        }
+
+        /* CSS Fallback pre kačku (ak chýbajú obrázky) */
+        .duck-fallback {
+            width: 220px;
+            height: 180px;
+            background-color: #ffeb3b;
+            border: 4px solid #000;
+            border-radius: 50% 50% 40% 40%;
+            position: relative;
+            box-shadow: inset -15px -15px 0px rgba(0,0,0,0.1);
+        }
+
+        /* Zobák */
+        .duck-fallback .beak {
+            position: absolute;
+            width: 70px;
+            height: 40px;
+            background-color: #ff9800;
+            border: 4px solid #000;
+            border-radius: 10px;
+            left: 140px;
+            top: 70px;
+            transition: transform 0.05s;
+        }
+
+        /* Oko */
+        .duck-fallback .eye {
+            position: absolute;
+            width: 20px;
+            height: 25px;
+            background-color: #000;
+            border-radius: 50%;
+            left: 120px;
+            top: 40px;
+        }
+
+        /* Štruktúra pre reálne obrázky (Priečinok 03_OBRAZKY) */
+        .duck-img {
+            display: none; /* Skryté, kým sa nenačítajú obrázky, prepína sa cez JS */
+            width: 320px; max-width: 90vw; height: auto; aspect-ratio: 1 / 1; border-radius: 24px; object-fit: contain; box-shadow: 0 6px 18px rgba(0,0,0,.35);
+        }
+
+        /* QUACK text efekt */
+        #quack-text {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ff5722;
+            text-shadow: 2px 2px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.05s ease;
+        }
+
+        /* Branding v pravom dolnom rohu */
+        .footer-branding {
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-shadow: 1px 1px #000;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Úvodná obrazovka -->
+        <div id="start-screen">
+            <h1 class="title">DUCK</h1>
+            <button class="btn-play" id="play-btn">PLAY</button>
+        </div>
+
+        <!-- Herná plocha -->
+        <div id="game-area">
+            <div id="score-board">Skóre: <span id="score">0</span></div>
+
+            <div class="duck-wrapper" id="duck">
+                <div id="quack-text">QUACK!</div>
+                
+                <!-- Fallback CSS kačka (funguje hneď) -->
+                <div class="duck-fallback" id="duck-css">
+                    <div class="eye"></div>
+                    <div class="beak" id="duck-beak"></div>
+                </div>
+
+                <!-- Príprava na reálne obrázky z priečinka 03_OBRAZKY -->
+                <!-- Ak vytvoríš priečinok 03_OBRAZKY a vložíš tam closed.png a open.png, kód ich automaticky použije -->
+                <img src="03_OBRAZKY/closed.jpg" class="duck-img" id="duck-closed" alt="Kačka zatvorená">
+                <img src="03_OBRAZKY/open.jpg" class="duck-img" id="duck-open" alt="Kačka otvorená">
+            </div>
+        </div>
+
+        <!-- Branding -->
+        <div class="footer-branding">Vytvorené s pomocou AI · <a href="zdroje.html" style="color:inherit">O obrázkoch</a></div>
+    </div>
+
+    <script>
+        const playBtn = document.getElementById('play-btn');
+        const startScreen = document.getElementById('start-screen');
+        const gameArea = document.getElementById('game-area');
+        const duck = document.getElementById('duck');
+        const scoreDisplay = document.getElementById('score');
+        const quackText = document.getElementById('quack-text');
+        
+        // Elementy pre grafiku
+        const duckCss = document.getElementById('duck-css');
+        const duckBeak = document.getElementById('duck-beak');
+        const duckClosed = document.getElementById('duck-closed');
+        const duckOpen = document.getElementById('duck-open');
+
+        let score = 0;
+        let useImages = false;
+        let quackTimeout = null;
+
+        // Kontrola, či existujú externé obrázky (voliteľné)
+        // Aplikácia funguje primárne s CSS grafikou, ak obrázky chýbajú.
+        window.addEventListener('DOMContentLoaded', () => {
+            const testImg = new Image();
+            testImg.onload = () => {
+                useImages = true;
+                duckCss.style.display = 'none';
+                duckClosed.style.display = 'block';
+            };
+            testImg.onerror = () => {
+                useImages = false; // Použije sa CSS kačka
+            };
+            testImg.src = '03_OBRAZKY/closed.jpg';
+        });
+
+        // Spustenie hry po kliknutí na PLAY
+        playBtn.addEventListener('click', () => {
+            startScreen.style.display = 'none';
+            gameArea.style.display = 'flex';
+        });
+
+        // Mechanika klikania na kačku (podpora pre myš aj dotykové obrazovky)
+        function triggerQuack(e) {
+            e.preventDefault();
+            score++;
+            scoreDisplay.textContent = score;
+
+            // Zmena vzhľadu kačky (otvorenie zobáka)
+            if (useImages) {
+                duckClosed.style.display = 'none';
+                duckOpen.style.display = 'block';
+            } else {
+                duckBeak.style.transform = 'scaleY(0.5) translateY(15px)';
+            }
+
+            // Zobrazenie nápisu QUACK
+            quackText.style.opacity = '1';
+
+            // Zrušenie predchádzajúceho časovača ak sa kliká veľmi rýchlo
+            if (quackTimeout) clearTimeout(quackTimeout);
+
+            // Vrátenie do pôvodného stavu po 0.15 sekundy
+            quackTimeout = setTimeout(() => {
+                if (useImages) {
+                    duckOpen.style.display = 'none';
+                    duckClosed.style.display = 'block';
+                } else {
+                    duckBeak.style.transform = 'none';
+                }
+                quackText.style.opacity = '0';
+            }, 150);
+        }
+
+        duck.addEventListener('mousedown', triggerQuack);
+        duck.addEventListener('touchstart', triggerQuack);
+    </script>
+</body>
+</html>

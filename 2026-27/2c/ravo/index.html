@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- TU MÔŽEŠ ZMENIŤ NÁZOV V ZÁLOŽKE PREHLIADAČA -->
+    <title>Hudobné pexeso</title>
+
+    <style>
+        /* =====================================================================
+           1. FAREBNÁ PALETA A NASTAVENIA (TU MÔŽEŠ ĽAHKO MENIŤ FARBY)
+           ===================================================================== */
+        :root {
+            --farba-pozadia: #f4f6f9;          /* Pokojná svetlosivá farba pozadia stránky */
+            --farba-textu: #2c3e50;            /* Tmavomodro-sivá farba hlavného textu */
+            --farba-biela: #ffffff;            /* Biela farba pre okraje kariet a panely */
+            
+            /* Farby lícovej strany kartičiek (8 modrých a 8 ružových) */
+            --karta-modra: #d8ebfa;            /* Jemná svetlomodrá */
+            --karta-ruzova: #fce1e8;           /* Jemná pastelová ružová */
+            
+            /* Farby rubovej (otočenej) strany kartičiek */
+            --rub-pozadie: #e6ecf2;            /* Neutrálne pozadie rubu karty */
+            --rub-vzor: #a3b8cc;               /* Farba jemných skíc kvetov */
+            
+            --tlacidlo-farba: #5c85d6;         /* Farba tlačidla "Spustiť znova" */
+            --tlacidlo-hover: #466bb5;         /* Farba tlačidla po nabehnutí myšou */
+        }
+
+        /* =====================================================================
+           2. ZÁKLADNÉ ROZLOŽENIE STRÁNKY
+           ===================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--farba-pozadia);
+            color: var(--farba-textu);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px 15px 130px 15px; /* Spodný okraj necháva miesto pre lištu */
+        }
+
+        /* Hlavička s názvom hry a počítadlom párov */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .stav-hry {
+            font-size: 1.2rem;
+            font-weight: 600;
+            background-color: var(--farba-biela);
+            padding: 8px 20px;
+            border-radius: 20px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+            display: inline-block;
+        }
+
+        /* =====================================================================
+           3. HRACIA PLOCHA (MRIEŽKA 4x4)
+           ===================================================================== */
+        .hracia-plocha {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Miesto v mriežke – zabezpečí, že po zmiznutí karty sa ostatné neposunú */
+        .slot-karty {
+            aspect-ratio: 3 / 4; /* Pomer strán ako klasická hracia karta */
+            perspective: 1000px; /* Umožňuje 3D efekt otočenia */
+        }
+
+        /* =====================================================================
+           4. DIZAJN A ANIMÁCIA KARTIČKY
+           ===================================================================== */
+        .karta {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease, opacity 0.4s ease;
+            cursor: pointer;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .karta:hover:not(.otocena) {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+        }
+
+        /* Otočená karta */
+        .karta.otocena {
+            transform: rotateY(180deg);
+            cursor: default;
+        }
+
+        /* Karta, ktorá už našla svoj pár a zmizne z plochy */
+        .karta.najdena {
+            opacity: 0;
+            pointer-events: none;
+            transform: rotateY(180deg) scale(0.8);
+        }
+
+        /* Spoločné vlastnosti pre prednú aj zadnú stranu karty */
+        .strana-karty {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            border: 6px solid var(--farba-biela); /* Klasický biely okraj karty */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        /* RUBOVÁ STRANA (neotočená karta so skicou kvetov) */
+        .rub {
+            background-color: var(--rub-pozadie);
+            /* Jemný SVG vzor kvetinovej skice vložený priamo v CSS (funguje aj offline) */
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%239bb0c4' stroke-width='1.2'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3Cpath d='M30 26 C27 18, 33 18, 30 26'/%3E%3Cpath d='M30 34 C27 42, 33 42, 30 34'/%3E%3Cpath d='M26 30 C18 27, 18 33, 26 30'/%3E%3Cpath d='M34 30 C42 27, 42 33, 34 30'/%3E%3Cpath d='M27 27 C20 20, 24 16, 27 27'/%3E%3Cpath d='M33 33 C40 40, 36 44, 33 33'/%3E%3Cpath d='M33 27 C40 20, 44 24, 33 27'/%3E%3Cpath d='M27 33 C20 40, 16 36, 27 33'/%3E%3C/g%3E%3C/svg%3E");
+            background-size: 55px 55px;
+        }
+
+        /* LÍCOVÁ STRANA (obsah karty) */
+        .lic {
+            transform: rotateY(180deg);
+        }
+
+        /* Farebné rozlíšenie kariet (8 modrých, 8 ružových) */
+        .lic.modra {
+            background-color: var(--karta-modra);
+        }
+
+        .lic.ruzova {
+            background-color: var(--karta-ruzova);
+        }
+
+        /* Štítok na karte (INTERPRET / ALBUM / HIT) */
+        .typ-stitok {
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            opacity: 0.65;
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+
+        /* Hlavný text na karte */
+        .text-karty {
+            font-size: 0.92rem;
+            font-weight: 700;
+            line-height: 1.2;
+            word-break: break-word;
+        }
+
+        /* Doplnkové meno interpreta na kartičke albumu/skladby */
+        .podtext-karty {
+            font-size: 0.72rem;
+            font-weight: 600;
+            opacity: 0.8;
+            margin-top: 4px;
+            line-height: 1.15;
+        }
+
+        /* Obrázok na karte (aktivuje sa neskôr v JavaScripte) */
+        .obrazok-karty {
+            width: 100%;
+            height: 55%;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 4px;
+        }
+
+        /* =====================================================================
+           5. SPODNÁ LIŠTA S NÁJDENÝMI PÁRMI (DRŽIAK)
+           ===================================================================== */
+        .spodna-lista {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 95px;
+            background-color: rgba(255, 255, 255, 0.92);
+            border-top: 2px solid #dce3ec;
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 18px;
+            padding: 0 15px;
+            overflow-x: auto; /* Umožní posúvanie na malých mobiloch */
+            z-index: 10;
+        }
+
+        /* Dvojica kariet zasunutá v spodnej lište */
+        .najdeny-par-skupina {
+            display: flex;
+            gap: 4px;
+            /* Posunutie nadol, aby trčala iba horná polovica kariet */
+            transform: translateY(45px);
+            transition: transform 0.4s ease;
+        }
+
+        .najdeny-par-skupina:hover {
+            transform: translateY(15px); /* Po nabehnutí myšou sa karta trochu vysunie */
+        }
+
+        .mini-karta {
+            width: 78px;
+            height: 100px;
+            border-radius: 8px;
+            border: 4px solid var(--farba-biela);
+            box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.12);
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            text-align: center;
+            font-size: 0.65rem;
+            font-weight: bold;
+            line-height: 1.1;
+            overflow: hidden;
+        }
+
+        .mini-karta.modra { background-color: var(--karta-modra); }
+        .mini-karta.ruzova { background-color: var(--karta-ruzova); }
+
+        .mini-karta img {
+            width: 100%;
+            height: 36px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-bottom: 2px;
+        }
+
+        .mini-podtext {
+            font-size: 0.55rem;
+            font-weight: 600;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        /* =====================================================================
+           6. OBRAZOVKA PO VÝHRE (GRATULÁCIA)
+           ===================================================================== */
+        .vyhra-okno {
+            display: none; /* Predvolene skryté */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(44, 62, 80, 0.65);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .vyhra-obsah {
+            background-color: var(--farba-biela);
+            padding: 35px 40px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .vyhra-obsah h2 {
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+            color: var(--farba-textu);
+        }
+
+        .vyhra-obsah p {
+            font-size: 1.15rem;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .tlacidlo-restart {
+            background-color: var(--tlacidlo-farba);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .tlacidlo-restart:hover {
+            background-color: var(--tlacidlo-hover);
+        }
+
+        /* Prispôsobenie pre menšie obrazovky (mobily) */
+        @media (max-width: 500px) {
+            .hracia-plocha {
+                gap: 8px;
+            }
+            .strana-karty {
+                border-width: 4px;
+                padding: 4px;
+            }
+            .text-karty {
+                font-size: 0.75rem;
+            }
+            .podtext-karty {
+                font-size: 0.62rem;
+            }
+            .typ-stitok {
+                font-size: 0.52rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =====================================================================
+         HTML ŠTRUKTÚRA APLIKÁCIE (TU MÔŽEŠ MENIŤ NADPISY A TEXTY)
+         ===================================================================== -->
+    <header>
+        <h1>Hudobné pexeso</h1>
+        <div class="stav-hry" id="pocitadlo-parov">Nájdené páry: 0 / 8</div>
+    </header>
+
+    <!-- Mriežka 4x4, do ktorej JavaScript vygeneruje 16 kartičiek -->
+    <main class="hracia-plocha" id="hracia-plocha"></main>
+
+    <!-- Spodná lišta, kam sa ukladajú nájdené dvojice -->
+    <footer class="spodna-lista" id="spodna-lista" title="Tu sa ukladajú nájdené páry"></footer>
+
+    <!-- Okno s gratuláciou na konci hry -->
+    <div class="vyhra-okno" id="vyhra-okno">
+        <div class="vyhra-obsah">
+            <h2>Gratulujeme! 🎉</h2>
+            <p id="vysledny-text">Našiel si všetky hudobné páry!</p>
+            <button class="tlacidlo-restart" onclick="spustitNovuHru()">Spustiť znova</button>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. NASTAVENIE OBRÁZKOV (PREPÍNAČ PRE NESKORŠIE DOPLNENIE)
+           ===================================================================== */
+        // Ak chceš neskôr pridať obrázky z priečinka "03_OBRAZKY",
+        // zmeň hodnotu "false" na "true" (bez úvodzoviek).
+        // Mená interpretov aj albumov/skladieb zostanú zobrazené v oboch prípadoch.
+        const POUZIT_OBRAZKY = true;
+
+
+        /* =====================================================================
+           2. ÚDAJE DO HRY – 8 PÁROV (16 KARTIČIEK)
+           =====================================================================
+           Každý objekt predstavuje jeden pár (parId: 1 až 8).
+           Môžeš tu ľahko prepísať mená interpretov, názvy albumov/skladieb aj cesty k obrázkom.
+        */
+        const ZOZNAM_PAROV = [
+            {
+                parId: 1,
+                interpret: { nazov: "Luna Flow", obrazok: "03_OBRAZKY/interpret1.jpg" },
+                album:     { nazov: "Silver Tide", obrazok: "03_OBRAZKY/album1.jpg" }
+            },
+            {
+                parId: 2,
+                interpret: { nazov: "Mr. Rhythm", obrazok: "03_OBRAZKY/interpret2.jpg" },
+                album:     { nazov: "Gear Groove", obrazok: "03_OBRAZKY/album2.jpg" }
+            },
+            {
+                parId: 3,
+                interpret: { nazov: "Pixel Pop", obrazok: "03_OBRAZKY/interpret3.jpg" },
+                album:     { nazov: "Star Burst", obrazok: "03_OBRAZKY/album3.jpg" }
+            },
+            {
+                parId: 4,
+                interpret: { nazov: "Aurora Beats", obrazok: "03_OBRAZKY/interpret4.jpg" },
+                album:     { nazov: "Northern Lights", obrazok: "03_OBRAZKY/album4.jpg" }
+            },
+            {
+                parId: 5,
+                interpret: { nazov: "Captain Vinyl", obrazok: "03_OBRAZKY/interpret5.jpg" },
+                album:     { nazov: "Sunset Record", obrazok: "03_OBRAZKY/album5.jpg" }
+            },
+            {
+                parId: 6,
+                interpret: { nazov: "Neon Fox", obrazok: "03_OBRAZKY/interpret6.jpg" },
+                album:     { nazov: "Midnight Neon", obrazok: "03_OBRAZKY/album6.jpg" }
+            },
+            {
+                parId: 7,
+                interpret: { nazov: "Echo Bear", obrazok: "03_OBRAZKY/interpret7.jpg" },
+                album:     { nazov: "Sound Waves", obrazok: "03_OBRAZKY/album7.jpg" }
+            },
+            {
+                // 8. pár do počtu pre mriežku 4x4 (môžeš ho ľubovoľne zmeniť)
+                parId: 8,
+                interpret: { nazov: "Velvet Owl", obrazok: "03_OBRAZKY/interpret8.jpg" },
+                album:     { nazov: "Blue Night Sax", obrazok: "03_OBRAZKY/album8.jpg" }
+            }
+        ];
+
+
+        /* =====================================================================
+           3. PREMENNÉ PRE STAV HRY (NEMUSIŠ MENIŤ)
+           ===================================================================== */
+        let otocenaKarta1 = null;
+        let otocenaKarta2 = null;
+        let uzamknutaPlocha = false; // Zabráni klikaniu, kým sa vyhodnocuje pár
+        let najdenePary = 0;
+        let pocetPokusov = 0;        // Počíta sa na pozadí, zobrazí sa až na konci
+
+
+        /* =====================================================================
+           4. POMOCNÁ FUNKCIA NA NÁHODNÉ PREMIEŠANIE POLA
+           ===================================================================== */
+        function premiesajPole(pole) {
+            for (let i = pole.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pole[i], pole[j]] = [pole[j], pole[i]];
+            }
+            return pole;
+        }
+
+
+        /* =====================================================================
+           5. SPUSTENIE A VYGENEROVANIE NOVEJ HRY
+           ===================================================================== */
+        function spustitNovuHru() {
+            // Resetovanie hodnôt
+            otocenaKarta1 = null;
+            otocenaKarta2 = null;
+            uzamknutaPlocha = false;
+            najdenePary = 0;
+            pocetPokusov = 0;
+
+            // Skrytie výherného okna a vyčistenie plochy aj spodnej lišty
+            document.getElementById("vyhra-okno").style.display = "none";
+            document.getElementById("spodna-lista").innerHTML = "";
+            aktualizujPocitadlo();
+
+            // Pripravíme zoznam 16 kartičiek (8 interpretov + 8 albumov/skladieb)
+            let vsetkyKarty = [];
+            ZOZNAM_PAROV.forEach(polozka => {
+                vsetkyKarty.push({
+                    parId: polozka.parId,
+                    typ: "Interpret",
+                    nazov: polozka.interpret.nazov,
+                    menoInterpreta: polozka.interpret.nazov,
+                    obrazok: polozka.interpret.obrazok
+                });
+                vsetkyKarty.push({
+                    parId: polozka.parId,
+                    typ: "Album / Hit",
+                    nazov: polozka.album.nazov,
+                    menoInterpreta: polozka.interpret.nazov,
+                    obrazok: polozka.album.obrazok
+                });
+            });
+
+            // Pripravíme pole 16 farieb: presne 8 modrých a 8 ružových, a premiešame ich
+            let farbyKariet = [
+                "modra", "modra", "modra", "modra", "modra", "modra", "modra", "modra",
+                "ruzova", "ruzova", "ruzova", "ruzova", "ruzova", "ruzova", "ruzova", "ruzova"
+            ];
+            premiesajPole(farbyKariet);
+
+            // Priradíme každej karte náhodnú farbu (modrú alebo ružovú)
+            vsetkyKarty.forEach((karta, index) => {
+                karta.farba = farbyKariet[index];
+            });
+
+            // Premiešame poradie všetkých 16 kartičiek
+            premiesajPole(vsetkyKarty);
+
+            // Vykreslíme kartičky do mriežky 4x4
+            const hraciaPlocha = document.getElementById("hracia-plocha");
+            hraciaPlocha.innerHTML = "";
+
+            vsetkyKarty.forEach(udajeKarty => {
+                // Slot udržiava miesto v mriežke aj po zmiznutí karty
+                const slot = document.createElement("div");
+                slot.className = "slot-karty";
+
+                const kartaElement = document.createElement("div");
+                kartaElement.className = "karta";
+                
+                // Uložíme si údaje priamo do HTML elementu karty
+                kartaElement.dataset.parId = udajeKarty.parId;
+                kartaElement.dataset.typ = udajeKarty.typ;
+                kartaElement.dataset.nazov = udajeKarty.nazov;
+                kartaElement.dataset.interpret = udajeKarty.menoInterpreta;
+                kartaElement.dataset.obrazok = udajeKarty.obrazok;
+                kartaElement.dataset.farba = udajeKarty.farba;
+
+                // Pri albume/skladbe pridáme podtext s menom interpreta, aby tam zostalo
+                const podtextHTML = udajeKarty.typ === "Album / Hit"
+                    ? `<div class="podtext-karty">Interpret: ${udajeKarty.menoInterpreta}</div>`
+                    : "";
+
+                const obrazokHTML = POUZIT_OBRAZKY
+                    ? `<img src="${udajeKarty.obrazok}" alt="${udajeKarty.nazov}" class="obrazok-karty">`
+                    : "";
+
+                const obsahLica = `
+                    ${obrazokHTML}
+                    <div class="typ-stitok">${udajeKarty.typ}</div>
+                    <div class="text-karty">${udajeKarty.nazov}</div>
+                    ${podtextHTML}
+                `;
+
+                kartaElement.innerHTML = `
+                    <div class="strana-karty rub"></div>
+                    <div class="strana-karty lic ${udajeKarty.farba}">
+                        ${obsahLica}
+                    </div>
+                `;
+
+                // Po kliknutí na kartu spustíme funkciu otočenia
+                kartaElement.addEventListener("click", () => klikNaKartu(kartaElement));
+
+                slot.appendChild(kartaElement);
+                hraciaPlocha.appendChild(slot);
+            });
+        }
+
+
+        /* =====================================================================
+           6. LOGIKA KLIKNUTIA A VYHODNOTENIA PÁRU
+           ===================================================================== */
+        function klikNaKartu(karta) {
+            // Ak je plocha uzamknutá, karta je už otočená alebo už bola nájdená, nerobíme nič
+            if (uzamknutaPlocha || karta.classList.contains("otocena") || karta.classList.contains("najdena")) {
+                return;
+            }
+
+            // Otočíme kartu lícovou stranou nahor
+            karta.classList.add("otocena");
+
+            if (!otocenaKarta1) {
+                // Hráč otočil prvú kartu
+                otocenaKarta1 = karta;
+            } else {
+                // Hráč otočil druhú kartu -> vyhodnotíme pokus
+                otocenaKarta2 = karta;
+                uzamknutaPlocha = true;
+                pocetPokusov++; // Pripočítame pokus na pozadí
+
+                skontrolujZhodu();
+            }
+        }
+
+        function skontrolujZhodu() {
+            const jeZhoda = otocenaKarta1.dataset.parId === otocenaKarta2.dataset.parId;
+
+            if (jeZhoda) {
+                // SPRÁVNY PÁR: Chvíľu necháme hráča pozrieť sa na dvojicu, potom ju presunieme na spodnú lištu
+                setTimeout(() => {
+                    otocenaKarta1.classList.add("najdena");
+                    otocenaKarta2.classList.add("najdena");
+
+                    pridajParNaSpodnuListu(otocenaKarta1, otocenaKarta2);
+
+                    najdenePary++;
+                    aktualizujPocitadlo();
+                    resetujVyber();
+
+                    // Ak hráč našiel všetkých 8 párov, zobrazíme gratuláciu
+                    if (najdenePary === ZOZNAM_PAROV.length) {
+                        setTimeout(zobrazVyhru, 400);
+                    }
+                }, 650);
+            } else {
+                // NESPRÁVNY PÁR: Po krátkej chvíľke otočíme obe karty späť
+                setTimeout(() => {
+                    otocenaKarta1.classList.remove("otocena");
+                    otocenaKarta2.classList.remove("otocena");
+                    resetujVyber();
+                }, 1000);
+            }
+        }
+
+        function resetujVyber() {
+            otocenaKarta1 = null;
+            otocenaKarta2 = null;
+            uzamknutaPlocha = false;
+        }
+
+        function aktualizujPocitadlo() {
+            document.getElementById("pocitadlo-parov").textContent = `Nájdené páry: ${najdenePary} / ${ZOZNAM_PAROV.length}`;
+        }
+
+
+        /* =====================================================================
+           7. PRESUN NÁJDENÉHO PÁRU NA SPODNÚ LIŠTU
+           ===================================================================== */
+        function pridajParNaSpodnuListu(karta1, karta2) {
+            const spodnaLista = document.getElementById("spodna-lista");
+            
+            const skupina = document.createElement("div");
+            skupina.className = "najdeny-par-skupina";
+
+            // Vytvoríme zmenšenú kópiu oboch kariet do spodného držiaka
+            [karta1, karta2].forEach(karta => {
+                const miniKarta = document.createElement("div");
+                miniKarta.className = `mini-karta ${karta.dataset.farba}`;
+
+                const obrazokMini = POUZIT_OBRAZKY
+                    ? `<img src="${karta.dataset.obrazok}" alt="${karta.dataset.nazov}">`
+                    : "";
+
+                const podtextMini = karta.dataset.typ === "Album / Hit"
+                    ? `<div class="mini-podtext">${karta.dataset.interpret}</div>`
+                    : "";
+
+                miniKarta.innerHTML = `
+                    ${obrazokMini}
+                    <span>${karta.dataset.nazov}</span>
+                    ${podtextMini}
+                `;
+
+                skupina.appendChild(miniKarta);
+            });
+
+            spodnaLista.appendChild(skupina);
+        }
+
+
+        /* =====================================================================
+           8. ZOBRAZENIE GRATULÁCIE NA KONCI HRY
+           ===================================================================== */
+        function zobrazVyhru() {
+            const vyslednyText = document.getElementById("vysledny-text");
+            vyslednyText.innerHTML = `Úspešne si spojil všetkých 8 interpretov s ich albumami.<br><br>Celkový počet pokusov: <strong>${pocetPokusov}</strong>`;
+            document.getElementById("vyhra-okno").style.display = "flex";
+        }
+
+        // Automatické spustenie hry po načítaní stránky
+        spustitNovuHru();
+    </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html" style="color:inherit">O obrázkoch</a></p>
+</body>
+</html>

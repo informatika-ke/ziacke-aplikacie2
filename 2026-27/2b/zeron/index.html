@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOVIEQUIZ</title>
+  <style>
+    /* ZÁKLADNÉ FARBY – zachované presne podľa pôvodnej šablóny */
+    :root {
+      --blue: #a9dcf5;
+      --blue-dark: #5bb8e8;
+      --black: #17191d;
+      --white: #ffffff;
+      --gray: #68717c;
+      --light-gray: #eef2f5;
+      --yellow: #ffd75e;
+      --green: #bcebc8;
+      --green-dark: #247a43;
+      --red: #ffd0d0;
+      --red-dark: #b32626;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--black);
+      background:
+        radial-gradient(circle at 12% 15%, rgba(255,255,255,.9) 0 3px, transparent 4px),
+        radial-gradient(circle at 85% 78%, rgba(255,255,255,.75) 0 4px, transparent 5px),
+        linear-gradient(135deg, #d9f1ff, var(--blue));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 760px;
+      min-height: 560px;
+      padding: 34px;
+      border: 3px solid var(--black);
+      border-radius: 28px;
+      background: var(--white);
+      box-shadow: 10px 12px 0 rgba(23,25,29,.16);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app::before, .app::after {
+      content: "✦";
+      position: absolute;
+      color: var(--yellow);
+      font-size: 32px;
+      pointer-events: none;
+    }
+    .app::before { top: 18px; right: 28px; }
+    .app::after { bottom: 18px; left: 24px; }
+
+    .screen {
+      display: none;
+      animation: fadeSlideIn 0.28s ease-out;
+    }
+    .screen.active { display: block; }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sound-toggle {
+      position: absolute;
+      top: 18px;
+      left: 22px;
+      background: var(--light-gray);
+      border: 2px solid var(--black);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .sound-toggle:hover {
+      background: var(--blue);
+      transform: scale(1.05);
+    }
+
+    .film-strip {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      margin: 0 auto 20px;
+      width: fit-content;
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: var(--black);
+    }
+    .film-strip span {
+      width: 13px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--white);
+    }
+
+    .clapper {
+      width: 90px;
+      margin: 8px auto 16px;
+      text-align: center;
+      font-size: 54px;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+    .clapper:hover {
+      transform: rotate(-8deg) scale(1.08);
+    }
+
+    h1 {
+      margin: 8px 0;
+      text-align: center;
+      font-size: clamp(2.5rem, 8vw, 4.4rem);
+      letter-spacing: 4px;
+      font-weight: 900;
+    }
+    h1 span { color: var(--blue-dark); }
+
+    .subtitle {
+      text-align: center;
+      color: var(--gray);
+      font-size: 1.05rem;
+      line-height: 1.6;
+      max-width: 500px;
+      margin: 14px auto 28px;
+    }
+
+    .main-button, .next-button {
+      display: block;
+      width: 100%;
+      max-width: 330px;
+      margin: 22px auto 0;
+      padding: 16px 22px;
+      border: 3px solid var(--black);
+      border-radius: 14px;
+      background: var(--yellow);
+      color: var(--black);
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 4px 5px 0 var(--black);
+      transition: transform .12s, box-shadow .12s;
+    }
+    .main-button:hover, .next-button:hover {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 3px 0 var(--black);
+    }
+    .main-button:active, .next-button:active {
+      transform: translate(4px, 5px);
+      box-shadow: 0 0 0 var(--black);
+    }
+
+    .question-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 26px 0 18px;
+    }
+    .question-number {
+      padding: 9px 14px;
+      border-radius: 20px;
+      background: var(--blue);
+      font-size: .85rem;
+      font-weight: 800;
+      letter-spacing: .5px;
+    }
+    .mini-film { font-size: 1.5rem; }
+
+    .progress {
+      height: 9px;
+      margin-bottom: 22px;
+      overflow: hidden;
+      border-radius: 20px;
+      background: var(--light-gray);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: var(--blue-dark);
+      transition: width .35s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    /* Zarámovaná oblasť pre ilustrovanú filmovú scénu */
+    .image-area {
+      height: 245px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      border: 3px solid var(--black);
+      border-radius: 18px;
+      background: #10141a;
+      margin-bottom: 20px;
+      box-shadow: 4px 5px 0 rgba(23,25,29,.12);
+    }
+    .scene-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.4s ease;
+    }
+    .image-area:hover .scene-container {
+      transform: scale(1.02);
+    }
+    .scene-container svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hint-label {
+      margin: 0 0 8px;
+      color: var(--blue-dark);
+      font-size: .8rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+    .hint {
+      margin: 0 0 20px;
+      font-size: 1.08rem;
+      line-height: 1.55;
+    }
+
+    .answers {
+      display: grid;
+      gap: 11px;
+    }
+    .answer {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid #d6dde3;
+      border-radius: 12px;
+      background: var(--white);
+      color: var(--black);
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: background .15s, border-color .15s, transform .1s;
+    }
+    .answer:hover:not(:disabled) {
+      border-color: var(--blue-dark);
+      background: #f0f9ff;
+      transform: translateX(3px);
+    }
+    .answer:disabled { cursor: default; opacity: 1; }
+    .answer.correct {
+      background: var(--green);
+      border-color: var(--green-dark);
+      color: #155b2e;
+    }
+    .answer.wrong {
+      background: var(--red);
+      border-color: var(--red-dark);
+      color: #8e1e1e;
+    }
+    .key-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--light-gray);
+      border: 1px solid #cbd5e1;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--gray);
+      flex-shrink: 0;
+    }
+    .answer.correct .key-badge {
+      background: var(--green-dark);
+      color: var(--white);
+      border-color: var(--green-dark);
+    }
+    .answer.wrong .key-badge {
+      background: var(--red-dark);
+      color: var(--white);
+      border-color: var(--red-dark);
+    }
+
+    .feedback {
+      display: none;
+      margin-top: 17px;
+      padding: 13px 15px;
+      border-radius: 12px;
+      font-weight: 700;
+      line-height: 1.45;
+      animation: fadeSlideIn 0.2s ease-out;
+    }
+    .feedback.show { display: block; }
+    .feedback.good { background: var(--green); color: #155b2e; }
+    .feedback.bad { background: var(--red); color: #8e1e1e; }
+
+    .next-button { display: none; background: var(--blue); }
+    .next-button.show { display: block; }
+
+    .result-icon {
+      text-align: center;
+      font-size: 4rem;
+      margin: 25px 0 8px;
+      animation: popBounce 0.5s ease;
+    }
+    @keyframes popBounce {
+      0% { transform: scale(0.5); }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+    .result-score {
+      margin: 12px 0;
+      text-align: center;
+      font-size: clamp(2.7rem, 8vw, 4.2rem);
+      font-weight: 900;
+    }
+    .result-score span { color: var(--blue-dark); }
+    .result-details {
+      text-align: center;
+      color: var(--gray);
+      line-height: 1.6;
+    }
+    .rating {
+      margin: 22px auto;
+      max-width: 480px;
+      padding: 17px;
+      border-radius: 15px;
+      background: #fff6d9;
+      border: 2px solid var(--black);
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+
+    .footer-note {
+      margin-top: 28px;
+      text-align: center;
+      color: #8a929b;
+      font-size: .75rem;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 12px; }
+      .app { padding: 25px 18px; min-height: 0; border-radius: 20px; }
+      .image-area { height: 195px; }
+      .hint { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- Prepínač zvuku -->
+    <button class="sound-toggle" id="sound-toggle" title="Zapnúť / vypnúť zvuky" aria-label="Prepínač zvuku">🔊</button>
+
+    <!-- ÚVODNÁ OBRAZOVKA -->
+    <section id="start-screen" class="screen active">
+      <div class="film-strip" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="clapper" aria-hidden="true">🎬</div>
+      <h1>MOVIE<span>QUIZ</span></h1>
+      <p class="subtitle">
+        Uhádni 5 známych animovaných filmov podľa obrázka a nápovedy. Pri každej otázke vyber jednu z troch možností.
+      </p>
+      <button class="main-button" id="start-button">SPUSTIŤ KVÍZ</button>
+      <p class="footer-note">Priprav sa otestovať svoje filmové znalosti ✦ (Klávesy: 1, 2, 3 a Enter)</p>
+    </section>
+
+    <!-- OBRAZOVKA OTÁZKY -->
+    <section id="quiz-screen" class="screen">
+      <div class="question-top">
+        <div class="question-number" id="question-number">OTÁZKA 1 Z 5</div>
+        <div class="mini-film" aria-hidden="true">🎞️</div>
+      </div>
+      <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
+
+      <!-- Kontajner pre vstavané ilustrované filmové scény -->
+      <div class="image-area" aria-label="Ilustrácia filmovej scény">
+        <div class="scene-container" id="scene-container"></div>
+      </div>
+
+      <p class="hint-label">UHÁDNI FILM PODĽA OBRÁZKA A NÁPOVEDY</p>
+      <p class="hint" id="hint-text"></p>
+      <div class="answers" id="answers"></div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+      <button class="next-button" id="next-button">ĎALŠIA OTÁZKA →</button>
+    </section>
+
+    <!-- VÝSLEDNÁ OBRAZOVKA -->
+    <section id="result-screen" class="screen">
+      <div class="film-strip" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="result-icon" aria-hidden="true">🏆</div>
+      <h1>HOTOVO!</h1>
+      <div class="result-score"><span id="final-score">0</span>/5</div>
+      <p class="result-details" id="correct-count">Správne odpovede: 0 z 5</p>
+      <div class="rating" id="rating-text">Skús to znova!</div>
+      <button class="main-button" id="restart-button">HRAŤ ZNOVA</button>
+    </section>
+  </main>
+
+  <script>
+    /* =========================================================
+       1. VSTAVANÉ ILUSTROVANÉ FILMOVÉ SCÉNY (SVG)
+       Každý film má vlastnú ručne vytvorenú scénu podľa obrázkov
+       ========================================================= */
+    const movieScenes = {
+      // 1. SHREK: Západ slnka na kopci so stromom vľavo, obor a somár kráčajúci spolu
+      shrek: `
+        <svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="shrekSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3b6ea5"/>
+              <stop offset="38%" stop-color="#e5989b"/>
+              <stop offset="72%" stop-color="#ffb469"/>
+              <stop offset="100%" stop-color="#fff1a8"/>
+            </linearGradient>
+            <radialGradient id="shrekSun" cx="38%" cy="76%" r="42%">
+              <stop offset="0%" stop-color="#fffbe0" stop-opacity="0.95"/>
+              <stop offset="45%" stop-color="#ffd166" stop-opacity="0.5"/>
+              <stop offset="100%" stop-color="#ff9f1c" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#9e8fb2"/>
+              <stop offset="100%" stop-color="#6d597a"/>
+            </linearGradient>
+            <linearGradient id="hillMain" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#7ca938"/>
+              <stop offset="45%" stop-color="#486b1c"/>
+              <stop offset="100%" stop-color="#1e300b"/>
+            </linearGradient>
+          </defs>
+          <!-- Obloha a žiara západu slnka -->
+          <rect width="800" height="360" fill="url(#shrekSky)"/>
+          <rect width="800" height="360" fill="url(#shrekSun)"/>
+          <!-- Ružové oblaky -->
+          <path d="M430,85 Q520,55 620,80 Q710,65 785,95 Q700,120 590,112 Q490,125 430,85 Z" fill="#f7a8b8" opacity="0.55"/>
+          <path d="M510,135 Q600,118 690,140 Q615,158 510,135 Z" fill="#ffd6a5" opacity="0.5"/>
+          <!-- Vzdialené kopce v hmle -->
+          <path d="M260,280 Q380,225 490,255 Q600,210 730,245 L800,235 L800,360 L260,360 Z" fill="url(#hillFar)" opacity="0.65"/>
+          <path d="M480,295 Q610,230 740,215 L800,205 L800,360 L480,360 Z" fill="#4f6d2a" opacity="0.8"/>
+          <!-- Hlavný zelený kopec v popredí -->
+          <path d="M0,255 Q190,235 360,285 Q480,320 620,360 L0,360 Z" fill="url(#hillMain)"/>
+          <!-- Zlatý okraj trávy od slnka -->
+          <path d="M0,255 Q190,235 360,285" fill="none" stroke="#d9ed92" stroke-width="3.5" opacity="0.75"/>
+
+          <!-- Mohutný pokrútený dub naľavo -->
+          <g transform="translate(20, 0)">
+            <!-- Kmeň a korene -->
+            <path d="M65,270 C75,220 95,195 75,155 C60,125 85,95 95,65 L128,65 C118,105 142,135 125,175 C112,205 135,235 155,272 Z" fill="#231709"/>
+            <!-- Hlavné konáre -->
+            <path d="M88,125 Q40,95 10,85 L15,75 Q52,85 95,112 Z" fill="#231709"/>
+            <path d="M118,110 Q165,78 215,72 L212,82 Q165,90 124,122 Z" fill="#231709"/>
+            <path d="M105,80 Q125,40 165,25 L170,33 Q135,50 116,84 Z" fill="#231709"/>
+            <!-- Koruna stromu (bohaté lístie so zlatým nasvietením) -->
+            <circle cx="55" cy="55" r="55" fill="#1b260b"/>
+            <circle cx="120" cy="40" r="65" fill="#24330e"/>
+            <circle cx="185" cy="58" r="52" fill="#2d4012"/>
+            <circle cx="25" cy="82" r="42" fill="#1b260b"/>
+            <circle cx="150" cy="82" r="46" fill="#3a5216"/>
+            <!-- Zlaté odlesky na okrajoch koruny -->
+            <path d="M165,105 A46,46 0 0,0 225,75" fill="none" stroke="#c9b458" stroke-width="4" opacity="0.7"/>
+            <path d="M180,35 A52,52 0 0,1 232,68" fill="none" stroke="#c9b458" stroke-width="3" opacity="0.6"/>
+          </g>
+
+          <!-- Silueta Somára na hrebeni kopca -->
+          <g transform="translate(248, 224)">
+            <!-- Nohy -->
+            <rect x="10" y="24" width="3.5" height="17" rx="1.5" fill="#1d2415"/>
+            <rect x="16" y="25" width="3.5" height="16" rx="1.5" fill="#28311e"/>
+            <rect x="27" y="24" width="3.5" height="17" rx="1.5" fill="#1d2415"/>
+            <rect x="33" y="25" width="3.5" height="16" rx="1.5" fill="#28311e"/>
+            <!-- Telo a chvost -->
+            <ellipse cx="22" cy="20" rx="13" ry="7.5" fill="#252d1c"/>
+            <path d="M9,19 Q2,24 4,32" fill="none" stroke="#1d2415" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Krk, hlava a dlhé uši -->
+            <path d="M30,17 L37,6 L45,9 L37,21 Z" fill="#252d1c"/>
+            <ellipse cx="42" cy="8" rx="6.5" ry="4" transform="rotate(15 42 8)" fill="#2d3622"/>
+            <!-- Dve charakteristické somárie uši -->
+            <path d="M36,5 L32,-9 L37,-8 L39,4 Z" fill="#1d2415"/>
+            <path d="M39,5 L40,-9 L44,-7 L42,5 Z" fill="#2d3622"/>
+          </g>
+
+          <!-- Silueta Zeleného obra (Shreka) kráčajúceho vpred -->
+          <g transform="translate(302, 206)">
+            <!-- Nohy -->
+            <path d="M13,44 L10,64 L19,64 L21,44 Z" fill="#2b2116"/>
+            <path d="M27,44 L31,64 L39,64 L35,44 Z" fill="#3a2d1e"/>
+            <!-- Robustné telo vo veste -->
+            <ellipse cx="24" cy="31" rx="15" ry="17" fill="#3a2614"/>
+            <path d="M14,18 Q24,22 34,18 L32,42 Q24,45 16,42 Z" fill="#d8cbb8" opacity="0.85"/>
+            <path d="M14,18 L18,43 L12,41 Z" fill="#2c1b0e"/>
+            <path d="M34,18 L30,43 L36,41 Z" fill="#2c1b0e"/>
+            <!-- Ruky -->
+            <path d="M10,21 Q3,32 7,44" fill="none" stroke="#5b7a29" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M38,21 Q45,32 42,43" fill="none" stroke="#6b8e32" stroke-width="6.5" stroke-linecap="round"/>
+            <!-- Hlava a trúbkovité uši -->
+            <circle cx="24" cy="10" r="8.5" fill="#6b8e32"/>
+            <path d="M16,8 L10,3 L12,1 L17,6 Z" fill="#6b8e32"/>
+            <path d="M32,8 L38,3 L36,1 L31,6 Z" fill="#6b8e32"/>
+          </g>
+        </svg>
+      `,
+
+      // 2. HĽADÁ SA NEMO: Hlboký modrý oceán s lúčmi svetla, bublinkami a roztomilou malou korytnačkou (Squirt)
+      nemo: `
+        <svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="oceanBg" cx="50%" cy="18%" r="75%">
+              <stop offset="0%" stop-color="#1e90ff"/>
+              <stop offset="45%" stop-color="#005bb5"/>
+              <stop offset="100%" stop-color="#002654"/>
+            </radialGradient>
+            <linearGradient id="sunRay" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8be9fd" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#005bb5" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="turtleSkin" cx="40%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#c9d67e"/>
+              <stop offset="65%" stop-color="#7c9442"/>
+              <stop offset="100%" stop-color="#485923"/>
+            </radialGradient>
+          </defs>
+          <!-- Hlboká modrá voda -->
+          <rect width="800" height="360" fill="url(#oceanBg)"/>
+          <!-- Podvodné svetelné lúče -->
+          <polygon points="240,0 330,0 220,360 90,360" fill="url(#sunRay)"/>
+          <polygon points="390,0 490,0 530,360 360,360" fill="url(#sunRay)"/>
+          <polygon points="560,0 640,0 740,360 610,360" fill="url(#sunRay)"/>
+
+          <!-- Vznášajúce sa bublinky -->
+          <circle cx="150" cy="240" r="6" fill="none" stroke="#90e0ef" stroke-width="1.5" opacity="0.5"/>
+          <circle cx="165" cy="210" r="3.5" fill="#caf0f8" opacity="0.4"/>
+          <circle cx="640" cy="140" r="8" fill="none" stroke="#90e0ef" stroke-width="1.5" opacity="0.45"/>
+          <circle cx="625" cy="175" r="4" fill="#caf0f8" opacity="0.35"/>
+          <circle cx="290" cy="80" r="5" fill="none" stroke="#caf0f8" stroke-width="1.5" opacity="0.4"/>
+
+          <!-- Roztomilá mladá morská korytnačka plávajúca k divákovi -->
+          <g transform="translate(400, 185)">
+            <!-- Zadné plutvy -->
+            <path d="M-32,35 Q-68,65 -42,82 Q-22,72 -15,44 Z" fill="#5b7030"/>
+            <path d="M32,35 Q68,65 42,82 Q22,72 15,44 Z" fill="#5b7030"/>
+            <!-- Pancier (karapax) v pozadí -->
+            <ellipse cx="0" cy="15" rx="68" ry="44" fill="#5c3a21"/>
+            <ellipse cx="0" cy="15" rx="62" ry="38" fill="#8c5832"/>
+            <!-- Spodná časť panciera (plastrón) -->
+            <path d="M-48,26 Q0,54 48,26 Q32,48 0,50 Q-32,48 -48,26 Z" fill="#d9c589"/>
+
+            <!-- Predné dlhé plutvy -->
+            <path d="M-45,12 C-95,38 -125,95 -105,125 C-88,128 -62,82 -35,34 Z" fill="url(#turtleSkin)"/>
+            <path d="M45,12 C95,38 125,95 105,125 C88,128 62,82 35,34 Z" fill="url(#turtleSkin)"/>
+            <!-- Hnedé škvrny na plutvách -->
+            <ellipse cx="-88" cy="88" rx="7" ry="11" transform="rotate(28 -88 88)" fill="#5c3a21" opacity="0.7"/>
+            <ellipse cx="-72" cy="65" rx="5" ry="8" transform="rotate(28 -72 65)" fill="#5c3a21" opacity="0.7"/>
+            <ellipse cx="88" cy="88" rx="7" ry="11" transform="rotate(-28 88 88)" fill="#5c3a21" opacity="0.7"/>
+            <ellipse cx="72" cy="65" rx="5" ry="8" transform="rotate(-28 72 65)" fill="#5c3a21" opacity="0.7"/>
+
+            <!-- Hlava korytnačky -->
+            <path d="M-44,-18 C-48,-62 -26,-86 0,-86 C26,-86 48,-62 44,-18 C42,8 22,18 0,18 C-22,18 -42,8 -44,-18 Z" fill="url(#turtleSkin)"/>
+            <!-- Typické škvrny na čele -->
+            <ellipse cx="0" cy="-72" rx="11" ry="6" fill="#6b4226" opacity="0.75"/>
+            <ellipse cx="-18" cy="-64" rx="8" ry="5" transform="rotate(-20 -18 -64)" fill="#6b4226" opacity="0.75"/>
+            <ellipse cx="18" cy="-64" rx="8" ry="5" transform="rotate(20 18 -64)" fill="#6b4226" opacity="0.75"/>
+            <ellipse cx="-9" cy="-54" rx="6" ry="4" fill="#6b4226" opacity="0.65"/>
+            <ellipse cx="10" cy="-54" rx="6" ry="4" fill="#6b4226" opacity="0.65"/>
+
+            <!-- Veľké zvedavé oči -->
+            <!-- Ľavé oko -->
+            <ellipse cx="-24" cy="-26" rx="18" ry="22" fill="#f8f9fa"/>
+            <ellipse cx="-20" cy="-25" rx="11" ry="14" fill="#b54424"/>
+            <ellipse cx="-19" cy="-25" rx="6.5" ry="8.5" fill="#17191d"/>
+            <circle cx="-23" cy="-31" r="3.5" fill="#ffffff"/>
+            <!-- Pravé oko -->
+            <ellipse cx="24" cy="-26" rx="18" ry="22" fill="#f8f9fa"/>
+            <ellipse cx="20" cy="-25" rx="11" ry="14" fill="#b54424"/>
+            <ellipse cx="19" cy="-25" rx="6.5" ry="8.5" fill="#17191d"/>
+            <circle cx="16" cy="-31" r="3.5" fill="#ffffff"/>
+
+            <!-- Veselý úsmev -->
+            <path d="M-16,-2 Q0,8 16,-2 Q12,11 0,11 Q-12,11 -16,-2 Z" fill="#4f6327"/>
+            <path d="M-16,-2 Q0,6 16,-2" fill="none" stroke="#364519" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        </svg>
+      `,
+
+      // 3. TOY STORY: Chlapec Andy v izbe drží vľavo vesmírneho strážcu (Buzz) a vpravo kovboja (Woody)
+      toystory: `
+        <svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c9d6c5"/>
+              <stop offset="100%" stop-color="#aebea9"/>
+            </linearGradient>
+            <radialGradient id="faceGrad" cx="45%" cy="40%" r="55%">
+              <stop offset="0%" stop-color="#f7cbb2"/>
+              <stop offset="75%" stop-color="#e5a989"/>
+              <stop offset="100%" stop-color="#cc8b6a"/>
+            </radialGradient>
+          </defs>
+          <!-- Stena izby a modrá tapeta s obláčikmi v rohu -->
+          <rect width="800" height="360" fill="url(#wallGrad)"/>
+          <polygon points="0,240 165,240 165,360 0,360" fill="#4ea8de"/>
+          <ellipse cx="55" cy="285" rx="28" ry="14" fill="#ffffff" opacity="0.85"/>
+          <ellipse cx="72" cy="278" rx="18" ry="12" fill="#ffffff" opacity="0.85"/>
+          <ellipse cx="135" cy="315" rx="24" ry="12" fill="#ffffff" opacity="0.85"/>
+
+          <!-- Chlapec Andy v strede -->
+          <g transform="translate(395, 165)">
+            <!-- Modré tričko a krk -->
+            <path d="M-115,195 C-110,130 -60,115 0,115 C60,115 110,130 115,195 Z" fill="#2b6cb0"/>
+            <path d="M-45,120 Q0,152 45,120 L35,148 Q0,168 -35,148 Z" fill="#63b3ed"/>
+            <rect x="-24" y="75" width="48" height="55" rx="14" fill="#e0a382"/>
+
+            <!-- Tvár -->
+            <path d="M-76,-45 C-78,35 -48,96 0,96 C48,96 78,35 76,-45 C76,-110 42,-135 0,-135 C-42,-135 -76,-110 -76,-45 Z" fill="url(#faceGrad)"/>
+            <!-- Rumence na lícach -->
+            <ellipse cx="-42" cy="18" rx="18" ry="11" fill="#e07a6c" opacity="0.35"/>
+            <ellipse cx="42" cy="18" rx="18" ry="11" fill="#e07a6c" opacity="0.35"/>
+
+            <!-- Hnedé vlasy s ofinou -->
+            <path d="M-82,-35 C-92,-115 -45,-165 10,-165 C65,-165 92,-115 82,-35 C78,-65 65,-85 45,-92 C35,-65 15,-48 -5,-45 C0,-68 -5,-85 -15,-92 C-35,-70 -55,-58 -82,-35 Z" fill="#5c3a21"/>
+            <path d="M-12,-158 Q18,-105 -8,-48" fill="none" stroke="#3d2514" stroke-width="3"/>
+
+            <!-- Obočie a veľké modré oči pozerajúce na hračky -->
+            <path d="M-54,-22 Q-34,-30 -16,-20" fill="none" stroke="#4a2e19" stroke-width="5" stroke-linecap="round"/>
+            <path d="M16,-20 Q34,-30 54,-22" fill="none" stroke="#4a2e19" stroke-width="5" stroke-linecap="round"/>
+
+            <!-- Ľavé oko -->
+            <ellipse cx="-34" cy="-2" rx="18" ry="13" fill="#ffffff"/>
+            <circle cx="-39" cy="-1" r="9" fill="#2b6cb0"/>
+            <circle cx="-40" cy="-1" r="4.5" fill="#17191d"/>
+            <circle cx="-42" cy="-4" r="2" fill="#ffffff"/>
+            <!-- Pravé oko -->
+            <ellipse cx="34" cy="-2" rx="18" ry="13" fill="#ffffff"/>
+            <circle cx="29" cy="-1" r="9" fill="#2b6cb0"/>
+            <circle cx="28" cy="-1" r="4.5" fill="#17191d"/>
+            <circle cx="26" cy="-4" r="2" fill="#ffffff"/>
+
+            <!-- Nos a jemný nostalgický úsmev -->
+            <path d="M-4,6 L-8,28 Q0,34 8,28" fill="none" stroke="#c48162" stroke-width="3" stroke-linecap="round"/>
+            <path d="M-20,54 Q0,64 20,54" fill="none" stroke="#9e5846" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+
+          <!-- VĽAVO: Vesmírny strážca (Buzz Lightyear) -->
+          <g transform="translate(155, 225)">
+            <!-- Fialová kapucňa a hlava -->
+            <ellipse cx="5" cy="-10" rx="28" ry="32" fill="#6b46c1"/>
+            <ellipse cx="10" cy="-10" rx="20" ry="23" fill="#f5cba7"/>
+            <!-- Biely a limetkovo-zelený skafander -->
+            <path d="M-48,45 C-45,15 55,15 62,45 L72,135 L-58,135 Z" fill="#f8f9fa" stroke="#cbd5e1" stroke-width="2"/>
+            <path d="M-42,35 Q8,55 56,35 L50,78 Q8,92 -36,78 Z" fill="#84cc16"/>
+            <!-- Fialové krídla / batoh -->
+            <polygon points="-45,42 -82,58 -68,85 -45,72" fill="#7c3aed"/>
+            <!-- Červené a zelené tlačidlá na hrudi -->
+            <rect x="-24" y="48" width="12" height="7" rx="2" fill="#ef4444"/>
+            <rect x="-8" y="48" width="12" height="7" rx="2" fill="#22c55e"/>
+            <rect x="8" y="48" width="12" height="7" rx="2" fill="#3b82f6"/>
+          </g>
+
+          <!-- VPRAVO: Kovboj (Woody) s hnedým klobúkom -->
+          <g transform="translate(650, 200)">
+            <!-- Kovbojský klobúk -->
+            <ellipse cx="5" cy="-36" rx="56" ry="15" transform="rotate(-14 5 -36)" fill="#78350f"/>
+            <path d="M-26,-38 C-24,-74 28,-74 34,-38 Z" transform="rotate(-14 5 -36)" fill="#92400e"/>
+            <!-- Tvár z profilu -->
+            <path d="M-22,-22 C-34,-12 -32,18 -14,26 C6,32 22,16 20,-16 Z" fill="#f5cba7"/>
+            <path d="M-28,-4 L-38,2 L-27,7" fill="#f5cba7"/>
+            <circle cx="-18" cy="-8" r="3" fill="#3d2514"/>
+            <!-- Červená šatka okolo krku -->
+            <path d="M-16,25 Q4,36 22,24 L26,40 Q4,50 -20,40 Z" fill="#dc2626"/>
+            <!-- Žltá kockovaná košeľa a kravská vesta -->
+            <path d="M-28,42 L34,42 L44,160 L-36,160 Z" fill="#facc15"/>
+            <path d="M-24,42 L-4,42 L-6,130 L-28,130 Z" fill="#17191d"/>
+            <path d="M12,42 L32,42 L36,130 L14,130 Z" fill="#17191d"/>
+            <circle cx="-14" cy="65" r="5" fill="#ffffff"/>
+            <circle cx="24" cy="95" r="6" fill="#ffffff"/>
+            <!-- Andyho ruka držiaca Woodyho -->
+            <path d="M-45,98 Q-5,82 25,96 Q28,112 -42,118 Z" fill="#e5a989"/>
+          </g>
+        </svg>
+      `,
+
+      // 4. ĽADOVÉ KRÁĽOVSTVO: Magická zimná noc, polárna žiara, ľadová kráľovná vytvárajúca sneh a ľad na vrchole hory
+      frozen: `
+        <svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#040d21"/>
+              <stop offset="55%" stop-color="#0b2956"/>
+              <stop offset="100%" stop-color="#1b5299"/>
+            </linearGradient>
+            <radialGradient id="magicBurst" cx="32%" cy="12%" r="48%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+              <stop offset="25%" stop-color="#72efdd" stop-opacity="0.75"/>
+              <stop offset="60%" stop-color="#48bfe3" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#0b2956" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="iceGown" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#90e0ef"/>
+              <stop offset="45%" stop-color="#0096c7"/>
+              <stop offset="100%" stop-color="#023e8a"/>
+            </linearGradient>
+          </defs>
+          <!-- Nočná obloha a žiara ľadovej mágie -->
+          <rect width="800" height="360" fill="url(#nightSky)"/>
+          <rect width="800" height="360" fill="url(#magicBurst)"/>
+
+          <!-- Polárna žiara (Aurora) -->
+          <path d="M440,180 Q540,95 660,70 Q740,55 800,30 L800,75 Q680,105 560,150 Q490,175 440,180 Z" fill="#48cae4" opacity="0.35"/>
+          <path d="M480,195 Q590,120 720,90 L800,80 L800,115 Q640,145 480,195 Z" fill="#80ffdb" opacity="0.25"/>
+
+          <!-- Hviezdičky -->
+          <circle cx="120" cy="55" r="1.8" fill="#ffffff" opacity="0.8"/>
+          <circle cx="420" cy="45" r="2" fill="#ffffff" opacity="0.9"/>
+          <circle cx="530" cy="75" r="1.5" fill="#caf0f8" opacity="0.7"/>
+          <circle cx="710" cy="40" r="2.2" fill="#ffffff" opacity="0.85"/>
+          <circle cx="620" cy="110" r="1.5" fill="#ffffff" opacity="0.7"/>
+
+          <!-- Zasnežené horské štíty a fjord v údolí -->
+          <polygon points="340,245 430,155 510,235 585,120 675,220 755,135 800,185 800,360 340,360" fill="#0d3b66"/>
+          <polygon points="585,120 620,165 595,175 580,155 562,178" fill="#caf0f8" opacity="0.85"/>
+          <polygon points="755,135 785,170 760,180 745,162 730,182" fill="#caf0f8" opacity="0.85"/>
+          <!-- Záliv a dedinka pod horami -->
+          <path d="M430,275 Q580,260 800,285 L800,360 L430,360 Z" fill="#1d6fa5"/>
+          <path d="M475,272 L565,272 L550,256 L490,256 Z" fill="#09233d"/>
+          <circle cx="505" cy="266" r="2" fill="#ffd166"/>
+          <circle cx="522" cy="264" r="2" fill="#ffd166"/>
+          <circle cx="540" cy="267" r="2" fill="#ffd166"/>
+
+          <!-- Zasnežený svah v popredí vľavo -->
+          <path d="M0,195 Q185,225 460,360 L0,360 Z" fill="#bde0fe"/>
+          <path d="M0,210 Q160,245 380,360 L0,360 Z" fill="#8ecae6" opacity="0.6"/>
+
+          <!-- Magický ľadový prúd vystreľujúci k oblohe -->
+          <path d="M245,148 Q252,95 256,35" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+          <path d="M245,148 Q230,90 190,45" fill="none" stroke="#90e0ef" stroke-width="2.5" opacity="0.85"/>
+          <path d="M245,148 Q275,90 320,45" fill="none" stroke="#90e0ef" stroke-width="2.5" opacity="0.85"/>
+          <!-- Trblietavé snehové vločky okolo kúzla -->
+          <text x="220" y="75" fill="#ffffff" font-size="18" opacity="0.9">❄</text>
+          <text x="275" y="65" fill="#caf0f8" font-size="22" opacity="0.9">❄</text>
+          <text x="195" y="105" fill="#90e0ef" font-size="15" opacity="0.8">✦</text>
+          <text x="295" y="100" fill="#ffffff" font-size="16" opacity="0.85">✦</text>
+
+          <!-- Ľadová kráľovná (Elsa) otočená chrbtom so zdvihnutou rukou -->
+          <g transform="translate(235, 165)">
+            <!-- Dlhé splývavé ľadové šaty a vlečka -->
+            <path d="M12,18 C-25,75 -115,145 -185,195 L230,195 C145,140 65,75 30,18 Z" fill="url(#iceGown)"/>
+            <!-- Vzory vločiek na vlečke -->
+            <text x="-35" y="140" fill="#caf0f8" font-size="22" opacity="0.55">❄</text>
+            <text x="35" y="155" fill="#caf0f8" font-size="26" opacity="0.5">❄</text>
+            <text x="-85" y="175" fill="#ffffff" font-size="20" opacity="0.45">❄</text>
+            <!-- Zdvihnutá ľavá ruka smerom k mágii -->
+            <path d="M15,15 L10,-18 L15,-24 L20,-16 L22,16 Z" fill="#f7d6c4"/>
+            <!-- Pravá ruka -->
+            <path d="M32,18 L52,42 L48,46 L29,24 Z" fill="#f7d6c4"/>
+            <!-- Hlava a platinový zapletaný vrkoč -->
+            <circle cx="22" cy="-2" r="11" fill="#f7d6c4"/>
+            <path d="M13,-6 C12,-18 32,-18 32,-4 C32,6 26,14 23,28 C21,38 24,48 20,56 C16,46 17,34 19,22 C16,12 13,4 13,-6 Z" fill="#f8f9fa"/>
+          </g>
+        </svg>
+      `,
+
+      // 5. NA VLÁSKU: Princezná s hnedými vlasmi vo fialových šatách s knihou vedľa kráľa so zlatým slnkom na hrudi
+      tangled: `
+        <svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="palaceWall" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#c9b6a9"/>
+              <stop offset="50%" stop-color="#e3d5ca"/>
+              <stop offset="100%" stop-color="#d5bdaf"/>
+            </linearGradient>
+            <linearGradient id="purpleDress" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#9d4edd"/>
+              <stop offset="100%" stop-color="#5a189a"/>
+            </linearGradient>
+          </defs>
+          <!-- Pozadie palácovej siene, stĺp a okno -->
+          <rect width="800" height="360" fill="url(#palaceWall)"/>
+          <!-- Mramorový stĺp v pozadí -->
+          <rect x="365" y="0" width="95" height="360" fill="#ede0d4"/>
+          <rect x="365" y="0" width="22" height="360" fill="#d6ccc2" opacity="0.6"/>
+          <!-- Vysoké okno vpravo s modrou oblohou -->
+          <rect x="655" y="25" width="125" height="310" rx="6" fill="#ffffff" stroke="#b08968" stroke-width="6"/>
+          <rect x="670" y="42" width="95" height="130" fill="#4ea8de"/>
+          <rect x="670" y="185" width="95" height="135" fill="#64dfdf"/>
+
+          <!-- Kráľovské kreslo so zlatým slnkom vľavo -->
+          <g transform="translate(85, 195)">
+            <ellipse cx="55" cy="75" rx="52" ry="70" fill="#6f1d1b"/>
+            <ellipse cx="55" cy="75" rx="40" ry="56" fill="#e6ccb2"/>
+            <!-- Zlatý emblém slnka na operadle -->
+            <circle cx="55" cy="-2" r="14" fill="#ffb703" stroke="#9c6644" stroke-width="2"/>
+            <circle cx="55" cy="-2" r="19" fill="none" stroke="#ffb703" stroke-width="3" stroke-dasharray="4 4"/>
+          </g>
+
+          <!-- VĽAVO: Princezná (Rapunzel s tmavými vlasmi) vo fialových šatách s knihou -->
+          <g transform="translate(275, 165)">
+            <!-- Dlhé tmavohnedé vlasy splývajúce po ramenách -->
+            <path d="M-38,-35 C-52,15 -56,95 -48,175 L48,175 C56,95 52,15 38,-35 Z" fill="#3d2314"/>
+            <!-- Fialové kráľovské šaty a naberané rukávy -->
+            <path d="M-42,45 L42,45 L56,195 L-56,195 Z" fill="url(#purpleDress)"/>
+            <rect x="-18" y="48" width="36" height="95" fill="#e0aaff" opacity="0.45"/>
+            <!-- Biele rukávy -->
+            <ellipse cx="-44" cy="64" rx="16" ry="22" transform="rotate(14 -44 64)" fill="#f8f9fa"/>
+            <ellipse cx="44" cy="64" rx="16" ry="22" transform="rotate(-14 44 64)" fill="#f8f9fa"/>
+            <path d="M-54,82 L-62,155 L-42,155 L-36,82 Z" fill="#7b2cbf"/>
+            <path d="M54,82 L62,155 L42,155 L36,82 Z" fill="#7b2cbf"/>
+
+            <!-- Krk a perlový náhrdelník -->
+            <rect x="-11" y="15" width="22" height="30" rx="8" fill="#f7d1ba"/>
+            <path d="M-22,42 Q0,55 22,42" fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="3 2"/>
+
+            <!-- Tvár a veľké zelené oči -->
+            <path d="M-32,-28 C-34,12 -18,32 0,32 C18,32 34,12 32,-28 C32,-56 18,-68 0,-68 C-18,-68 -32,-56 -32,-28 Z" fill="#f7d1ba"/>
+            <!-- Vlasy na temene -->
+            <path d="M-36,-25 C-38,-65 -15,-78 0,-78 C15,-78 38,-65 36,-25 C28,-45 14,-52 0,-48 C-14,-52 -28,-45 -36,-25 Z" fill="#4a2c18"/>
+            <!-- Oči -->
+            <ellipse cx="-14" cy="-16" rx="8" ry="9" fill="#ffffff"/>
+            <circle cx="-13" cy="-16" r="5" fill="#2d6a4f"/>
+            <circle cx="-13" cy="-16" r="2.5" fill="#17191d"/>
+            <ellipse cx="14" cy="-16" rx="8" ry="9" fill="#ffffff"/>
+            <circle cx="13" cy="-16" r="5" fill="#2d6a4f"/>
+            <circle cx="13" cy="-16" r="2.5" fill="#17191d"/>
+            <!-- Prekvapený výraz -->
+            <ellipse cx="0" cy="12" rx="5" ry="3.5" fill="#d47a6a"/>
+
+            <!-- Červená kniha v rukách -->
+            <polygon points="-32,125 18,142 6,192 -44,175" fill="#9b2226" stroke="#540b0e" stroke-width="2"/>
+            <polygon points="-32,125 -24,120 24,137 18,142" fill="#f8f9fa"/>
+          </g>
+
+          <!-- VPRAVO: Kráľ v modro-zlatom rúchu so zlatým slnečným medailónom -->
+          <g transform="translate(535, 145)">
+            <!-- Kráľovská tunika so zlatými vzormi -->
+            <path d="M-78,55 C-75,30 75,30 78,55 L92,215 L-92,215 Z" fill="#1d3557"/>
+            <!-- Zlato-krémový stredný panel kabátca -->
+            <path d="M-46,45 L46,45 L56,215 L-56,215 Z" fill="#e9edc9"/>
+            <path d="M-46,45 L-46,215 M46,45 L46,215" stroke="#d4a373" stroke-width="4"/>
+            <!-- Pruhované rukávy -->
+            <path d="M-78,55 L-96,215 L-66,215 L-55,75 Z" fill="#2b2d42"/>
+            <path d="M78,55 L96,215 L66,215 L55,75 Z" fill="#2b2d42"/>
+
+            <!-- Zlatá kráľovská reťaz s modrými kameňmi a slnečným medailónom -->
+            <path d="M-48,46 C-45,108 45,108 48,46" fill="none" stroke="#ffb703" stroke-width="9"/>
+            <circle cx="-42" cy="68" r="4" fill="#00b4d8"/>
+            <circle cx="-30" cy="86" r="4" fill="#00b4d8"/>
+            <circle cx="30" cy="86" r="4" fill="#00b4d8"/>
+            <circle cx="42" cy="68" r="4" fill="#00b4d8"/>
+            <!-- Veľký slnečný medailón v strede hrude -->
+            <circle cx="0" cy="112" r="20" fill="#ffb703" stroke="#b5838d" stroke-width="2"/>
+            <circle cx="0" cy="112" r="12" fill="#ffd166"/>
+            <circle cx="0" cy="112" r="16" fill="none" stroke="#9c6644" stroke-width="2" stroke-dasharray="3 3"/>
+
+            <!-- Hlava kráľa, husté obočie a brada -->
+            <path d="M-32,-45 C-34,12 -22,38 0,38 C22,38 34,12 32,-45 C32,-76 18,-88 0,-88 C-18,-88 -32,-76 -32,-45 Z" fill="#e8b496"/>
+            <!-- Tmavé vlasy -->
+            <path d="M-35,-48 C-38,-88 -12,-102 6,-98 C25,-95 38,-80 34,-46 C26,-68 -22,-68 -35,-48 Z" fill="#2b1d14"/>
+            <!-- Výrazné obočie a oči -->
+            <path d="M-24,-34 L-6,-38" stroke="#2b1d14" stroke-width="5" stroke-linecap="round"/>
+            <path d="M6,-38 L24,-34" stroke="#2b1d14" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="-14" cy="-24" r="5" fill="#ffffff"/>
+            <circle cx="-14" cy="-24" r="2.8" fill="#1d3557"/>
+            <circle cx="14" cy="-24" r="5" fill="#ffffff"/>
+            <circle cx="14" cy="-24" r="2.8" fill="#1d3557"/>
+            <!-- Fúzy a brada -->
+            <path d="M-26,4 C-28,34 -14,44 0,44 C14,44 28,34 26,4 C18,12 10,8 0,8 C-10,8 -18,12 -26,4 Z" fill="#3d281c"/>
+            <path d="M-20,6 Q0,-2 20,6" fill="none" stroke="#2b1d14" stroke-width="6" stroke-linecap="round"/>
+          </g>
+        </svg>
+      `
+    };
+
+    /* =========================================================
+       2. OTÁZKY, NÁPOVEDY A ODPOVEDE
+       ========================================================= */
+    const questions = [
+      {
+        movie: "Shrek",
+        hint: "Zelený obor žije v močiari a najradšej má pokoj. Keď sa v jeho domove objavia rozprávkové bytosti, vydá sa na cestu s ukecaným somárom. Ktorý film hľadáme?",
+        options: ["Shrek", "Príšerky s.r.o.", "Madagaskar"],
+        answer: "Shrek",
+        sceneKey: "shrek"
+      },
+      {
+        movie: "Hľadá sa Nemo",
+        hint: "Malá oranžovo-biela rybka sa stratí v oceáne. Jej otec sa ju vydá hľadať a na ceste mu pomáha veselá, trochu zábudlivá modrá rybka.",
+        options: ["Žraločia rozprávka", "Hľadá sa Nemo", "Pod hladinou"],
+        answer: "Hľadá sa Nemo",
+        sceneKey: "nemo"
+      },
+      {
+        movie: "Toy Story",
+        hint: "Skupina hračiek ožíva vždy, keď sa na ne nikto nepozerá. Kovboj Woody a vesmírny strážca Buzz Lightyear zažívajú množstvo dobrodružstiev.",
+        options: ["Autá", "Toy Story", "Ja, zloduch"],
+        answer: "Toy Story",
+        sceneKey: "toystory"
+      },
+      {
+        movie: "Ľadové kráľovstvo",
+        hint: "Dve sestry žijú v kráľovstve, kde jedna z nich dokáže vytvárať ľad a sneh. Nezabudnuteľnými postavami sú aj Anna, Elsa, Olaf a sob Sven.",
+        options: ["Ľadové kráľovstvo", "Vaiana", "Rebelka"],
+        answer: "Ľadové kráľovstvo",
+        sceneKey: "frozen"
+      },
+      {
+        movie: "Na vlásku",
+        hint: "Princezná s veľmi dlhými zlatými vlasmi celý život žije vo veži. Keď stretne mladého zlodeja, rozhodne sa prvýkrát spoznať svet za oknom.",
+        options: ["Popoluška", "Na vlásku", "Kráska a zviera"],
+        answer: "Na vlásku",
+        sceneKey: "tangled"
+      }
+    ];
+
+    /* =========================================================
+       3. JEMNÉ ZVUKOVÉ EFEKTY (WEB AUDIO API)
+       ========================================================= */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, "sine", 0.14, 0);
+      playTone(659.25, "sine", 0.22, 0.1);
+    }
+
+    function playWrongSound() {
+      playTone(220, "triangle", 0.18, 0);
+      playTone(175, "triangle", 0.24, 0.12);
+    }
+
+    function playFanfare() {
+      playTone(523.25, "sine", 0.15, 0);
+      playTone(659.25, "sine", 0.15, 0.12);
+      playTone(783.99, "sine", 0.3, 0.24);
+    }
+
+    /* =========================================================
+       4. PREMENNÉ A LOGIKA HRY
+       ========================================================= */
+    let shuffledQuestions = [];
+    let currentQuestion = 0;
+    let score = 0;
+    let answered = false;
+
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const randomIndex = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[randomIndex]] = [copy[randomIndex], copy[i]];
+      }
+      return copy;
+    }
+
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(screen => {
+        screen.classList.remove("active");
+      });
+      document.getElementById(screenId).classList.add("active");
+    }
+
+    function startGame() {
+      playTone(440, "sine", 0.1, 0);
+      shuffledQuestions = shuffleArray(questions);
+      currentQuestion = 0;
+      score = 0;
+      answered = false;
+      showScreen("quiz-screen");
+      showQuestion();
+    }
+
+    function showQuestion() {
+      answered = false;
+      const question = shuffledQuestions[currentQuestion];
+
+      document.getElementById("question-number").textContent =
+        `OTÁZKA ${currentQuestion + 1} Z ${shuffledQuestions.length}`;
+
+      document.getElementById("progress-fill").style.width =
+        `${((currentQuestion + 1) / shuffledQuestions.length) * 100}%`;
+
+      // Vloženie ilustrovanej filmovej scény priamo do okna
+      document.getElementById("scene-container").innerHTML = movieScenes[question.sceneKey];
+
+      document.getElementById("hint-text").textContent = question.hint;
+
+      const answersContainer = document.getElementById("answers");
+      answersContainer.innerHTML = "";
+
+      const shuffledOptions = shuffleArray(question.options);
+
+      shuffledOptions.forEach((option, idx) => {
+        const button = document.createElement("button");
+        button.className = "answer";
+        button.dataset.option = option;
+
+        const keyBadge = document.createElement("span");
+        keyBadge.className = "key-badge";
+        keyBadge.textContent = idx + 1;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = option;
+
+        button.appendChild(keyBadge);
+        button.appendChild(labelSpan);
+        button.addEventListener("click", () => checkAnswer(option, button));
+        answersContainer.appendChild(button);
+      });
+
+      const feedback = document.getElementById("feedback");
+      feedback.textContent = "";
+      feedback.className = "feedback";
+
+      const nextButton = document.getElementById("next-button");
+      nextButton.textContent = currentQuestion === shuffledQuestions.length - 1
+        ? "ZOBRAZIŤ VÝSLEDOK 🏆"
+        : "ĎALŠIA OTÁZKA →";
+      nextButton.classList.remove("show");
+    }
+
+    function checkAnswer(selectedAnswer, selectedButton) {
+      if (answered) return;
+      answered = true;
+
+      const question = shuffledQuestions[currentQuestion];
+      const allButtons = document.querySelectorAll(".answer");
+      const feedback = document.getElementById("feedback");
+
+      allButtons.forEach(button => {
+        button.disabled = true;
+        if (button.dataset.option === question.answer) {
+          button.classList.add("correct");
+        }
+      });
+
+      if (selectedAnswer === question.answer) {
+        score++;
+        selectedButton.classList.add("correct");
+        feedback.textContent = "Správne! Výborne, uhádla si film. +1 bod";
+        feedback.className = "feedback show good";
+        playCorrectSound();
+      } else {
+        selectedButton.classList.add("wrong");
+        feedback.textContent = `Tentoraz nie. Správna odpoveď je: ${question.answer}.`;
+        feedback.className = "feedback show bad";
+        playWrongSound();
+      }
+
+      document.getElementById("next-button").classList.add("show");
+    }
+
+    function nextQuestion() {
+      currentQuestion++;
+      if (currentQuestion < shuffledQuestions.length) {
+        showQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      playFanfare();
+      document.getElementById("final-score").textContent = score;
+      document.getElementById("correct-count").textContent =
+        `Správne odpovede: ${score} z ${shuffledQuestions.length}`;
+
+      let rating = "";
+      if (score === 5) {
+        rating = "Filmový expert!";
+      } else if (score === 4) {
+        rating = "Výborne, filmy naozaj poznáš!";
+      } else if (score === 3) {
+        rating = "Dobrý výsledok!";
+      } else if (score === 2) {
+        rating = "Ešte máš čo objavovať!";
+      } else {
+        rating = "Skús to znova!";
+      }
+
+      document.getElementById("rating-text").textContent = rating;
+      showScreen("result-screen");
+    }
+
+    document.getElementById("start-button").addEventListener("click", startGame);
+    document.getElementById("next-button").addEventListener("click", nextQuestion);
+    document.getElementById("restart-button").addEventListener("click", startGame);
+
+    document.getElementById("sound-toggle").addEventListener("click", function() {
+      soundEnabled = !soundEnabled;
+      this.textContent = soundEnabled ? "🔊" : "🔇";
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const quizActive = document.getElementById("quiz-screen").classList.contains("active");
+      if (!quizActive) {
+        if (e.key === "Enter") {
+          if (document.getElementById("start-screen").classList.contains("active") ||
+              document.getElementById("result-screen").classList.contains("active")) {
+            startGame();
+          }
+        }
+        return;
+      }
+
+      if (!answered && ["1", "2", "3"].includes(e.key)) {
+        const index = parseInt(e.key, 10) - 1;
+        const buttons = document.querySelectorAll(".answer");
+        if (buttons[index]) {
+          buttons[index].click();
+        }
+      } else if (answered && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        nextQuestion();
+      }
+    });
+  </script>
+</body>
+</html>

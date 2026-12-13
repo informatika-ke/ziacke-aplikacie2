@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kvíz: Hádaj značku</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .quiz-container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .counter {
+            font-size: 14px;
+            color: #777;
+            margin-bottom: 20px;
+        }
+        .logo-box {
+            min-height: 160px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            background: #fafafa;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+        .clue { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 12px; }
+        .clue-emoji { font-size: 56px; line-height: 1.1; }
+        .clue-hint { font-size: 14px; color: #444; margin-top: 6px; }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option-btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .option-btn:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+        /* Štýly pre vyhodnotenie */
+        .correct {
+            background-color: #28a745 !important;
+        }
+        .incorrect {
+            background-color: #dc3545 !important;
+        }
+        .score-box {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-top: 20px;
+        }
+        .restart-btn {
+            background-color: #28a745;
+            margin-top: 20px;
+        }
+        .restart-btn:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h2 id="quiz-title">Hádaj značku</h2>
+    <div class="counter" id="question-counter">Otázka 1/10</div>
+    
+    <div class="logo-box">
+        <div id="logo-img" class="clue"></div>
+    </div>
+
+    <div class="options-container" id="options-container"></div>
+    
+    <div class="score-box">Skóre: <span id="score">0</span></div>
+</div>
+
+<script>
+    const questions = [
+        {
+            emoji: "👟", hint: "Športová obuv a oblečenie, slávny „švih“ a slogan „Just do it“.",
+            options: ["Adidas", "Nike", "Puma", "Reebok"],
+            correct: 1
+        },
+        {
+            emoji: "🚗", hint: "Nemecké autá z Bavorska, modro-biely kruhový znak.",
+            options: ["Audi", "Mercedes", "BMW", "Volkswagen"],
+            correct: 2
+        },
+        {
+            emoji: "👟", hint: "Nemecká športová značka s tromi pruhmi.",
+            options: ["Nike", "Adidas", "Under Armour", "Puma"],
+            correct: 1
+        },
+        {
+            emoji: "🛒", hint: "Nemecký diskontný reťazec s modro-žltým logom.",
+            options: ["Kaufland", "Tesco", "Lidl", "Billa"],
+            correct: 2
+        },
+        {
+            emoji: "🚙", hint: "Autá so štyrmi prepojenými kruhmi v znaku.",
+            options: ["BMW", "Audi", "Porsche", "Skoda"],
+            correct: 1
+        },
+        {
+            emoji: "🛋️", hint: "Švédsky nábytok v modro-žltých obchodných domoch.",
+            options: ["JYSK", "IKEA", "XXXLutz", "Mobelix"],
+            correct: 1
+        },
+        {
+            emoji: "⭐", hint: "Auto s trojcípou hviezdou v kruhu.",
+            options: ["Mercedes-Benz", "BMW", "Volvo", "Lexus"],
+            correct: 0
+        },
+        {
+            emoji: "🛒", hint: "Britský obchodný reťazec s modro-červeným logom.",
+            options: ["Tesco", "Coop Jednota", "Billa", "Kaufland"],
+            correct: 0
+        },
+        {
+            emoji: "🚘", hint: "Japonská automobilka, logo z troch prepletených elíps.",
+            options: ["Honda", "Toyota", "Nissan", "Mazda"],
+            correct: 1
+        },
+        {
+            emoji: "👗", hint: "Švédsky reťazec s módou, červené logo.",
+            options: ["Zara", "Reserved", "H&M", "Mango"],
+            correct: 2
+        }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let isAnswered = false; // Zámok, aby sa nedalo kliknúť viackrát na tej istej otázke
+
+    const imgEl = document.getElementById("logo-img");
+    const optionsContainer = document.getElementById("options-container");
+    const scoreEl = document.getElementById("score");
+    const counterEl = document.getElementById("question-counter");
+    const titleEl = document.getElementById("quiz-title");
+
+    function loadQuestion() {
+        isAnswered = false;
+        if (currentQuestion >= questions.length) {
+            titleEl.innerText = "Koniec kvízu! 🎉";
+            counterEl.style.display = "none";
+            imgEl.style.display = "none";
+            optionsContainer.innerHTML = `
+                <p>Tvoje celkové skóre je <strong>${score} z 10</strong></p>
+                <button class="option-btn restart-btn" onclick="restartQuiz()">Spustiť znova</button>
+            `;
+            return;
+        }
+
+        const q = questions[currentQuestion];
+        counterEl.innerText = `Otázka ${currentQuestion + 1} / 10`;
+        imgEl.innerHTML = `<div class="clue-emoji">${q.emoji}</div><div class="clue-hint">${q.hint}</div>`;
+        optionsContainer.innerHTML = "";
+
+        q.options.forEach((option, index) => {
+            const btn = document.createElement("button");
+            btn.innerText = option;
+            btn.className = "option-btn";
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex, selectedBtn) {
+        if (isAnswered) return; // Ak už bolo kliknuté, ignoruj ďalšie kliknutia
+        isAnswered = true;
+
+        const q = questions[currentQuestion];
+        const allButtons = optionsContainer.getElementsByTagName("button");
+
+        // Zvýraznenie správnej a nesprávnej odpovede
+        if (selectedIndex === q.correct) {
+            selectedBtn.classList.add("correct");
+            score++;
+            scoreEl.innerText = score;
+        } else {
+            selectedBtn.classList.add("incorrect");
+            // Ukáž aj to, ktorá bola správna
+            allButtons[q.correct].classList.add("correct");
+        }
+
+        // Deaktivuj všetky tlačidlá, aby sa nedalo kliknúť znova
+        for (let btn of allButtons) {
+            btn.disabled = true;
+        }
+
+        // Po 1 sekunde prejdeme na ďalšiu otázku
+        setTimeout(() => {
+            currentQuestion++;
+            loadQuestion();
+        }, 1000);
+    }
+
+    function restartQuiz() {
+        currentQuestion = 0;
+        score = 0;
+        scoreEl.innerText = score;
+        titleEl.innerText = "Hádaj značku";
+        counterEl.style.display = "block";
+        imgEl.style.display = "flex";
+        loadQuestion();
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>

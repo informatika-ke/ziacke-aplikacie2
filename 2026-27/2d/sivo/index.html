@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<!--
+  Interpretácia zadania: LINGUA je jazykový tréner (angličtina, nemčina, španielčina; úrovne A1, A2, B1)
+  s režimom Slovíčka (otáčacie kartičky) a Kvíz (10 otázok: preklad do slovenčiny, preklad do cudzieho
+  jazyka, dopísanie slova) s hodnotením, percentami a možnosťou hrať znova.
+-->
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINGUA – uč sa jazyky</title>
+<style>
+  :root{
+    --f:#7c4dff; --f2:#b39dff; --f3:#ede7ff; --siva:#f3f3f6; --text:#2a2540; --ok:#2e9e5b; --zle:#d9435a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--text);
+    background:linear-gradient(160deg,#fff 0%,#f4f0ff 60%,#eceaf3 100%) fixed;
+    display:flex;justify-content:center;padding:16px;
+  }
+  .app{width:100%;max-width:620px}
+  .panel{display:none;background:#fff;border-radius:22px;padding:24px 20px;box-shadow:0 8px 28px rgba(80,50,160,.14);border:1px solid #e6e0f7}
+  .panel.aktivny{display:block;animation:vstup .3s ease}
+  @keyframes vstup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .logo{font-size:clamp(2.2rem,8vw,3.2rem);font-weight:800;letter-spacing:.06em;text-align:center;color:var(--f);margin:0}
+  .logo span{color:#c5b3ff}
+  .slogan{text-align:center;font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;color:#8d86a6;margin:2px 0 18px}
+  h2{text-align:center;margin:6px 0 4px;font-size:1.4rem}
+  .popis{text-align:center;color:#665f80;margin:0 0 18px}
+  .skupina{margin:16px 0 6px;font-weight:700;font-size:.9rem;color:#6a5aa8;text-transform:uppercase;letter-spacing:.06em}
+  .volby{display:flex;gap:8px;flex-wrap:wrap}
+  .volba{font:inherit;cursor:pointer;flex:1 1 90px;padding:12px;border-radius:14px;border:2px solid #e2dcf5;background:var(--siva);
+    color:var(--text);font-weight:600;text-align:center}
+  .volba.vybrana{border-color:var(--f);background:var(--f3);color:#4a2fb3}
+  .volba small{display:block;font-weight:400;color:#7a7494}
+  .tlacidlo{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:13px 22px;font-weight:700;font-size:1rem;background:var(--f);color:#fff;
+    box-shadow:0 4px 12px rgba(124,77,255,.35)}
+  .tlacidlo:hover{filter:brightness(1.07)}
+  .tlacidlo:disabled{opacity:.45;cursor:default}
+  .tlacidlo.druhe{background:#fff;color:var(--f);border:2px solid var(--f2);box-shadow:none}
+  .tlacidlo.siroke{width:100%}
+  .rad{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+  .rad .tlacidlo{flex:1 1 140px}
+  .hlava{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;font-weight:700;color:#6a5aa8;flex-wrap:wrap}
+  .cip{background:var(--f3);border-radius:20px;padding:4px 12px;font-size:.9rem}
+  .pas{height:8px;background:var(--f3);border-radius:6px;overflow:hidden;margin-bottom:16px}
+  .pas div{height:100%;width:0;background:var(--f);transition:width .3s}
+  .otazkaTyp{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:#8d86a6;text-align:center}
+  .slovo{font-size:clamp(1.8rem,7vw,2.4rem);font-weight:800;text-align:center;margin:8px 0 4px;word-break:break-word}
+  .maska{font-family:Consolas,monospace;letter-spacing:.2em}
+  .moznosti{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .moznost{font:inherit;cursor:pointer;padding:14px 10px;border-radius:14px;border:2px solid #e2dcf5;background:var(--siva);color:var(--text);font-weight:600}
+  .moznost:hover:not(:disabled){background:var(--f3)}
+  .moznost.ok{background:#d9f3e3;border-color:var(--ok)}
+  .moznost.zle{background:#fbdce1;border-color:var(--zle)}
+  .moznost:disabled{cursor:default}
+  .pisanie{display:flex;gap:8px;margin-top:14px}
+  .pisanie input{flex:1;font:inherit;font-size:1.1rem;padding:12px;border-radius:12px;border:2px solid #e2dcf5;min-width:0}
+  .pisanie input:focus{outline:none;border-color:var(--f)}
+  .spatna{margin-top:14px;padding:12px 14px;border-radius:12px;display:none}
+  .spatna.ok{display:block;background:#e6f7ee;border-left:5px solid var(--ok)}
+  .spatna.zle{display:block;background:#fdeaee;border-left:5px solid var(--zle)}
+  /* kartičky na učenie */
+  .kartaObal{perspective:900px;margin:14px 0}
+  .karta{position:relative;height:210px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s}
+  .karta.otocena{transform:rotateY(180deg)}
+  .strana{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:14px;text-align:center}
+  .predna{background:linear-gradient(135deg,#7c4dff,#9b7bff);color:#fff}
+  .zadna{background:var(--f3);color:#3b2a8a;transform:rotateY(180deg);border:2px solid var(--f2)}
+  .strana .velke{font-size:clamp(1.8rem,7vw,2.5rem);font-weight:800;word-break:break-word}
+  .strana .male{font-size:.85rem;opacity:.8;margin-top:8px}
+  .vysledok{text-align:center}
+  .velkaIkona{font-size:4rem}
+  .cisla{display:flex;gap:12px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+  .cislo{background:var(--f3);border-radius:16px;padding:12px 18px;min-width:110px}
+  .cislo b{display:block;font-size:1.7rem;color:var(--f)}
+  .chyby{text-align:left;background:var(--siva);border-radius:14px;padding:10px 14px;margin-top:10px;font-size:.95rem}
+  @media (max-width:480px){.moznosti{grid-template-columns:1fr}.panel{padding:18px 14px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ÚVOD A VÝBER -->
+  <section id="uvod" class="panel aktivny">
+    <h1 class="logo">LINGUA<span>.</span></h1>
+    <p class="slogan">Learn a language your way</p>
+    <h2>Let's learn! 🌍</h2>
+    <p class="popis">Vyber si jazyk a úroveň a začni sa učiť slovíčka a preklady.</p>
+    <div id="vyberJazyka" class="volby"></div>
+    <div class="skupina">Úroveň</div>
+    <div id="vyberUrovne" class="volby"></div>
+    <div class="rad">
+      <button id="btnSlovicka" class="tlacidlo druhe">📖 Slovíčka (kartičky)</button>
+      <button id="btnStart" class="tlacidlo">ŠTART KVÍZ →</button>
+    </div>
+  </section>
+
+  <!-- KARTIČKY -->
+  <section id="karticky" class="panel">
+    <div class="hlava"><span class="cip" id="kNazov">Slovíčka</span><span id="kPocet">1 / 12</span></div>
+    <div class="kartaObal">
+      <div class="karta" id="karta">
+        <div class="strana predna"><div class="velke" id="kPredna"></div><div class="male">Klikni na kartičku – otočí sa</div></div>
+        <div class="strana zadna"><div class="velke" id="kZadna"></div><div class="male" id="kPozn"></div></div>
+      </div>
+    </div>
+    <div class="rad">
+      <button id="kPred" class="tlacidlo druhe">◀ Späť</button>
+      <button id="kVysl" class="tlacidlo druhe">🔊 Vypočuj</button>
+      <button id="kDalsia" class="tlacidlo">Ďalej ▶</button>
+    </div>
+    <div class="rad">
+      <button id="kMiesaj" class="tlacidlo druhe">🔀 Zamiešať</button>
+      <button id="kSmer" class="tlacidlo druhe">⇄ Obrátiť smer</button>
+      <button id="kDomov" class="tlacidlo druhe">🏠 Úvod</button>
+    </div>
+  </section>
+
+  <!-- KVÍZ -->
+  <section id="kviz" class="panel">
+    <div class="hlava"><span class="cip" id="qNazov">Kvíz</span><span class="cip">⭐ <span id="qBody">0</span> b</span><span id="qPocet">1 / 10</span></div>
+    <div class="pas"><div id="qPas"></div></div>
+    <div class="otazkaTyp" id="qTyp"></div>
+    <div class="slovo" id="qSlovo"></div>
+    <div id="qMaska" class="slovo maska" style="font-size:1.3rem"></div>
+    <div id="qMoznosti" class="moznosti"></div>
+    <div id="qPisanie" class="pisanie" style="display:none">
+      <input id="qVstup" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Napíš slovo...">
+      <button id="qOver" class="tlacidlo">Skontrolovať</button>
+    </div>
+    <div id="qSpatna" class="spatna"></div>
+    <div class="rad">
+      <button id="qVysl" class="tlacidlo druhe">🔊 Vypočuj</button>
+      <button id="qDalej" class="tlacidlo" disabled>Ďalej →</button>
+    </div>
+  </section>
+
+  <!-- VÝSLEDOK -->
+  <section id="koniec" class="panel">
+    <div class="vysledok">
+      <div class="velkaIkona" id="eIkona">🎉</div>
+      <h2 id="eNadpis">Výborne!</h2>
+      <p class="popis" id="eText"></p>
+      <div class="cisla">
+        <div class="cislo"><b id="eBody">0</b>bodov</div>
+        <div class="cislo"><b id="eProc">0 %</b>úspešnosť</div>
+      </div>
+      <div id="eChyby"></div>
+      <div class="rad">
+        <button id="eZnova" class="tlacidlo">🔄 HRAŤ ZNOVA</button>
+        <button id="eUvod" class="tlacidlo druhe">🏠 Úvod</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ===== DÁTA – slovíčka =====
+   Každé slovo: [cudzie slovo, slovenský preklad]. Nemecké podstatné mená majú člen (der/die/das),
+   španielske člen (el/la). Pri každom jazyku a úrovni je aspoň 12 slovíčok (kvíz používa 10). */
+var JAZYKY = {
+  en: { nazov:"Angličtina", vlajka:"🇬🇧", kod:"EN", hlas:"en-GB", urovne:{
+    A1:[["dog","pes"],["house","dom"],["water","voda"],["book","kniha"],["apple","jablko"],["friend","priateľ"],
+        ["school","škola"],["red","červený"],["cat","mačka"],["bread","chlieb"],["window","okno"],["sun","slnko"]],
+    A2:[["kitchen","kuchyňa"],["holiday","dovolenka"],["weather","počasie"],["ticket","lístok"],["neighbour","sused"],["breakfast","raňajky"],
+        ["cheap","lacný"],["early","skoro"],["luggage","batožina"],["tired","unavený"],["library","knižnica"],["journey","cesta"]],
+    B1:[["environment","životné prostredie"],["knowledge","vedomosti"],["improve","zlepšiť"],["experience","skúsenosť"],["advice","rada"],["however","avšak"],
+        ["borrow","požičať si"],["opportunity","príležitosť"],["require","vyžadovať"],["reliable","spoľahlivý"],["achieve","dosiahnuť"],["suggest","navrhnúť"]]
+  }},
+  de: { nazov:"Nemčina", vlajka:"🇩🇪", kod:"DE", hlas:"de-DE", urovne:{
+    A1:[["der Hund","pes"],["das Haus","dom"],["das Wasser","voda"],["das Buch","kniha"],["der Apfel","jablko"],["der Freund","priateľ"],
+        ["die Schule","škola"],["rot","červený"],["die Katze","mačka"],["das Brot","chlieb"],["das Fenster","okno"],["die Sonne","slnko"]],
+    A2:[["die Küche","kuchyňa"],["der Urlaub","dovolenka"],["das Wetter","počasie"],["die Fahrkarte","cestovný lístok"],["der Nachbar","sused"],["das Frühstück","raňajky"],
+        ["billig","lacný"],["früh","skoro"],["das Gepäck","batožina"],["müde","unavený"],["die Bibliothek","knižnica"],["die Reise","cesta"]],
+    B1:[["die Umwelt","životné prostredie"],["das Wissen","vedomosti"],["verbessern","zlepšiť"],["die Erfahrung","skúsenosť"],["der Rat","rada"],["jedoch","avšak"],
+        ["ausleihen","požičať si"],["die Gelegenheit","príležitosť"],["erfordern","vyžadovať"],["zuverlässig","spoľahlivý"],["erreichen","dosiahnuť"],["vorschlagen","navrhnúť"]]
+  }},
+  es: { nazov:"Španielčina", vlajka:"🇪🇸", kod:"ES", hlas:"es-ES", urovne:{
+    A1:[["el perro","pes"],["la casa","dom"],["el agua","voda"],["el libro","kniha"],["la manzana","jablko"],["el amigo","priateľ"],
+        ["la escuela","škola"],["rojo","červený"],["el gato","mačka"],["el pan","chlieb"],["la ventana","okno"],["el sol","slnko"]],
+    A2:[["la cocina","kuchyňa"],["las vacaciones","dovolenka"],["la lluvia","dážď"],["el billete","lístok"],["el vecino","sused"],["el desayuno","raňajky"],
+        ["barato","lacný"],["temprano","skoro"],["el equipaje","batožina"],["cansado","unavený"],["la biblioteca","knižnica"],["el viaje","cesta"]],
+    B1:[["el medio ambiente","životné prostredie"],["el conocimiento","vedomosti"],["mejorar","zlepšiť"],["la experiencia","skúsenosť"],["el consejo","rada"],["sin embargo","avšak"],
+        ["pedir prestado","požičať si"],["la oportunidad","príležitosť"],["requerir","vyžadovať"],["fiable","spoľahlivý"],["lograr","dosiahnuť"],["sugerir","navrhnúť"]]
+  }}
+};
+var UROVNE = {A1:"Beginner", A2:"Elementary", B1:"Intermediate"};
+var POCET_OTAZOK = 10;
+
+/* ===== POMOCNÉ FUNKCIE ===== */
+var $ = function(id){ return document.getElementById(id); };
+var jazyk = "en", uroven = "A1";
+var kv = null;   // stav kvízu
+var kk = null;   // stav kartičiek
+
+function zamiesaj(pole){
+  var p = pole.slice();
+  for (var i = p.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1)); var t = p[i]; p[i] = p[j]; p[j] = t;
+  }
+  return p;
+}
+function ukaz(id){
+  ["uvod","karticky","kviz","koniec"].forEach(function(x){ $(x).classList.remove("aktivny"); });
+  $(id).classList.add("aktivny");
+}
+function slova(){ return JAZYKY[jazyk].urovne[uroven]; }
+/* odstráni člen (der/die/das/el/la/las) zo začiatku */
+function bezClena(s){ return s.replace(/^(der|die|das|el|la|las|los)\s+/i, ""); }
+/* normalizácia pre porovnanie: malé písmená, bez diakritiky, ß -> ss */
+function norm(s){
+  return s.toLowerCase().replace(/ß/g,"ss").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+}
+/* výslovnosť cez prehliadač (ak je dostupná) */
+function povedz(text){
+  try {
+    if (!("speechSynthesis" in window)) return false;
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = JAZYKY[jazyk].hlas; u.rate = 0.9;
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+function menoVyberu(){ return JAZYKY[jazyk].vlajka + " " + JAZYKY[jazyk].nazov + " · " + uroven; }
+
+/* ===== ÚVODNÁ OBRAZOVKA ===== */
+function vykresliVyber(){
+  var vj = $("vyberJazyka"); vj.innerHTML = "";
+  Object.keys(JAZYKY).forEach(function(k){
+    var b = document.createElement("button");
+    b.className = "volba" + (k === jazyk ? " vybrana" : "");
+    b.innerHTML = "<span style=\"font-size:1.6rem\"></span><br><span></span><small></small>";
+    b.children[0].textContent = JAZYKY[k].vlajka;
+    b.children[2].textContent = JAZYKY[k].nazov;
+    b.children[3].textContent = JAZYKY[k].kod;
+    b.addEventListener("click", function(){ jazyk = k; vykresliVyber(); });
+    vj.appendChild(b);
+  });
+  var vu = $("vyberUrovne"); vu.innerHTML = "";
+  Object.keys(UROVNE).forEach(function(u){
+    var b = document.createElement("button");
+    b.className = "volba" + (u === uroven ? " vybrana" : "");
+    b.innerHTML = "<span></span><small></small>";
+    b.children[0].textContent = u;
+    b.children[1].textContent = UROVNE[u];
+    b.addEventListener("click", function(){ uroven = u; vykresliVyber(); });
+    vu.appendChild(b);
+  });
+}
+
+/* ===== KARTIČKY (slovíčka) ===== */
+function startKarticky(){
+  kk = { karty: zamiesaj(slova()), i: 0, smer: 0 };   // smer 0: cudzie -> slovenčina, 1: opačne
+  ukaz("karticky");
+  zobrazKartu();
+}
+function zobrazKartu(){
+  var s = kk.karty[kk.i];
+  $("karta").classList.remove("otocena");
+  $("kNazov").textContent = menoVyberu();
+  $("kPocet").textContent = (kk.i + 1) + " / " + kk.karty.length;
+  $("kPredna").textContent = kk.smer === 0 ? s[0] : s[1];
+  $("kZadna").textContent = kk.smer === 0 ? s[1] : s[0];
+  $("kPozn").textContent = kk.smer === 0 ? "Preklad" : JAZYKY[jazyk].nazov;
+}
+function kartaDalsia(d){
+  kk.i = (kk.i + d + kk.karty.length) % kk.karty.length;
+  zobrazKartu();
+}
+
+/* ===== KVÍZ ===== */
+function startKviz(){
+  var vsetky = slova();
+  var vybrane = zamiesaj(vsetky).slice(0, POCET_OTAZOK);
+  var typy = zamiesaj(["f2s","s2f","write","f2s","s2f","write","f2s","s2f","write","f2s"]);
+  kv = { otazky: vybrane.map(function(s, i){ return {s:s, typ:typy[i % typy.length]}; }),
+         i:0, body:0, chyby:[], hotovo:false };
+  ukaz("kviz");
+  zobrazOtazku();
+}
+/* vytvorí 4 možnosti: správna + 3 náhodné iné z rovnakej úrovne */
+function moznostiPre(q){
+  var idx = q.typ === "f2s" ? 1 : 0;
+  var spravna = q.s[idx];
+  var ostatne = slova().filter(function(s){ return s !== q.s; }).map(function(s){ return s[idx]; });
+  var zle = zamiesaj(ostatne).slice(0, 3);
+  return zamiesaj([spravna].concat(zle));
+}
+function zobrazOtazku(){
+  var q = kv.otazky[kv.i];
+  kv.hotovo = false;
+  $("qNazov").textContent = menoVyberu();
+  $("qBody").textContent = kv.body;
+  $("qPocet").textContent = (kv.i + 1) + " / " + kv.otazky.length;
+  $("qPas").style.width = (kv.i / kv.otazky.length * 100) + "%";
+  $("qSpatna").className = "spatna"; $("qSpatna").textContent = "";
+  $("qDalej").disabled = true;
+  $("qMaska").textContent = "";
+  var box = $("qMoznosti"); box.innerHTML = "";
+  $("qPisanie").style.display = "none";
+  if (q.typ === "f2s"){
+    $("qTyp").textContent = "Čo znamená toto slovo?";
+    $("qSlovo").textContent = q.s[0];
+    ukazMoznosti(q, box);
+  } else if (q.typ === "s2f"){
+    $("qTyp").textContent = "Vyber preklad (" + JAZYKY[jazyk].nazov + ")";
+    $("qSlovo").textContent = q.s[1];
+    ukazMoznosti(q, box);
+  } else {
+    $("qTyp").textContent = "Doplň slovo – napíš preklad";
+    $("qSlovo").textContent = q.s[1];
+    $("qMaska").textContent = maska(q.s[0]);
+    $("qPisanie").style.display = "flex";
+    $("qVstup").value = ""; $("qVstup").disabled = false; $("qOver").disabled = false;
+    $("qVstup").focus();
+  }
+}
+/* maska: prvé písmeno slova (bez člena) a podčiarkovníky */
+function maska(slovo){
+  var cl = slovo.slice(0, slovo.length - bezClena(slovo).length);
+  var jadro = bezClena(slovo);
+  var h = "";
+  for (var i = 0; i < jadro.length; i++){
+    var ch = jadro.charAt(i);
+    h += ch === " " ? "  " : (i === 0 ? ch : "_") + " ";
+  }
+  return cl + h;
+}
+function ukazMoznosti(q, box){
+  var spravna = q.typ === "f2s" ? q.s[1] : q.s[0];
+  moznostiPre(q).forEach(function(t){
+    var b = document.createElement("button");
+    b.className = "moznost"; b.textContent = t;
+    b.addEventListener("click", function(){ vyhodnot(t === spravna, b, spravna); });
+    box.appendChild(b);
+  });
+}
+/* vysvetlenie správnej odpovede */
+function vysvetlenie(q){
+  var s = q.s, h = "„" + s[0] + "“ = „" + s[1] + "“.";
+  if (jazyk === "de" && /^(der|die|das)\s/i.test(s[0])) h += " Člen " + s[0].split(" ")[0] + " určuje rod podstatného mena.";
+  if (jazyk === "es" && /^(el|la|las)\s/i.test(s[0])) h += " Pri podstatnom mene si pamätaj aj člen.";
+  return h;
+}
+function vyhodnot(ok, tlacidlo, spravna){
+  if (kv.hotovo) return;
+  kv.hotovo = true;
+  var q = kv.otazky[kv.i];
+  var tl = $("qMoznosti").children;
+  for (var k = 0; k < tl.length; k++){
+    tl[k].disabled = true;
+    if (tl[k].textContent === spravna) tl[k].classList.add("ok");
+  }
+  if (tlacidlo && !ok) tlacidlo.classList.add("zle");
+  var sp = $("qSpatna");
+  if (ok){
+    kv.body++;
+    sp.className = "spatna ok";
+    sp.textContent = "✅ Správne! +1 bod. " + vysvetlenie(q);
+  } else {
+    kv.chyby.push(q.s);
+    sp.className = "spatna zle";
+    sp.textContent = "❌ Nesprávne. Správna odpoveď: " + spravna + ". " + vysvetlenie(q);
+  }
+  $("qBody").textContent = kv.body;
+  $("qDalej").disabled = false;
+  $("qDalej").textContent = kv.i + 1 >= kv.otazky.length ? "Výsledok →" : "Ďalej →";
+}
+/* kontrola písanej odpovede (bez ohľadu na diakritiku a veľkosť písmen, člen nie je povinný) */
+function overPisanie(){
+  if (kv.hotovo) return;
+  var q = kv.otazky[kv.i];
+  var vstup = norm($("qVstup").value);
+  if (!vstup) return;
+  var ok = vstup === norm(q.s[0]) || vstup === norm(bezClena(q.s[0]));
+  $("qVstup").disabled = true; $("qOver").disabled = true;
+  vyhodnot(ok, null, q.s[0]);
+}
+function qDalej(){
+  if (!kv.hotovo) return;
+  kv.i++;
+  if (kv.i >= kv.otazky.length) koniec(); else zobrazOtazku();
+}
+
+/* ===== VÝSLEDOK ===== */
+function koniec(){
+  ukaz("koniec");
+  var n = kv.otazky.length;
+  var p = Math.round(kv.body / n * 100);
+  var ikona, nad;
+  if (p >= 90){ ikona = "🏆"; nad = "Výborne!"; }
+  else if (p >= 70){ ikona = "🎉"; nad = "Veľmi dobre!"; }
+  else if (p >= 50){ ikona = "👍"; nad = "Dobrá práca!"; }
+  else { ikona = "📚"; nad = "Ešte si to precvič!"; }
+  $("eIkona").textContent = ikona;
+  $("eNadpis").textContent = nad;
+  $("eText").textContent = "Získal/a si " + kv.body + " z " + n + " bodov. Tvoja úspešnosť je " + p + " %. (" + menoVyberu() + ")";
+  $("eBody").textContent = kv.body + " / " + n;
+  $("eProc").textContent = p + " %";
+  var c = $("eChyby"); c.innerHTML = "";
+  if (kv.chyby.length){
+    var d = document.createElement("div"); d.className = "chyby";
+    var t = "<b>Na zopakovanie:</b><br>";
+    d.innerHTML = t;
+    kv.chyby.forEach(function(s){
+      var r = document.createElement("div"); r.textContent = s[0] + " – " + s[1]; d.appendChild(r);
+    });
+    c.appendChild(d);
+  }
+}
+
+/* ===== UDALOSTI ===== */
+$("btnStart").addEventListener("click", startKviz);
+$("btnSlovicka").addEventListener("click", startKarticky);
+$("karta").addEventListener("click", function(){ $("karta").classList.toggle("otocena"); });
+$("kDalsia").addEventListener("click", function(){ kartaDalsia(1); });
+$("kPred").addEventListener("click", function(){ kartaDalsia(-1); });
+$("kMiesaj").addEventListener("click", function(){ kk.karty = zamiesaj(kk.karty); kk.i = 0; zobrazKartu(); });
+$("kSmer").addEventListener("click", function(){ kk.smer = 1 - kk.smer; zobrazKartu(); });
+$("kVysl").addEventListener("click", function(){ povedz(kk.karty[kk.i][0]); });
+$("kDomov").addEventListener("click", function(){ ukaz("uvod"); });
+$("qVysl").addEventListener("click", function(){ povedz(kv.otazky[kv.i].s[0]); });
+$("qDalej").addEventListener("click", qDalej);
+$("qOver").addEventListener("click", overPisanie);
+$("qVstup").addEventListener("keydown", function(e){ if (e.key === "Enter") overPisanie(); });
+$("eZnova").addEventListener("click", startKviz);
+$("eUvod").addEventListener("click", function(){ ukaz("uvod"); });
+vykresliVyber();
+</script>
+</body>
+</html>

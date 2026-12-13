@@ -1,0 +1,667 @@
+{
+  "zobrazit": true,
+  "rok": 2026,
+  "nazov": "Adventné kalendáre 2026",
+  "uvodny_obrazok": "advent/2026/obrazky/nahlady/advent.jpg",
+  "triedy": [
+    {
+      "kluc": "1a",
+      "nazov": "1.A",
+      "motiv": "polarna-noc",
+      "obrazok": "advent/2026/obrazky/polarna_noc_2400x1500.webp",
+      "nahlad": "advent/2026/obrazky/nahlady/1a.jpg",
+      "okienka": [
+        [
+          980,
+          120
+        ],
+        [
+          1280,
+          230
+        ],
+        [
+          1580,
+          130
+        ],
+        [
+          1880,
+          240
+        ],
+        [
+          2180,
+          150
+        ],
+        [
+          2250,
+          430
+        ],
+        [
+          1050,
+          420
+        ],
+        [
+          1360,
+          520
+        ],
+        [
+          1700,
+          420
+        ],
+        [
+          2000,
+          360
+        ],
+        [
+          800,
+          560
+        ],
+        [
+          1250,
+          720
+        ],
+        [
+          1560,
+          700
+        ],
+        [
+          1930,
+          830
+        ],
+        [
+          2135,
+          830
+        ],
+        [
+          1700,
+          900
+        ],
+        [
+          2330,
+          760
+        ],
+        [
+          900,
+          880
+        ],
+        [
+          1200,
+          980
+        ],
+        [
+          1700,
+          1050
+        ],
+        [
+          2150,
+          1100
+        ],
+        [
+          980,
+          1250
+        ],
+        [
+          1450,
+          1300
+        ],
+        [
+          2200,
+          1330
+        ]
+      ]
+    },
+    {
+      "kluc": "1b",
+      "nazov": "1.B",
+      "motiv": "brusnicova",
+      "obrazok": "advent/2026/obrazky/brusnicova_2400x1500.webp",
+      "nahlad": "advent/2026/obrazky/nahlady/1b.jpg",
+      "okienka": [
+        [
+          385,
+          85
+        ],
+        [
+          520,
+          160
+        ],
+        [
+          410,
+          255
+        ],
+        [
+          650,
+          365
+        ],
+        [
+          800,
+          420
+        ],
+        [
+          1065,
+          60
+        ],
+        [
+          1060,
+          430
+        ],
+        [
+          1450,
+          250
+        ],
+        [
+          1800,
+          150
+        ],
+        [
+          2050,
+          330
+        ],
+        [
+          2250,
+          200
+        ],
+        [
+          1700,
+          665
+        ],
+        [
+          1850,
+          665
+        ],
+        [
+          1260,
+          560
+        ],
+        [
+          2150,
+          700
+        ],
+        [
+          900,
+          1010
+        ],
+        [
+          1050,
+          980
+        ],
+        [
+          1170,
+          1120
+        ],
+        [
+          1290,
+          1180
+        ],
+        [
+          1600,
+          1300
+        ],
+        [
+          1950,
+          1060
+        ],
+        [
+          2250,
+          1000
+        ],
+        [
+          2100,
+          1330
+        ],
+        [
+          150,
+          1280
+        ]
+      ]
+    },
+    {
+      "kluc": "1c",
+      "nazov": "1.C",
+      "motiv": "ihlicnaty-les",
+      "obrazok": "advent/2026/obrazky/ihlicnaty_les_2400x1500.webp",
+      "nahlad": "advent/2026/obrazky/nahlady/1c.jpg",
+      "okienka": [
+        [
+          605,
+          240
+        ],
+        [
+          480,
+          190
+        ],
+        [
+          1000,
+          100
+        ],
+        [
+          1250,
+          250
+        ],
+        [
+          1500,
+          150
+        ],
+        [
+          1750,
+          300
+        ],
+        [
+          2050,
+          130
+        ],
+        [
+          2250,
+          330
+        ],
+        [
+          1000,
+          500
+        ],
+        [
+          1230,
+          640
+        ],
+        [
+          1500,
+          520
+        ],
+        [
+          1700,
+          600
+        ],
+        [
+          2000,
+          520
+        ],
+        [
+          2300,
+          720
+        ],
+        [
+          1050,
+          820
+        ],
+        [
+          1330,
+          880
+        ],
+        [
+          1560,
+          980
+        ],
+        [
+          1100,
+          1100
+        ],
+        [
+          1350,
+          1200
+        ],
+        [
+          1600,
+          1250
+        ],
+        [
+          2000,
+          1260
+        ],
+        [
+          2300,
+          1100
+        ],
+        [
+          640,
+          1280
+        ],
+        [
+          900,
+          1420
+        ]
+      ]
+    },
+    {
+      "kluc": "1d",
+      "nazov": "1.D",
+      "motiv": "zlate-svetielka",
+      "obrazok": "advent/2026/obrazky/zlate_svetielka_2400x1500.webp",
+      "nahlad": "advent/2026/obrazky/nahlady/1d.jpg",
+      "okienka": [
+        [
+          920,
+          340
+        ],
+        [
+          1410,
+          280
+        ],
+        [
+          1700,
+          160
+        ],
+        [
+          1180,
+          120
+        ],
+        [
+          680,
+          210
+        ],
+        [
+          350,
+          330
+        ],
+        [
+          150,
+          460
+        ],
+        [
+          1900,
+          430
+        ],
+        [
+          2150,
+          330
+        ],
+        [
+          1020,
+          700
+        ],
+        [
+          790,
+          640
+        ],
+        [
+          1420,
+          790
+        ],
+        [
+          1660,
+          800
+        ],
+        [
+          1975,
+          725
+        ],
+        [
+          2055,
+          850
+        ],
+        [
+          1960,
+          1050
+        ],
+        [
+          2300,
+          1060
+        ],
+        [
+          2250,
+          1250
+        ],
+        [
+          1650,
+          1200
+        ],
+        [
+          1950,
+          1280
+        ],
+        [
+          1400,
+          1100
+        ],
+        [
+          1130,
+          1260
+        ],
+        [
+          1400,
+          1370
+        ],
+        [
+          800,
+          1090
+        ]
+      ]
+    },
+    {
+      "kluc": "1r",
+      "nazov": "1.R",
+      "motiv": "ladova-strieborna",
+      "obrazok": "advent/2026/obrazky/ladova_strieborna_2400x1500.webp",
+      "nahlad": "advent/2026/obrazky/nahlady/1r.jpg",
+      "okienka": [
+        [
+          860,
+          400
+        ],
+        [
+          1000,
+          180
+        ],
+        [
+          1350,
+          120
+        ],
+        [
+          1620,
+          210
+        ],
+        [
+          1930,
+          150
+        ],
+        [
+          2200,
+          230
+        ],
+        [
+          1250,
+          440
+        ],
+        [
+          1450,
+          560
+        ],
+        [
+          1900,
+          470
+        ],
+        [
+          1090,
+          650
+        ],
+        [
+          760,
+          700
+        ],
+        [
+          1350,
+          720
+        ],
+        [
+          1650,
+          780
+        ],
+        [
+          2280,
+          550
+        ],
+        [
+          900,
+          870
+        ],
+        [
+          1250,
+          900
+        ],
+        [
+          1500,
+          1000
+        ],
+        [
+          1000,
+          1100
+        ],
+        [
+          1250,
+          1230
+        ],
+        [
+          1650,
+          1180
+        ],
+        [
+          2020,
+          1260
+        ],
+        [
+          2300,
+          1130
+        ],
+        [
+          900,
+          1370
+        ],
+        [
+          1450,
+          1400
+        ]
+      ]
+    }
+  ],
+  "motivy": {
+    "polarna-noc": {
+      "nazov": "Polárna noc",
+      "obloha1": "#0b1d3a",
+      "obloha2": "#1d4e89",
+      "kopec": "#2b5f8f",
+      "sneh": "#e8f4ff",
+      "dom": "#274a78",
+      "strecha": "#1b2f52",
+      "strom": "#0f4c5c",
+      "akcent": "#22c1c3",
+      "akcent2": "#0e7490"
+    },
+    "brusnicova": {
+      "nazov": "Brusnicová",
+      "obloha1": "#2a0a1c",
+      "obloha2": "#7a1f3d",
+      "kopec": "#5c1a35",
+      "sneh": "#fff1f3",
+      "dom": "#7b2d45",
+      "strecha": "#4a1428",
+      "strom": "#1f4d36",
+      "akcent": "#ff6b81",
+      "akcent2": "#b4233f"
+    },
+    "ihlicnaty-les": {
+      "nazov": "Ihličnatý les",
+      "obloha1": "#062018",
+      "obloha2": "#14532d",
+      "kopec": "#1d6b45",
+      "sneh": "#effcf3",
+      "dom": "#2f5d44",
+      "strecha": "#1a3a2a",
+      "strom": "#0d3b24",
+      "akcent": "#4ade80",
+      "akcent2": "#15803d"
+    },
+    "zlate-svetielka": {
+      "nazov": "Zlaté svetielká",
+      "obloha1": "#1f1304",
+      "obloha2": "#7c4a03",
+      "kopec": "#6b4410",
+      "sneh": "#fff8e6",
+      "dom": "#7a5230",
+      "strecha": "#4a2f14",
+      "strom": "#284d2c",
+      "akcent": "#fbbf24",
+      "akcent2": "#a85308"
+    },
+    "polarna-ziara": {
+      "nazov": "Polárna žiara",
+      "obloha1": "#150a33",
+      "obloha2": "#4c1d95",
+      "kopec": "#3b2a78",
+      "sneh": "#f3eeff",
+      "dom": "#4a3a8a",
+      "strecha": "#2a1f5a",
+      "strom": "#14455a",
+      "akcent": "#b79bff",
+      "akcent2": "#7c3aed"
+    },
+    "ladova-strieborna": {
+      "nazov": "Ľadová strieborná",
+      "obloha1": "#1b2433",
+      "obloha2": "#5f7690",
+      "kopec": "#7f93a8",
+      "sneh": "#f5f9fc",
+      "dom": "#6c7f94",
+      "strecha": "#3d4c5e",
+      "strom": "#2d5b63",
+      "akcent": "#b6dcf2",
+      "akcent2": "#3f6f93"
+    },
+    "ruzovy-usvit": {
+      "nazov": "Ružový úsvit",
+      "obloha1": "#2b1030",
+      "obloha2": "#9b3d7a",
+      "kopec": "#6a2a5c",
+      "sneh": "#fff1f8",
+      "dom": "#8a3a62",
+      "strecha": "#4d1a3e",
+      "strom": "#1f4d46",
+      "akcent": "#ff7eb6",
+      "akcent2": "#b0307a"
+    },
+    "smaragdova-noc": {
+      "nazov": "Smaragdová noc",
+      "obloha1": "#04231f",
+      "obloha2": "#0f766e",
+      "kopec": "#17695f",
+      "sneh": "#eafff8",
+      "dom": "#27594f",
+      "strecha": "#133a34",
+      "strom": "#0b3d2e",
+      "akcent": "#34d399",
+      "akcent2": "#0f766e"
+    },
+    "ruzove-svetielka": {
+      "nazov": "Ružové svetielká",
+      "obloha1": "#1a1233",
+      "obloha2": "#8a3a8f",
+      "kopec": "#5b3a7a",
+      "sneh": "#fff3fb",
+      "dom": "#7a3f7a",
+      "strecha": "#43204a",
+      "strom": "#1c4a5a",
+      "akcent": "#ff6fcf",
+      "akcent2": "#b02a9a"
+    },
+    "modra-ziara": {
+      "nazov": "Modrá polárna žiara",
+      "obloha1": "#04122e",
+      "obloha2": "#1e40af",
+      "kopec": "#27508f",
+      "sneh": "#eef6ff",
+      "dom": "#2f4f8f",
+      "strecha": "#16295a",
+      "strom": "#0f4c5c",
+      "akcent": "#60a5fa",
+      "akcent2": "#2563eb"
+    },
+    "matovy-les": {
+      "nazov": "Mätový les",
+      "obloha1": "#0a2a2a",
+      "obloha2": "#2a8a80",
+      "kopec": "#2f8f86",
+      "sneh": "#f0fffd",
+      "dom": "#3a7a75",
+      "strecha": "#1d4a48",
+      "strom": "#14604f",
+      "akcent": "#5eead4",
+      "akcent2": "#0d9488"
+    }
+  }
+}

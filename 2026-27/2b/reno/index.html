@@ -1,0 +1,314 @@
+<!DOCTYPE html> 
+<html lang="sk"> 
+<head> 
+<meta charset="UTF-8"> 
+<meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+<title>CAR QUIZ – TUNING & RACING</title> 
+<style> 
+* { box-sizing: border-box; } 
+body { 
+  margin: 0; 
+  font-family: Arial, sans-serif; 
+  background: #101114; 
+  color: white; 
+} 
+header { 
+  text-align: center; 
+  padding: 35px 15px; 
+  background: linear-gradient(135deg,#310909,#171717,#500c0c); 
+  border-bottom: 3px solid #e32636; 
+} 
+header h1 { font-size: 34px; margin: 0; } 
+header h1 span { color: #f04444; } 
+header p { color: #ccc; } 
+main { 
+  width: min(650px, 92%); 
+  margin: 30px auto; 
+} 
+.panel { 
+  background: #1c1e23; 
+  border: 1px solid #36383f; 
+  border-radius: 16px; 
+  padding: 24px; 
+  box-shadow: 0 10px 35px #0007; 
+} 
+.hero { 
+  text-align: center; 
+  padding: 20px 5px; 
+} 
+.car { 
+  font-size: 90px; 
+  padding: 15px; 
+} 
+h2 { color: #ff5555; } 
+button { 
+  width: 100%; 
+  padding: 15px; 
+  margin: 7px 0; 
+  border: 1px solid #555; 
+  border-radius: 9px; 
+  background: #292c33; 
+  color: white; 
+  font-size: 16px; 
+  cursor: pointer; 
+  transition: .2s; 
+} 
+button:hover { 
+  background: #a51e28; 
+  border-color: #ff5555; 
+} 
+.primary { 
+  background: #d92735; 
+  border: none; 
+  font-weight: bold; 
+} 
+.answer:disabled { cursor: default; opacity: .85; } 
+.correct { background: #176b3a !important; border-color: #40d879; } 
+.wrong { background: #8d2029 !important; border-color: #ff6666; } 
+.info { 
+  display: flex; 
+  justify-content: space-between; 
+  gap: 10px; 
+  color: #ddd; 
+  font-size: 14px; 
+  margin-bottom: 15px; 
+} 
+.progress { 
+  height: 9px; 
+  background: #383a40; 
+  border-radius: 20px; 
+  overflow: hidden; 
+  margin-bottom: 22px; 
+} 
+.bar { 
+  height: 100%; 
+  width: 0; 
+  background: #ef3947; 
+  transition: .3s; 
+} 
+.feedback { 
+  padding: 14px; 
+  margin-top: 14px; 
+  background: #292c33; 
+  border-radius: 9px; 
+  line-height: 1.5; 
+} 
+.hidden { display: none; } 
+.small { color: #aaa; font-size: 13px; text-align: center; } 
+</style> 
+</head> 
+<body> 
+ 
+<header> 
+  <h1>🏎️ CAR <span>QUIZ</span></h1> 
+  <p>TUNING & RACING</p> 
+</header> 
+ 
+<main> 
+  <section class="panel hero" id="home"> 
+    <div class="car">🏁🚗</div> 
+    <h2>Vitaj v CAR QUIZ!</h2> 
+    <p>Otestuj svoje vedomosti o tuningu, upravených autách a automobilových úpravách.</p> 
+    <p>10 otázok • 3 úrovne • 1 bod za správnu odpoveď</p> 
+    <button class="primary" onclick="startGame()">SPUSTIŤ HRU</button> 
+    <p class="small">Priprav sa na automobilovú výzvu!</p> 
+  </section> 
+ 
+  <section class="panel hidden" id="game"> 
+    <div class="info"> 
+      <span id="questionNumber">Otázka 1/10</span> 
+      <span id="score">Body: 0</span> 
+    </div> 
+    <div class="progress"><div class="bar" id="bar"></div></div> 
+    <div class="info"> 
+      <span id="level">ĽAHKÁ ÚROVEŇ</span> 
+      <span>CAR QUIZ</span> 
+    </div> 
+    <h2 id="question"></h2> 
+    <div id="answers"></div> 
+    <div class="feedback hidden" id="feedback"></div> 
+    <button class="primary hidden" id="next" onclick="nextQuestion()">ĎALŠIA OTÁZKA →</button> 
+  </section> 
+ 
+  <section class="panel hero hidden" id="result"> 
+    <div class="car">🏆</div> 
+    <h2>KONIEC HRY!</h2> 
+    <h1 id="finalScore"></h1> 
+    <p id="evaluation"></p> 
+    <button class="primary" onclick="startGame()">HRAŤ ZNOVA</button> 
+    <button onclick="goHome()">HLAVNÉ MENU</button> 
+  </section> 
+</main> 
+ 
+<script> 
+const questions = [ 
+{ 
+ level:"ĽAHKÁ", 
+ q:"Čo znamená pojem tuning automobilu?", 
+ a:["Upravenie auta podľa vlastných predstáv","Umývanie auta","Výmena evidenčného čísla","Tankovanie paliva"], 
+ c:0, 
+ info:"Tuning je upravovanie vzhľadu alebo technických vlastností vozidla." 
+}, 
+{ 
+ level:"ĽAHKÁ", 
+ q:"Na čo slúži spojler na automobile?", 
+ a:["Na zvýšenie objemu nádrže","Na ovplyvnenie aerodynamiky auta","Na chladenie klimatizácie","Na osvetlenie vozovky"], 
+ c:1, 
+ info:"Spojler môže meniť prúdenie vzduchu a pri vhodnom návrhu pomáha vytvárať prítlak." 
+}, 
+{ 
+ level:"ĽAHKÁ", 
+ q:"Čo je widebody úprava?", 
+ a:["Rozšírenie karosérie automobilu","Zmena farby interiéru","Výmena volantu","Zníženie objemu motora"], 
+ c:0, 
+ info:"Widebody znamená rozšírenie karosérie, často pomocou rozšírených blatníkov." 
+}, 
+{ 
+ level:"STREDNÁ", 
+ q:"Čo znamená skratka ECU pri automobile?", 
+ a:["Elektrická chladiaca jednotka","Riadiaca jednotka motora","Systém airbagov","Jednotka klimatizácie"], 
+ c:1, 
+ info:"ECU je elektronická riadiaca jednotka, ktorá môže riadiť rôzne funkcie motora." 
+}, 
+{ 
+ level:"STREDNÁ", 
+ q:"Čo je coilover?", 
+ a:["Typ športového podvozka","Druh turbodúchadla","Špeciálny výfuk","Typ automobilového paliva"], 
+ c:0, 
+ info:"Coilover je nastaviteľná zostava pružiny a tlmiča, používaná pri úpravách podvozka." 
+}, 
+{ 
+ level:"STREDNÁ", 
+ q:"Akú funkciu má turbodúchadlo?", 
+ a:["Znižuje hmotnosť auta","Zvyšuje množstvo vzduchu privádzaného do motora","Riadi brzdy","Zlepšuje osvetlenie"], 
+ c:1, 
+ info:"Turbodúchadlo využíva energiu výfukových plynov na stlačenie nasávaného vzduchu." 
+}, 
+{ 
+ level:"STREDNÁ", 
+ q:"Čo označuje pojem downpipe?", 
+ a:["Časť výfukového systému","Typ športového sedadla","Druh pneumatiky","Ochranný kryt motora"], 
+ c:0, 
+ info:"Downpipe je časť výfukového potrubia, ktorá vedie od turbodúchadla." 
+}, 
+{ 
+ level:"ŤAŽKÁ", 
+ q:"Čo je camber pri nastavení kolies?", 
+ a:["Tlak v pneumatikách","Odklon kolesa od zvislej osi","Dĺžka rázvoru","Výška spojlera"], 
+ c:1, 
+ info:"Camber označuje odklon kolesa od zvislej osi pri pohľade spredu alebo zozadu." 
+}, 
+{ 
+ level:"ŤAŽKÁ", 
+ q:"Čo znamená pojem ECU remapping?", 
+ a:["Prelakovanie karosérie","Úprava softvérového nastavenia riadiacej jednotky","Výmena prevodovky","Výmena pneumatík"], 
+ c:1, 
+ info:"Remapping je zmena kalibrácie softvéru riadiacej jednotky, napríklad parametrov motora." 
+}, 
+{ 
+ level:"ŤAŽKÁ", 
+ q:"Čo je diferenciál s obmedzenou svornosťou (LSD)?", 
+ a:["Zariadenie, ktoré pomáha obmedziť rozdiel otáčok hnacích kolies","Systém klimatizácie","Typ turbodúchadla","Elektronické ovládanie svetiel"], 
+ c:0, 
+ info:"LSD pomáha prenášať krútiaci moment na kolesá a obmedzuje ich rozdielne pretáčanie." 
+} 
+]; 
+ 
+let current = 0; 
+let points = 0; 
+let locked = false; 
+ 
+function startGame() { 
+ current = 0; 
+ points = 0; 
+ locked = false; 
+ document.getElementById("home").classList.add("hidden"); 
+ document.getElementById("result").classList.add("hidden"); 
+ document.getElementById("game").classList.remove("hidden"); 
+ showQuestion(); 
+} 
+ 
+function showQuestion() { 
+ locked = false; 
+ const q = questions[current]; 
+ document.getElementById("questionNumber").textContent = 
+ "Otázka " + (current+1) + "/10"; 
+ document.getElementById("score").textContent = "Body: " + points; 
+ document.getElementById("level").textContent = q.level + " ÚROVEŇ"; 
+ document.getElementById("question").textContent = q.q; 
+ document.getElementById("bar").style.width = 
+ (current / questions.length * 100) + "%"; 
+ document.getElementById("feedback").classList.add("hidden"); 
+ document.getElementById("next").classList.add("hidden"); 
+ 
+ const area = document.getElementById("answers"); 
+ area.innerHTML = ""; 
+ q.a.forEach((answer,index) => { 
+  const btn = document.createElement("button"); 
+  btn.className = "answer"; 
+  btn.textContent = String.fromCharCode(65+index) + ". " + answer; 
+  btn.onclick = () => checkAnswer(index,btn); 
+  area.appendChild(btn); 
+ }); 
+} 
+ 
+function checkAnswer(index, selected) { 
+ if (locked) return; 
+ locked = true; 
+ 
+ const q = questions[current]; 
+ const buttons = document.querySelectorAll(".answer"); 
+ buttons.forEach((btn,i) => { 
+  btn.disabled = true; 
+  if (i === q.c) btn.classList.add("correct"); 
+ }); 
+ if (index === q.c) { 
+  points++; 
+  selected.classList.add("correct"); 
+  document.getElementById("feedback").textContent = 
+   "✓ Správne! +1 bod. " + q.info; 
+ } else { 
+  selected.classList.add("wrong"); 
+  document.getElementById("feedback").textContent = 
+   "✗ Nesprávna odpoveď. " + q.info; 
+ } 
+ document.getElementById("feedback").classList.remove("hidden"); 
+ document.getElementById("score").textContent = "Body: " + points; 
+ document.getElementById("next").classList.remove("hidden"); 
+ document.getElementById("next").textContent = 
+  current === 9 ? "ZOBRAZIŤ VÝSLEDOK" : "ĎALŠIA OTÁZKA →"; 
+} 
+ 
+function nextQuestion() { 
+ current++; 
+ if (current < questions.length) { 
+  showQuestion(); 
+ } else { 
+  showResult(); 
+ } 
+} 
+ 
+function showResult() { 
+ document.getElementById("game").classList.add("hidden"); 
+ document.getElementById("result").classList.remove("hidden"); 
+ document.getElementById("bar").style.width = "100%"; 
+ document.getElementById("finalScore").textContent = 
+  points + " / 10 BODOV"; 
+ 
+ let message = ""; 
+ if (points >= 9) message = "🏆 Fantastické! Si tuningový expert!"; 
+ else if (points >= 7) message = "🔥 Výborne! O autách toho vieš veľa!"; 
+ else if (points >= 5) message = "👍 Dobrý výsledok! Ešte trochu trénuj."; 
+ else message = "🔧 Nevadí! Pokračuj v tréningu a skús to znova."; 
+ 
+ document.getElementById("evaluation").textContent = message; 
+} 
+ 
+function goHome() { 
+ document.getElementById("game").classList.add("hidden"); 
+ document.getElementById("result").classList.add("hidden"); 
+ document.getElementById("home").classList.remove("hidden"); 
+} 
+</script> 
+</body> 
+</html> 

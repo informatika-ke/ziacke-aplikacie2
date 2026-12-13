@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MBTI Test Osobnosti</title>
+<style>
+/* ===== CSS: základ a farby ===== */
+:root {
+  --bg1: #0d1330;
+  --bg2: #2a1458;
+  --card: rgba(255, 255, 255, 0.07);
+  --card-border: rgba(255, 255, 255, 0.14);
+  --text: #eef0ff;
+  --muted: #b3b8e0;
+  --accent: #8b6cff;
+  --accent2: #4fa3ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--text);
+  background: linear-gradient(135deg, var(--bg1), var(--bg2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.app {
+  width: 100%;
+  max-width: 640px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  padding: 28px;
+  backdrop-filter: blur(6px);
+}
+h1 { margin: 0 0 8px; font-size: 2rem; text-align: center; }
+h2 { margin: 0 0 12px; }
+.screen { display: none; }
+.screen.active { display: block; animation: fadeIn 0.5s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+.muted { color: var(--muted); text-align: center; line-height: 1.5; }
+
+/* Miesto pre obrázok (img sa skryje, ak súbor chýba, a zobrazí sa emoji) */
+.img-slot {
+  width: 160px; height: 160px; margin: 0 auto 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 4.5rem; overflow: hidden;
+  box-shadow: 0 8px 24px rgba(139, 108, 255, 0.4);
+  position: relative;
+}
+.img-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+input[type=text] {
+  width: 100%; padding: 14px 16px; margin: 18px 0 14px;
+  font-size: 1.05rem; border-radius: 14px;
+  border: 1px solid var(--card-border);
+  background: rgba(0, 0, 0, 0.3); color: var(--text); outline: none;
+}
+input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139, 108, 255, 0.35); }
+
+.btn-main {
+  display: block; width: 100%; padding: 16px;
+  font-size: 1.2rem; font-weight: 700; letter-spacing: 1px;
+  color: #fff; border: none; border-radius: 16px; cursor: pointer;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  box-shadow: 0 8px 20px rgba(100, 80, 255, 0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn-main:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(100, 80, 255, 0.55); }
+
+/* Priebeh */
+.progress-text { text-align: center; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+.progress { height: 10px; background: rgba(255, 255, 255, 0.12); border-radius: 10px; overflow: hidden; margin-bottom: 24px; }
+.progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 10px; transition: width 0.4s ease; }
+
+/* Otázka */
+#question-box.anim { animation: slideIn 0.4s ease; }
+#question-text { font-size: 1.3rem; text-align: center; margin: 0 0 20px; line-height: 1.4; }
+.answer {
+  display: flex; gap: 12px; align-items: center; width: 100%;
+  margin-bottom: 12px; padding: 16px; text-align: left;
+  font-size: 1rem; color: var(--text); font-family: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid var(--card-border); border-radius: 16px; cursor: pointer;
+  transition: all 0.2s;
+}
+.answer:hover { border-color: var(--accent); background: rgba(139, 108, 255, 0.2); }
+.answer.selected { border-color: #7dffb3; background: rgba(125, 255, 179, 0.2); transform: scale(1.02); }
+.answer .letter {
+  flex: 0 0 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; background: var(--accent);
+}
+
+/* Výsledok */
+.code { text-align: center; font-size: 3.4rem; font-weight: 800; letter-spacing: 6px; margin: 4px 0 0;
+  background: linear-gradient(90deg, #b9a5ff, #6cc0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.type-name { text-align: center; font-size: 1.4rem; margin: 0 0 14px; }
+.desc { line-height: 1.6; color: var(--text); background: rgba(0, 0, 0, 0.22); padding: 16px; border-radius: 16px; margin-bottom: 20px; }
+.bar-row { margin-bottom: 14px; }
+.bar-labels { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px; }
+.bar { display: flex; height: 16px; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.1); }
+.bar-a { background: var(--accent); transition: width 0.9s ease; width: 0; }
+.bar-b { background: var(--accent2); flex: 1; }
+.spacer { height: 10px; }
+
+@media (max-width: 480px) {
+  .app { padding: 18px; border-radius: 18px; }
+  h1 { font-size: 1.6rem; }
+  .code { font-size: 2.6rem; }
+  .img-slot { width: 120px; height: 120px; font-size: 3.4rem; }
+}
+</style>
+</head>
+<body>
+<!-- ===== HTML ===== -->
+<div class="app">
+
+  <!-- Úvodná obrazovka -->
+  <section id="screen-start" class="screen active">
+    <!-- Sem môžeš dať vlastný obrázok: zmeň cestu v atribúte src (priečinok 03_OBRAZKY) -->
+    <div class="img-slot"><span>🧠</span><img id="img-start" src="03_OBRAZKY/uvod.png" alt="" onerror="this.style.display='none'"></div>
+    <h1>MBTI Test Osobnosti</h1>
+    <p class="muted">Vitaj! Odpovedz na 12 krátkych otázok a zisti, aký je tvoj 4-písmenový typ osobnosti.</p>
+    <input type="text" id="name-input" maxlength="30" placeholder="Zadaj svoje meno" autocomplete="off">
+    <button class="btn-main" id="btn-start">SPUSTIŤ TEST</button>
+  </section>
+
+  <!-- Testová obrazovka -->
+  <section id="screen-test" class="screen">
+    <div class="progress-text" id="progress-text">Otázka 1 z 12</div>
+    <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
+    <div id="question-box">
+      <h2 id="question-text"></h2>
+      <button class="answer" id="btn-a"><span class="letter">A</span><span id="text-a"></span></button>
+      <button class="answer" id="btn-b"><span class="letter">B</span><span id="text-b"></span></button>
+    </div>
+  </section>
+
+  <!-- Výsledková obrazovka -->
+  <section id="screen-result" class="screen">
+    <p class="muted" id="result-name" style="margin-top:0"></p>
+    <!-- Sem môžeš dať vlastný obrázok výsledku (priečinok 03_OBRAZKY) -->
+    <div class="img-slot"><span id="result-emoji">🌟</span><img id="img-result" src="" alt="" style="display:none"></div>
+    <div class="code" id="result-code"></div>
+    <div class="type-name" id="result-title"></div>
+    <div class="desc" id="result-desc"></div>
+    <div id="bars"></div>
+    <div class="spacer"></div>
+    <button class="btn-main" id="btn-restart">SPUSTIŤ ZNOVA</button>
+  </section>
+</div>
+
+<script>
+// ===== JAVASCRIPT =====
+
+// --- DÁTA: otázky (dim = dimenzia; a = možnosť A pripočíta prvé písmeno, b = druhé písmeno) ---
+var questions = [
+  { dim: 0, text: "Na večierku sa zvyčajne:",            a: "zoznámim s mnohými novými ľuďmi",       b: "držím sa pri pár blízkych ľuďoch" },
+  { dim: 1, text: "Radšej sa spolieham na:",             a: "konkrétne fakty a skúsenosti",          b: "tušenie a možnosti do budúcna" },
+  { dim: 2, text: "Pri rozhodovaní je pre mňa dôležitejšie:", a: "logika a objektívnosť",            b: "city a dopad na ľudí" },
+  { dim: 3, text: "Svoj deň si najradšej:",              a: "naplánujem vopred",                     b: "nechám plynúť podľa nálady" },
+  { dim: 0, text: "Energiu naberám:",                    a: "medzi ľuďmi a v akcii",                 b: "o samote, v pokoji" },
+  { dim: 1, text: "Pri učení ma viac baví:",             a: "praktické príklady krok za krokom",     b: "hľadať súvislosti a nové nápady" },
+  { dim: 2, text: "Keď niekto urobí chybu, poviem:",     a: "priamo, čo je zle",                     b: "citlivo, aby som ho neranil" },
+  { dim: 3, text: "Úlohy zvyčajne:",                     a: "dokončím s predstihom",                 b: "robím tesne pred termínom" },
+  { dim: 0, text: "Keď mám voľný víkend, vyberiem si:",  a: "stretnutie s partiou",                  b: "film, knihu alebo vlastný projekt" },
+  { dim: 1, text: "Viac ma priťahuje:",                  a: "to, čo je reálne a overené",            b: "to, čo je nové a nevyskúšané" },
+  { dim: 2, text: "Za lepšieho lídra považujem toho, kto je:", a: "spravodlivý a rozumný",           b: "chápavý a súcitný" },
+  { dim: 3, text: "Moje veci (izba, batoh) sú:",         a: "usporiadané a na svojom mieste",        b: "v tvorivom neporiadku" }
+];
+
+// --- DÁTA: dimenzie (názvy písmen a popisy pre pruhy) ---
+var dimensions = [
+  { l1: "E", n1: "Extrovert",  l2: "I", n2: "Introvert" },
+  { l1: "S", n1: "Zmyslový",   l2: "N", n2: "Intuitívny" },
+  { l1: "T", n1: "Myslenie",   l2: "F", n2: "Cítenie" },
+  { l1: "J", n1: "Usporiadaný", l2: "P", n2: "Spontánny" }
+];
+
+// --- DÁTA: 16 typov osobnosti (emoji, názov, popis) ---
+var results = {
+  INTJ: { emoji: "♟️", title: "Architekt", desc: "Strategický mysliteľ s jasnou víziou. Rád plánuje do budúcnosti, cení si kompetentnosť a vie, čo chce dosiahnuť. Býva nezávislý, zvedavý a náročný na seba aj na ostatných." },
+  INTP: { emoji: "🔬", title: "Logik", desc: "Zvedavý bádateľ, ktorého fascinujú teórie a hádanky. Rád analyzuje, hľadá pravidlá a prichádza s originálnymi nápadmi. Býva tichší a vo svojom svete sa cíti najlepšie." },
+  ENTJ: { emoji: "👑", title: "Veliteľ", desc: "Prirodzený líder plný odhodlania. Vidí cieľ, vie zorganizovať ľudí a ťahá projekt až do konca. Je sebavedomý, rozhodný a nebojí sa výziev." },
+  ENTP: { emoji: "💡", title: "Vynálezca", desc: "Šikovný diskutér s množstvom nápadov. Baví ho spochybňovať zaužívané veci a objavovať nové cesty. Je vtipný, flexibilný a nikdy sa nenudí." },
+  INFJ: { emoji: "🔮", title: "Advokát", desc: "Tichý idealista s hlbokou intuíciou. Chce pomáhať a robiť svet lepším. Vie vycítiť, čo ľudia potrebujú, a drží sa svojich hodnôt." },
+  INFP: { emoji: "🌙", title: "Mediátor", desc: "Citlivý a kreatívny snílek. Hľadá zmysel a autenticitu, miluje príbehy, hudbu a umenie. Je empatický a verný svojim presvedčeniam." },
+  ENFJ: { emoji: "🌞", title: "Protagonista", desc: "Charizmatický inšpirátor, ktorý vie motivovať ostatných. Záleží mu na ľuďoch a rád vytvára dobrú atmosféru. Býva obetavý a výborný organizátor." },
+  ENFP: { emoji: "🎉", title: "Bojovník", desc: "Nadšený a priateľský voľnomyšlienkar. Vidí možnosti všade naokolo, rád spoznáva ľudí a zapaľuje ich svojou energiou. Potrebuje slobodu a rozmanitosť." },
+  ISTJ: { emoji: "📋", title: "Logistik", desc: "Spoľahlivý a zodpovedný praktik. Cení si poriadok, tradície a splnené sľuby. Pracuje dôkladne, drží sa faktov a na takého človeka sa dá vždy spoľahnúť." },
+  ISFJ: { emoji: "🛡️", title: "Ochranca", desc: "Starostlivý a oddaný pomocník. Všíma si potreby druhých a ticho sa o nich stará. Je trpezlivý, lojálny a má dobrú pamäť na detaily." },
+  ESTJ: { emoji: "📊", title: "Manažér", desc: "Praktický organizátor, ktorý rád drží veci pod kontrolou. Verí v pravidlá, tvrdú prácu a férovosť. Je priamy, spoľahlivý a vie viesť tím." },
+  ESFJ: { emoji: "🤝", title: "Konzul", desc: "Spoločenský a ochotný človek, ktorý buduje komunitu. Rád pomáha, organizuje stretnutia a stará sa, aby sa všetci cítili dobre. Je vrelý a obľúbený." },
+  ISTP: { emoji: "🔧", title: "Majster", desc: "Pokojný praktik s nadaním na techniku. Rád rozoberá veci, aby zistil, ako fungujú. Je nezávislý, chladnokrvný a v kritickej chvíli vie rýchlo zareagovať." },
+  ISFP: { emoji: "🎨", title: "Dobrodruh", desc: "Jemný umelec s citom pre krásu. Žije prítomnosťou, je tolerantný a nenápadne tvorivý. Cení si slobodu a nerád sa necháva obmedzovať." },
+  ESTP: { emoji: "🏄", title: "Podnikateľ", desc: "Akčný a odvážny realista. Miluje adrenalín, rýchle riešenia a život tu a teraz. Je šarmantný, zhovorčivý a vie sa prispôsobiť každej situácii." },
+  ESFP: { emoji: "🎤", title: "Zabávač", desc: "Spontánny zabávač, ktorý rozžiari každú miestnosť. Užíva si život, rád je v centre diania a vie rozosmiať ostatných. Je družný, hravý a láskavý." }
+};
+
+// --- STAV APLIKÁCIE ---
+var current = 0;          // index aktuálnej otázky
+var scores = [];          // scores[dim] = [bodyA, bodyB]
+var playerName = "";
+var locked = false;       // zámok proti dvojitému kliknutiu
+
+// --- Pomocné funkcie ---
+function $(id) { return document.getElementById(id); }
+
+function showScreen(id) {
+  var all = document.querySelectorAll(".screen");
+  for (var i = 0; i < all.length; i++) all[i].classList.remove("active");
+  $(id).classList.add("active");
+}
+
+// Spustenie testu po zadaní mena
+function startTest() {
+  playerName = $("name-input").value.trim();
+  if (playerName === "") playerName = "Hráč";
+  current = 0;
+  scores = [[0, 0], [0, 0], [0, 0], [0, 0]];
+  locked = false;
+  showScreen("screen-test");
+  showQuestion();
+}
+
+// Zobrazenie aktuálnej otázky
+function showQuestion() {
+  var q = questions[current];
+  $("progress-text").textContent = "Otázka " + (current + 1) + " z " + questions.length;
+  $("progress-fill").style.width = (current / questions.length * 100) + "%";
+  $("question-text").textContent = q.text;
+  $("text-a").textContent = q.a;
+  $("text-b").textContent = q.b;
+  $("btn-a").classList.remove("selected");
+  $("btn-b").classList.remove("selected");
+  var box = $("question-box");
+  box.classList.remove("anim");
+  void box.offsetWidth;            // reštart animácie
+  box.classList.add("anim");
+}
+
+// Kliknutie na odpoveď (side: 0 = A, 1 = B)
+function answer(side) {
+  if (locked) return;
+  locked = true;
+  scores[questions[current].dim][side] += 1;
+  $(side === 0 ? "btn-a" : "btn-b").classList.add("selected");
+  $("progress-fill").style.width = ((current + 1) / questions.length * 100) + "%";
+  setTimeout(function () {
+    current++;
+    locked = false;
+    if (current >= questions.length) showResult();
+    else showQuestion();
+  }, 450);
+}
+
+// Vyhodnotenie a zobrazenie výsledku
+function showResult() {
+  var code = "";
+  var barsHtml = "";
+  for (var d = 0; d < 4; d++) {
+    var dim = dimensions[d];
+    var a = scores[d][0], b = scores[d][1];
+    code += (a >= b) ? dim.l1 : dim.l2;       // pri remíze vyhráva prvé písmeno
+    var pa = Math.round(a / (a + b) * 100);
+    var pb = 100 - pa;
+    barsHtml += '<div class="bar-row"><div class="bar-labels"><span>' + dim.n1 + " (" + dim.l1 + ") " + pa + ' %</span><span>' +
+      pb + " % " + dim.n2 + " (" + dim.l2 + ')</span></div><div class="bar"><div class="bar-a" data-w="' + pa + '"></div><div class="bar-b"></div></div></div>';
+  }
+  var r = results[code];
+  $("result-name").textContent = "Výsledok pre: " + playerName;
+  $("result-code").textContent = code;
+  $("result-title").textContent = r.title;
+  $("result-desc").textContent = r.desc;
+  $("result-emoji").textContent = r.emoji;
+  // Vlastný obrázok výsledku: 03_OBRAZKY/<KOD>.png (ak neexistuje, zostane emoji)
+  var img = $("img-result");
+  img.style.display = "none";
+  img.onload = function () { img.style.display = "block"; };
+  img.onerror = function () { img.style.display = "none"; };
+  img.src = "03_OBRAZKY/" + code + ".png";
+  $("bars").innerHTML = barsHtml;
+  showScreen("screen-result");
+  // plynulé vyplnenie pruhov
+  setTimeout(function () {
+    var fills = document.querySelectorAll(".bar-a");
+    for (var i = 0; i < fills.length; i++) fills[i].style.width = fills[i].getAttribute("data-w") + "%";
+  }, 80);
+}
+
+// Spustiť znova
+function restart() {
+  $("name-input").value = "";
+  current = 0;
+  scores = [];
+  playerName = "";
+  locked = false;
+  showScreen("screen-start");
+}
+
+// --- Prepojenie tlačidiel ---
+$("btn-start").addEventListener("click", startTest);
+$("name-input").addEventListener("keydown", function (e) { if (e.key === "Enter") startTest(); });
+$("btn-a").addEventListener("click", function () { answer(0); });
+$("btn-b").addEventListener("click", function () { answer(1); });
+$("btn-restart").addEventListener("click", restart);
+</script>
+</body>
+</html>

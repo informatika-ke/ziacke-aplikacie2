@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CarScan – tvoja zbierka áut</title>
+<!--
+  Interpretácia zadania: Z nápadu A (CarScan) som urobil súkromnú zbierku áut v tmavom luxusnom štýle (galéria, detail, vyhľadávanie, spodné menu, prehliadač záberov).
+  Skenovanie/nahrávanie fotografií sa v samostatnej statickej aplikácii nerobí, preto "fotografiu" auta vytvára používateľ sám ako vlastnú SVG ilustráciu
+  (karoséria, farba, prostredie); hodnotenie a zdieľanie (neskoršie online rozšírenie) tu nie je.
+-->
+<style>
+  /* ===== FARBY – tu ich môžeš zmeniť ===== */
+  :root{
+    --pozadie:#111318;      /* hlavné pozadie */
+    --karta:#252830;        /* karty a panely */
+    --karta2:#1b1e25;       /* tmavšie plochy */
+    --text:#ffffff;         /* hlavný text */
+    --text2:#a0a4ad;        /* vedľajší text */
+    --zlata:#d9a441;        /* zlatý/oranžový akcent */
+    --zlata2:#f0c46c;       /* svetlejšia zlatá */
+    --zelena:#2e9e5b;       /* potvrdzovacia správa */
+    --cervena:#d9534f;      /* odstránenie / chyba */
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--pozadie);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  body{min-height:100vh;min-height:100dvh}
+  h1,h2,h3,.logo{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.3px}
+  button{font:inherit;color:inherit;cursor:pointer}
+  #app{max-width:1000px;margin:0 auto;padding:18px 16px 110px}
+  .logo{font-size:1.9rem;color:var(--zlata2);margin:0}
+  .podnadpis{font-size:.72rem;letter-spacing:3px;text-transform:uppercase;color:var(--zlata);margin:2px 0 14px}
+  h2{font-size:1.7rem;margin:6px 0 4px}
+  .poc{color:var(--text2);margin:0 0 14px}
+  .hladat{width:100%;padding:13px 16px;border-radius:12px;border:1px solid #3a3e49;background:var(--karta2);color:var(--text);font-size:1rem;margin-bottom:16px}
+  .hladat:focus,.pole:focus{outline:2px solid var(--zlata);border-color:transparent}
+  /* mriežka galérie */
+  .mriezka{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:640px){.mriezka{grid-template-columns:repeat(3,1fr);gap:16px}}
+  @media(min-width:900px){.mriezka{grid-template-columns:repeat(4,1fr)}}
+  .auto{background:var(--karta);border:1px solid #333743;border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;padding:0;transition:transform .15s,border-color .15s}
+  .auto:hover{transform:translateY(-3px);border-color:var(--zlata)}
+  .auto svg{display:block;width:100%;height:auto}
+  .auto .info{padding:10px 12px 12px}
+  .auto b{display:block;font-family:Georgia,serif;font-size:1.02rem}
+  .auto small{color:var(--text2)}
+  .prazdna{color:var(--text2);text-align:center;padding:40px 10px}
+  .pozn{color:var(--text2);font-size:.8rem;margin-top:22px;text-align:center}
+  /* spodná navigácia */
+  nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(17,19,24,.96);border-top:1px solid #333743;backdrop-filter:blur(6px);z-index:20}
+  nav button{flex:1;max-width:260px;padding:12px;border-radius:12px;border:1px solid #3a3e49;background:var(--karta);font-weight:600}
+  nav button.akt{background:linear-gradient(135deg,var(--zlata),var(--zlata2));color:#1a1405;border-color:transparent}
+  /* tlačidlá a formulár */
+  .tl{border:0;border-radius:12px;padding:12px 18px;font-weight:700;background:linear-gradient(135deg,var(--zlata),var(--zlata2));color:#1a1405}
+  .tl.sede{background:var(--karta);color:var(--text);border:1px solid #3a3e49}
+  .tl.cerv{background:var(--cervena);color:#fff}
+  .tl:disabled{opacity:.45;cursor:not-allowed}
+  .pole{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #3a3e49;background:var(--karta2);color:var(--text);font-size:1rem;margin:4px 0 12px;font-family:inherit}
+  label{font-size:.85rem;color:var(--text2)}
+  .riadok{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .panel{background:var(--karta);border:1px solid #333743;border-radius:14px;padding:14px;margin-bottom:14px}
+  .cipy{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+  .cip{padding:8px 12px;border-radius:999px;border:1px solid #3a3e49;background:var(--karta2)}
+  .cip.on{background:var(--zlata);color:#1a1405;border-color:transparent;font-weight:700}
+  .farby{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 12px}
+  .farba{width:34px;height:34px;border-radius:50%;border:2px solid #555;padding:0}
+  .farba.on{outline:3px solid var(--zlata2);outline-offset:2px}
+  .nahlad{border-radius:12px;overflow:hidden;margin:8px 0 12px}
+  .nahlad svg{display:block;width:100%;height:auto}
+  .miniatury{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+  .mini{flex:0 0 96px;border-radius:8px;overflow:hidden;border:2px solid transparent;padding:0;background:none;position:relative}
+  .mini.on{border-color:var(--zlata)}
+  .mini svg{display:block;width:100%;height:auto}
+  .mini .x{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.7);border-radius:50%;width:22px;height:22px;line-height:20px;font-size:14px;text-align:center}
+  .chyba{color:#ff8a85;margin:0 0 10px;min-height:1.2em}
+  .spat{background:none;border:0;color:var(--zlata2);font-size:1rem;padding:6px 0;margin-bottom:6px}
+  .detail{display:grid;gap:18px}
+  @media(min-width:800px){.detail{grid-template-columns:1.5fr 1fr}}
+  .velka{border-radius:14px;overflow:hidden;cursor:zoom-in;border:1px solid #333743}
+  .velka svg{display:block;width:100%;height:auto}
+  .udaj{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #333743}
+  .udaj span:first-child{color:var(--text2)}
+  .akcie{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  /* prekrytia */
+  .zaves{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .okno{background:var(--karta);border:1px solid #444955;border-radius:16px;padding:20px;max-width:420px;width:100%}
+  .okno h3{margin:0 0 8px}
+  #prehliadac{background:#000;flex-direction:column;padding:0}
+  #prehliadac .ram{width:100%;max-width:1100px}
+  #prehliadac svg{width:100%;height:auto;max-height:80vh;display:block}
+  .pv-hore{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font-weight:700}
+  .pv-x,.pv-sip{background:rgba(255,255,255,.14);border:0;border-radius:50%;width:46px;height:46px;font-size:22px}
+  .pv-sip{position:absolute;top:50%;transform:translateY(-50%)}
+  .pv-sip.l{left:10px}.pv-sip.p{right:10px}
+  #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--zelena);color:#fff;padding:12px 18px;border-radius:12px;z-index:80;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.5);max-width:92vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav>
+  <button id="navGaleria" data-akcia="galeria">🖼️ Galéria</button>
+  <button id="navPridat" data-akcia="pridat">➕ Pridať auto</button>
+</nav>
+
+<script>
+/* =====================================================================
+   DÁTA – tu môžeš pridávať a meniť zoznamy
+   ===================================================================== */
+// Zoznam značiek áut (posledná musí zostať "Ostatné")
+const ZNACKY = ["BMW","Mercedes-Benz","Audi","Škoda","Volkswagen","Porsche","Ferrari","Lamborghini","Bentley","Maserati",
+  "Toyota","Honda","Mazda","Subaru","Lexus","Volvo","Peugeot","Renault","Citroën","Opel","Ford","Fiat","Alfa Romeo","Seat",
+  "Cupra","Dacia","Hyundai","Kia","Nissan","Mitsubishi","Suzuki","Jeep","Land Rover","Jaguar","Mini","Tesla","Aston Martin",
+  "McLaren","Bugatti","Rolls-Royce","Chevrolet","Dodge","Cadillac","Lotus","Smart","Saab","Lancia","Genesis","Infiniti","Acura","Ostatné"];
+
+// Maximálny počet záberov jedného auta
+const MAX_ZABEROV = 10;
+// Rozsah rokov výroby v zozname
+const ROK_OD = 1950, ROK_DO = 2026;
+
+// Typy karosérie (kľúč, názov)
+const TYPY = [["sedan","Sedan"],["hatch","Hatchback"],["suv","SUV"],["kupe","Kupé"],["sport","Športiak"],["pickup","Pickup"]];
+// Farby auta (názov, kód farby)
+const FARBY = [["Biela","#f1f1f1"],["Čierna","#1c1c1f"],["Strieborná","#b9bec6"],["Červená","#c8272d"],["Modrá","#2457c5"],
+  ["Zelená","#2c7a4b"],["Žltá","#e8c21a"],["Oranžová","#e8742a"],["Sivá","#6b707a"],["Bordová","#6d1530"]];
+// Prostredia (kľúč, názov)
+const SCENY = [["den","Deň"],["zapad","Západ slnka"],["noc","Noc"],["garaz","Garáž"]];
+
+// Kľúč, pod ktorým sa zbierka ukladá v prehliadači
+const KLUC_ULOZISKA = "carscan_zbierka_v1";
+
+/* =====================================================================
+   KRESLENIE AUTA (SVG) – každý "záber" je vlastná ilustrácia
+   ===================================================================== */
+// Tvary karosérie: [telo, okná, polomer kolesa, y stredu kolesa]
+const TVARY = {
+  sedan:{b:"M38 142 L40 124 Q42 114 66 110 L128 102 L158 76 Q166 70 182 70 L238 70 Q252 70 262 80 L284 102 L342 110 Q360 114 362 128 L362 142 Z",
+         o:"M146 100 L166 80 L196 80 L196 100 Z M204 80 L238 80 L258 100 L204 100 Z",r:24,y:142},
+  hatch:{b:"M44 142 L44 112 Q46 102 66 98 L96 92 L128 72 Q136 66 150 66 L236 66 Q250 66 258 76 L276 100 L330 108 Q356 112 358 128 L358 142 Z",
+         o:"M118 94 L138 74 L190 74 L190 94 Z M198 74 L234 74 L250 94 L198 94 Z",r:23,y:142},
+  suv:{b:"M36 146 L36 112 Q38 100 56 96 L72 92 L84 66 Q90 58 104 58 L262 58 Q276 58 284 68 L304 98 L340 104 Q362 108 364 126 L364 146 Z",
+       o:"M96 92 L106 68 L150 68 L150 92 Z M158 68 L214 68 L214 92 L158 92 Z M222 68 L260 68 L276 92 L222 92 Z",r:27,y:146},
+  kupe:{b:"M38 142 L40 128 Q44 118 70 114 L140 106 L176 82 Q186 76 202 76 L236 76 Q250 78 260 90 L278 108 L344 114 Q362 118 362 130 L362 142 Z",
+        o:"M166 104 L186 84 L222 84 L222 104 Z M230 84 L240 84 L254 104 L230 104 Z",r:24,y:142},
+  sport:{b:"M36 142 L38 130 Q44 122 80 118 L170 104 L212 86 Q222 82 236 84 L270 100 L340 112 Q362 118 362 132 L362 142 Z",
+         o:"M190 100 L214 90 L240 90 L258 100 Z",r:23,y:142},
+  pickup:{b:"M36 144 L36 100 L170 100 L186 76 Q192 68 206 68 L262 68 Q274 68 282 80 L300 102 L342 108 Q364 112 364 130 L364 144 Z",
+          o:"M196 98 L206 78 L240 78 L240 98 Z M248 78 L262 78 L276 98 L248 98 Z",r:26,y:144}
+};
+
+// Pozadie podľa prostredia
+function pozadieSvg(sc){
+  let s = "";
+  if(sc==="den"){
+    s += '<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa3e8"/><stop offset="1" stop-color="#bfe4fb"/></linearGradient></defs>';
+    s += '<rect width="400" height="168" fill="url(#gd)"/><circle cx="340" cy="38" r="20" fill="#fff3b0"/>';
+    s += '<ellipse cx="90" cy="48" rx="34" ry="11" fill="#fff" opacity=".85"/><ellipse cx="116" cy="42" rx="24" ry="9" fill="#fff" opacity=".85"/>';
+    s += '<path d="M0 150 L60 112 L110 150 L170 100 L240 150 L300 118 L400 150 Z" fill="#7d9bb0" opacity=".6"/>';
+    s += '<rect y="168" width="400" height="32" fill="#4b4f57"/>';
+  } else if(sc==="zapad"){
+    s += '<defs><linearGradient id="gz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a6b"/><stop offset=".6" stop-color="#e2674a"/><stop offset="1" stop-color="#ffc56b"/></linearGradient></defs>';
+    s += '<rect width="400" height="168" fill="url(#gz)"/><circle cx="90" cy="140" r="30" fill="#ffe3a0"/>';
+    s += '<path d="M0 160 L50 128 L100 160 L160 118 L230 160 L300 130 L400 160 Z" fill="#2a1d3a" opacity=".75"/>';
+    s += '<rect y="168" width="400" height="32" fill="#2c2a34"/>';
+  } else if(sc==="noc"){
+    s += '<defs><linearGradient id="gn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05081a"/><stop offset="1" stop-color="#1f2b55"/></linearGradient></defs>';
+    s += '<rect width="400" height="168" fill="url(#gn)"/><circle cx="330" cy="40" r="16" fill="#f4f1de"/><circle cx="337" cy="36" r="14" fill="#0a1030"/>';
+    [[40,30],[90,60],[140,24],[200,52],[250,28],[290,70],[60,90],[170,84],[370,90]].forEach(function(p){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.6" fill="#fff"/>';});
+    s += '<path d="M0 168 L0 120 L30 120 L30 100 L60 100 L60 130 L100 130 L100 90 L130 90 L130 125 L180 125 L180 105 L220 105 L220 130 L280 130 L280 95 L320 95 L320 125 L400 125 L400 168 Z" fill="#0c1230"/>';
+    s += '<rect y="168" width="400" height="32" fill="#15171e"/>';
+  } else {
+    s += '<defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2d36"/><stop offset="1" stop-color="#3b3f4b"/></linearGradient></defs>';
+    s += '<rect width="400" height="200" fill="url(#gg)"/>';
+    s += '<rect x="40" y="14" width="140" height="8" rx="4" fill="#fff6d0"/><rect x="220" y="14" width="140" height="8" rx="4" fill="#fff6d0"/>';
+    s += '<path d="M40 22 L10 168 L190 168 L180 22Z" fill="#fff6d0" opacity=".06"/><path d="M220 22 L210 168 L390 168 L360 22Z" fill="#fff6d0" opacity=".06"/>';
+    s += '<rect x="20" y="60" width="360" height="3" fill="#4a4e5a"/><rect x="20" y="90" width="360" height="3" fill="#4a4e5a"/>';
+    s += '<rect y="168" width="400" height="32" fill="#1d1f26"/><rect y="168" width="400" height="3" fill="#555a68"/>';
+  }
+  return s;
+}
+
+// Vytvorí celý obrázok (SVG) jedného záberu: {typ, farba, scena}
+function autoSvg(zaber){
+  const t = TVARY[zaber.typ] || TVARY.sedan;
+  const f = zaber.farba || "#c8272d";
+  const noc = zaber.scena==="noc" || zaber.scena==="garaz";
+  let s = '<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustrácia auta">';
+  s += pozadieSvg(zaber.scena);
+  s += '<ellipse cx="200" cy="170" rx="165" ry="8" fill="#000" opacity=".35"/>';
+  s += '<path d="'+t.b+'" fill="'+f+'" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/>';
+  s += '<path d="'+t.b+'" fill="url(#lesk)" opacity=".5"/>';
+  s += '<defs><linearGradient id="lesk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs>';
+  s += '<path d="'+t.o+'" fill="#bfe0f5" opacity=".85" stroke="#111" stroke-width="1.5"/>';
+  // svetlá
+  s += '<rect x="'+(zaber.typ==="hatch"?350:354)+'" y="'+(t.y-34)+'" width="9" height="7" rx="2" fill="'+(noc?'#fff7b0':'#ffe9a0')+'"/>';
+  s += '<rect x="40" y="'+(t.y-30)+'" width="7" height="6" rx="2" fill="#ff3b3b"/>';
+  if(noc) s += '<path d="M362 '+(t.y-32)+' L400 '+(t.y-44)+' L400 '+(t.y-10)+' Z" fill="#fff7b0" opacity=".25"/>';
+  // kolesá
+  [110,290].forEach(function(x){
+    s += '<circle cx="'+x+'" cy="'+t.y+'" r="'+(t.r+6)+'" fill="#0d0e12"/>';
+    s += '<circle cx="'+x+'" cy="'+t.y+'" r="'+t.r+'" fill="#17181d" stroke="#000" stroke-width="2"/>';
+    s += '<circle cx="'+x+'" cy="'+t.y+'" r="'+(t.r*0.62)+'" fill="#c3c7cf"/>';
+    for(let i=0;i<5;i++){const a=i*Math.PI*2/5; s+='<line x1="'+x+'" y1="'+t.y+'" x2="'+(x+Math.cos(a)*t.r*0.6).toFixed(1)+'" y2="'+(t.y+Math.sin(a)*t.r*0.6).toFixed(1)+'" stroke="#7b808a" stroke-width="2.5"/>';}
+    s += '<circle cx="'+x+'" cy="'+t.y+'" r="4" fill="#555"/>';
+  });
+  return s + '</svg>';
+}
+
+/* =====================================================================
+   STAV APLIKÁCIE A ULOŽENIE
+   ===================================================================== */
+let auta = [];                       // zbierka áut
+let pohlad = "galeria";              // galeria | formular | detail
+let hladanie = "";                   // text vo vyhľadávaní
+let detailId = null, detailZaber = 0;
+let form = null;                     // rozpracovaný formulár
+let pamat = null;                    // záloha, ak je úložisko nedostupné
+
+function nacitaj(){
+  try{ auta = JSON.parse(localStorage.getItem(KLUC_ULOZISKA) || "[]"); }
+  catch(e){ auta = pamat ? JSON.parse(pamat) : []; }
+  if(!Array.isArray(auta)) auta = [];
+}
+function uloz(){
+  const txt = JSON.stringify(auta);
+  pamat = txt;
+  try{ localStorage.setItem(KLUC_ULOZISKA, txt); }catch(e){ /* úložisko nedostupné – zbierka ostane do zatvorenia stránky */ }
+}
+
+/* ===== pomocné funkcie ===== */
+const $ = function(s){ return document.querySelector(s); };
+function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function norm(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); }
+// Slovenské skloňovanie: 1 / 2-4 / 5+
+function skloň(n,j,m,v){ return n===1?j:(n>=2&&n<=4?m:v); }
+function textZaberov(n){ return n+" "+skloň(n,"záber","zábery","záberov"); }
+function nazovAuta(a){ return a.znacka+(a.model?" "+a.model:""); }
+function najdi(id){ return auta.find(function(a){return a.id===id;}); }
+
+let toastCas = null;
+function toast(text){
+  let t = $("#toast");
+  if(!t){ t = document.createElement("div"); t.id="toast"; document.body.appendChild(t); }
+  t.textContent = text;
+  clearTimeout(toastCas);
+  toastCas = setTimeout(function(){ const x=$("#toast"); if(x) x.remove(); }, 2600);
+}
+
+/* =====================================================================
+   VYKRESLENIE OBRAZOVIEK
+   ===================================================================== */
+function render(){
+  $("#navGaleria").classList.toggle("akt", pohlad==="galeria"||pohlad==="detail");
+  $("#navPridat").classList.toggle("akt", pohlad==="formular");
+  if(pohlad==="galeria") renderGaleria();
+  else if(pohlad==="formular") renderFormular();
+  else renderDetail();
+  window.scrollTo(0,0);
+}
+
+// --- Galéria ---
+function renderGaleria(){
+  $("#app").innerHTML =
+    '<h1 class="logo">CarScan</h1><div class="podnadpis">Tvoja automobilová zbierka</div>' +
+    '<h2>Moje autá</h2><p class="poc" id="pocitadlo"></p>' +
+    '<input class="hladat" id="hladat" type="search" placeholder="Hľadať značku alebo model..." value="'+esc(hladanie)+'">' +
+    '<div id="mriezka" class="mriezka"></div>' +
+    '<p class="pozn">Zbierka je uložená iba v tomto prehliadači a zariadení. Pri vymazaní dát prehliadača o ňu môžeš prísť.</p>';
+  $("#hladat").addEventListener("input", function(e){ hladanie = e.target.value; naplnMriezku(); });
+  naplnMriezku();
+}
+function naplnMriezku(){
+  const n = auta.length;
+  $("#pocitadlo").textContent = n+" "+skloň(n,"nazbierané auto","nazbierané autá","nazbieraných áut");
+  const q = norm(hladanie.trim());
+  const zoznam = auta.filter(function(a){ return !q || norm(a.znacka).includes(q) || norm(a.model).includes(q); });
+  // najnovšie ako prvé
+  zoznam.sort(function(a,b){ return b.vytvorene - a.vytvorene; });
+  const m = $("#mriezka");
+  if(!zoznam.length){
+    m.style.display="block";
+    m.innerHTML = n ? '<div class="prazdna">Nič sme nenašli.</div>' : '';
+    return;
+  }
+  m.style.display="";
+  m.innerHTML = zoznam.map(function(a){
+    return '<button class="auto" data-akcia="detail" data-id="'+esc(a.id)+'">'+autoSvg(a.zabery[0])+
+      '<div class="info"><b>'+esc(nazovAuta(a))+'</b><small>'+textZaberov(a.zabery.length)+'</small></div></button>';
+  }).join("");
+}
+
+// --- Formulár (pridanie / úprava) ---
+function novyFormular(auto){
+  form = auto ? {
+    id:auto.id, znacka:ZNACKY.includes(auto.znacka)?auto.znacka:"Ostatné", vlastna:ZNACKY.includes(auto.znacka)?"":auto.znacka,
+    model:auto.model||"", rok:auto.rok||"", komentar:auto.komentar||"",
+    zabery:auto.zabery.map(function(z){return {typ:z.typ,farba:z.farba,scena:z.scena,zamknute:true};}), chyba:""
+  } : {id:null, znacka:"", vlastna:"", model:"", rok:"", komentar:"", zabery:[], chyba:""};
+  form.navrh = {typ:"sedan", farba:FARBY[3][1], scena:"den"};
+  pohlad = "formular";
+  render();
+}
+function renderFormular(){
+  const f = form;
+  const roky = ['<option value="">— nezadaný —</option>'];
+  for(let r=ROK_DO; r>=ROK_OD; r--) roky.push('<option value="'+r+'"'+(String(f.rok)===String(r)?' selected':'')+'>'+r+'</option>');
+  const znacky = ['<option value="">Vyber značku…</option>'].concat(ZNACKY.map(function(z){
+    return '<option'+(f.znacka===z?' selected':'')+'>'+esc(z)+'</option>'; }));
+  const plny = f.zabery.length >= MAX_ZABEROV;
+  $("#app").innerHTML =
+    '<h2>'+(f.id?'Upraviť auto':'Pridať nové auto')+'</h2>' +
+    '<div class="panel">' +
+      '<label for="fZnacka">Značka *</label><select class="pole" id="fZnacka">'+znacky.join("")+'</select>' +
+      (f.znacka==="Ostatné" ? '<label for="fVlastna">Názov značky *</label><input class="pole" id="fVlastna" maxlength="40" value="'+esc(f.vlastna)+'">' : '') +
+      '<div class="riadok"><div><label for="fModel">Model</label><input class="pole" id="fModel" maxlength="40" value="'+esc(f.model)+'" placeholder="napr. M4"></div>' +
+      '<div><label for="fRok">Rok výroby</label><select class="pole" id="fRok">'+roky.join("")+'</select></div></div>' +
+      '<label for="fKom">Komentár</label><textarea class="pole" id="fKom" rows="3" placeholder="Tvoj opis auta…">'+esc(f.komentar)+'</textarea>' +
+    '</div>' +
+    '<div class="panel"><h3 style="margin:0 0 8px">Zábery auta ('+f.zabery.length+'/'+MAX_ZABEROV+')</h3>' +
+      '<div class="miniatury">'+f.zabery.map(function(z,i){
+        return '<div class="mini">'+autoSvg(z)+(z.zamknute?'':'<span class="x" data-akcia="zrus-zaber" data-i="'+i+'" role="button" aria-label="Odstrániť záber">×</span>')+'</div>';
+      }).join("")+(f.zabery.length?'':'<small style="color:var(--text2)">Zatiaľ žiadny záber. Vytvor ho nižšie.</small>')+'</div>' +
+      '<label>Karoséria</label><div class="cipy">'+TYPY.map(function(t){return '<button class="cip'+(f.navrh.typ===t[0]?' on':'')+'" data-akcia="typ" data-v="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div>' +
+      '<label>Farba</label><div class="farby">'+FARBY.map(function(c){return '<button class="farba'+(f.navrh.farba===c[1]?' on':'')+'" data-akcia="farba" data-v="'+c[1]+'" title="'+c[0]+'" aria-label="'+c[0]+'" style="background:'+c[1]+'"></button>';}).join("")+'</div>' +
+      '<label>Prostredie</label><div class="cipy">'+SCENY.map(function(t){return '<button class="cip'+(f.navrh.scena===t[0]?' on':'')+'" data-akcia="scena" data-v="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div>' +
+      '<div class="nahlad">'+autoSvg(f.navrh)+'</div>' +
+      '<button class="tl sede" data-akcia="pridaj-zaber"'+(plny?' disabled':'')+'>➕ Pridať záber k autu</button>' +
+      (plny?'<small style="color:var(--text2);margin-left:8px">Maximum je '+MAX_ZABEROV+' záberov.</small>':'') +
+    '</div>' +
+    '<p class="chyba" id="chyba">'+esc(f.chyba)+'</p>' +
+    '<div class="akcie"><button class="tl" data-akcia="uloz">💾 Uložiť auto</button><button class="tl sede" data-akcia="zrus">Zrušiť</button></div>';
+  $("#fZnacka").addEventListener("change", function(e){ nacitajPolia(); f.znacka = e.target.value; renderFormular(); });
+}
+// Prenesie hodnoty z políčok do stavu (aby sa nestratili pri prekreslení)
+function nacitajPolia(){
+  if(!form) return;
+  const g = function(id){ const e=$(id); return e?e.value:null; };
+  const z=g("#fZnacka"); if(z!==null) form.znacka=z;
+  const v=g("#fVlastna"); if(v!==null) form.vlastna=v;
+  const m=g("#fModel"); if(m!==null) form.model=m;
+  const r=g("#fRok"); if(r!==null) form.rok=r;
+  const k=g("#fKom"); if(k!==null) form.komentar=k;
+}
+function ulozAuto(){
+  nacitajPolia();
+  const f = form;
+  const znacka = f.znacka==="Ostatné" ? f.vlastna.trim() : f.znacka;
+  if(!f.znacka){ f.chyba="Vyber značku auta."; return renderFormular(); }
+  if(!znacka){ f.chyba="Napíš názov značky."; return renderFormular(); }
+  if(!f.zabery.length){ f.chyba="Pridaj aspoň jeden záber auta."; return renderFormular(); }
+  const zabery = f.zabery.map(function(z){return {typ:z.typ,farba:z.farba,scena:z.scena};});
+  if(f.id){
+    const a = najdi(f.id);
+    a.znacka=znacka; a.model=f.model.trim(); a.rok=f.rok; a.komentar=f.komentar.trim(); a.zabery=zabery;
+    uloz(); detailId=a.id; pohlad="detail"; render(); toast("Zmeny boli uložené.");
+  } else {
+    auta.push({id:"a"+Date.now()+Math.floor(Math.random()*1000), znacka:znacka, model:f.model.trim(), rok:f.rok,
+      komentar:f.komentar.trim(), zabery:zabery, vytvorene:Date.now()});
+    uloz(); form=null; hladanie=""; pohlad="galeria"; render(); toast("Auto bolo úspešne pridané do zbierky!");
+  }
+}
+
+// --- Detail auta ---
+function renderDetail(){
+  const a = najdi(detailId);
+  if(!a){ pohlad="galeria"; return render(); }
+  if(detailZaber >= a.zabery.length) detailZaber = 0;
+  $("#app").innerHTML =
+    '<button class="spat" data-akcia="galeria">‹ Späť do galérie</button>' +
+    '<div class="detail"><div>' +
+      '<div class="velka" data-akcia="otvor-prehliadac" title="Zobraziť na celú obrazovku">'+autoSvg(a.zabery[detailZaber])+'</div>' +
+      '<div class="miniatury">'+a.zabery.map(function(z,i){return '<button class="mini'+(i===detailZaber?' on':'')+'" data-akcia="miniatura" data-i="'+i+'" aria-label="Záber '+(i+1)+'">'+autoSvg(z)+'</button>';}).join("")+'</div>' +
+    '</div><div>' +
+      '<h2>'+esc(nazovAuta(a))+'</h2><p class="poc">'+textZaberov(a.zabery.length)+'</p>' +
+      '<div class="udaj"><span>Značka</span><span>'+esc(a.znacka)+'</span></div>' +
+      '<div class="udaj"><span>Model</span><span>'+(a.model?esc(a.model):'—')+'</span></div>' +
+      '<div class="udaj"><span>Rok</span><span>'+(a.rok?esc(a.rok):'—')+'</span></div>' +
+      '<div class="udaj" style="flex-direction:column"><span>Komentár</span><span style="white-space:pre-wrap">'+(a.komentar?esc(a.komentar):'—')+'</span></div>' +
+      '<div class="akcie"><button class="tl" data-akcia="uprav">✏️ Upraviť</button><button class="tl cerv" data-akcia="zmaz">🗑️ Odstrániť</button></div>' +
+    '</div></div>';
+}
+
+/* ===== Potvrdenie odstránenia ===== */
+function pytajSaZmazat(){
+  const a = najdi(detailId); if(!a) return;
+  const z = document.createElement("div");
+  z.className="zaves"; z.id="potvrdenie";
+  z.innerHTML = '<div class="okno"><h3>Odstrániť auto?</h3><p>Naozaj chceš odstrániť '+esc(nazovAuta(a))+' a všetky jeho zábery? Túto akciu nebude možné vrátiť späť.</p>' +
+    '<div class="akcie"><button class="tl sede" data-akcia="zmaz-nie">Zrušiť</button><button class="tl cerv" data-akcia="zmaz-ano">Odstrániť</button></div></div>';
+  document.body.appendChild(z);
+}
+
+/* ===== Prehliadač cez celú obrazovku ===== */
+let pv = {i:0};
+function otvorPrehliadac(){
+  const a = najdi(detailId); if(!a) return;
+  pv.i = detailZaber;
+  const z = document.createElement("div");
+  z.className="zaves"; z.id="prehliadac";
+  z.innerHTML = '<div class="pv-hore"><span id="pvPocet"></span><button class="pv-x" data-akcia="pv-zavri" aria-label="Zavrieť">✕</button></div>' +
+    '<button class="pv-sip l" data-akcia="pv-pred" aria-label="Predchádzajúci">‹</button>' +
+    '<div class="ram" id="pvObraz"></div>' +
+    '<button class="pv-sip p" data-akcia="pv-dalsi" aria-label="Ďalší">›</button>';
+  document.body.appendChild(z);
+  let x0 = null;
+  z.addEventListener("touchstart", function(e){ x0 = e.touches[0].clientX; }, {passive:true});
+  z.addEventListener("touchend", function(e){
+    if(x0===null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if(Math.abs(dx)>50) pvPosun(dx<0?1:-1);
+  });
+  pvVykresli();
+}
+function pvVykresli(){
+  const a = najdi(detailId); if(!a || !$("#pvObraz")) return;
+  $("#pvObraz").innerHTML = autoSvg(a.zabery[pv.i]);
+  $("#pvPocet").textContent = (pv.i+1)+"/"+a.zabery.length;
+}
+function pvPosun(d){
+  const a = najdi(detailId); if(!a) return;
+  pv.i = (pv.i + d + a.zabery.length) % a.zabery.length;
+  pvVykresli();
+}
+function zavriPrehliadac(){
+  const z = $("#prehliadac"); if(z) z.remove();
+  detailZaber = pv.i; if(pohlad==="detail") renderDetail();
+}
+
+/* =====================================================================
+   OVLÁDANIE – jedna spoločná obsluha kliknutí
+   ===================================================================== */
+document.addEventListener("click", function(e){
+  const el = e.target.closest("[data-akcia]");
+  if(!el) return;
+  const akcia = el.dataset.akcia;
+  switch(akcia){
+    case "galeria": if(form) form=null; pohlad="galeria"; render(); break;
+    case "pridat": novyFormular(null); break;
+    case "detail": detailId = el.dataset.id; detailZaber = 0; pohlad="detail"; render(); break;
+    case "miniatura": detailZaber = +el.dataset.i; renderDetail(); break;
+    case "otvor-prehliadac": otvorPrehliadac(); break;
+    case "pv-zavri": zavriPrehliadac(); break;
+    case "pv-pred": pvPosun(-1); break;
+    case "pv-dalsi": pvPosun(1); break;
+    case "uprav": novyFormular(najdi(detailId)); break;
+    case "zmaz": pytajSaZmazat(); break;
+    case "zmaz-nie": $("#potvrdenie").remove(); break;
+    case "zmaz-ano":
+      auta = auta.filter(function(a){return a.id!==detailId;}); uloz();
+      $("#potvrdenie").remove(); pohlad="galeria"; render(); toast("Auto bolo odstránené.");
+      break;
+    case "typ": nacitajPolia(); form.navrh.typ = el.dataset.v; renderFormular(); break;
+    case "farba": nacitajPolia(); form.navrh.farba = el.dataset.v; renderFormular(); break;
+    case "scena": nacitajPolia(); form.navrh.scena = el.dataset.v; renderFormular(); break;
+    case "pridaj-zaber":
+      nacitajPolia();
+      if(form.zabery.length < MAX_ZABEROV){
+        form.zabery.push({typ:form.navrh.typ, farba:form.navrh.farba, scena:form.navrh.scena, zamknute:false});
+        form.chyba="";
+      }
+      renderFormular(); break;
+    case "zrus-zaber": nacitajPolia(); form.zabery.splice(+el.dataset.i,1); renderFormular(); break;
+    case "uloz": ulozAuto(); break;
+    case "zrus":
+      if(form && form.id){ detailId=form.id; form=null; pohlad="detail"; } else { form=null; pohlad="galeria"; }
+      render(); break;
+  }
+});
+// Klávesnica: šípky a Esc v prehliadači záberov
+document.addEventListener("keydown", function(e){
+  if(!$("#prehliadac")) return;
+  if(e.key==="ArrowLeft") pvPosun(-1);
+  else if(e.key==="ArrowRight") pvPosun(1);
+  else if(e.key==="Escape") zavriPrehliadac();
+});
+
+/* ===== Štart ===== */
+nacitaj();
+render();
+</script>
+</body>
+</html>

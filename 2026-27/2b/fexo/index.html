@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#8edcff">
+<title>QUACK — Click the Duck!</title>
+<style>
+  :root{--sky:#8edcff;--sky2:#d5f3ff;--grass:#82d66e;--grass2:#54b95c;--ink:#21415b;--orange:#ff9d35;--cream:#fffdf6}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--sky),var(--sky2) 70%);overflow-x:hidden}
+  button{font:inherit;cursor:pointer;border:0}
+  .screen{min-height:100vh;position:relative;overflow:hidden}
+  .sky-decor{position:absolute;inset:0 0 25% 0;pointer-events:none;overflow:hidden}
+  .cloud{position:absolute;width:135px;height:42px;background:#fff;border-radius:50px;opacity:.8;filter:drop-shadow(0 5px 0 #ffffff35)}
+  .cloud:before,.cloud:after{content:"";position:absolute;background:inherit;border-radius:50%}
+  .cloud:before{width:55px;height:55px;left:20px;top:-23px}.cloud:after{width:70px;height:70px;right:17px;top:-33px}
+  .c1{top:12%;left:8%;transform:scale(.9)}.c2{top:23%;right:10%;transform:scale(1.15)}.c3{top:6%;right:38%;transform:scale(.65)}
+  .sun{position:absolute;right:13%;top:8%;width:75px;height:75px;border-radius:50%;background:#ffe58a;box-shadow:0 0 0 13px #ffe58a38,0 0 45px #ffe58a88}
+  .meadow{position:absolute;left:0;right:0;bottom:0;height:27%;background:linear-gradient(180deg,var(--grass),var(--grass2));border-radius:48% 48% 0 0/12% 12% 0 0}
+  .meadow:before{content:"";position:absolute;left:-5%;right:-5%;top:-22px;height:55px;background:#8be078;border-radius:50%}
+  .flower{position:absolute;bottom:12%;font-size:clamp(20px,3vw,34px);filter:drop-shadow(0 3px 1px #287d3944)}
+  .f1{left:8%}.f2{left:25%;bottom:7%}.f3{right:13%;bottom:13%}.f4{right:30%;bottom:5%}
+  .panel{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 18px 90px}
+  .logo{font-size:clamp(3.5rem,10vw,7.5rem);line-height:.95;font-weight:1000;letter-spacing:.08em;color:#fff;text-shadow:0 7px 0 #3689b2,0 12px 22px #276d8c55;margin:0 0 8px}
+  .tagline{font-size:clamp(1rem,2.4vw,1.35rem);font-weight:800;margin:8px 0 22px}
+  .best-pill,.stat{background:#ffffffd9;border:2px solid #ffffffaa;border-radius:18px;padding:10px 18px;box-shadow:0 5px 0 #347b9b20;font-weight:900}
+  .best-pill{margin:6px 0 20px;font-size:1rem}
+  .best-pill strong,.stat strong{color:#e77b19;font-size:1.25em;margin-left:6px}
+  .play-btn,.resume-btn{background:linear-gradient(#ffbd55,#ff922e);color:white;font-size:1.45rem;font-weight:1000;letter-spacing:.12em;padding:15px 58px;border-radius:18px;box-shadow:0 7px 0 #d66b20,0 12px 25px #9b622e35;transition:transform .12s,filter .12s}
+  .play-btn:hover,.resume-btn:hover{filter:brightness(1.06);transform:translateY(-2px)}
+  .play-btn:active,.resume-btn:active{transform:translateY(4px);box-shadow:0 3px 0 #d66b20}
+  .duck-wrap{width:clamp(150px,27vw,260px);aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 15px 8px #246b5540);animation:float 2.4s ease-in-out infinite}
+  .duck-svg{width:100%;height:100%;overflow:visible}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
+  .game-panel{justify-content:flex-start;padding:18px clamp(12px,3vw,42px) 45px;gap:12px}
+  .topbar{width:min(1100px,100%);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;z-index:3}
+  .small-logo{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:1000;letter-spacing:.08em;color:white;text-shadow:0 3px 0 #3689b2}
+  .stats{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+  .stat{min-width:105px;padding:8px 13px;font-size:.78rem;letter-spacing:.07em}
+  .stat strong{display:block;margin:2px 0 0;font-size:1.25rem}
+  .controls{display:flex;gap:9px;z-index:4}
+  .control-btn{background:#ffffffdf;color:var(--ink);border:2px solid #fff;border-radius:13px;padding:10px 15px;font-weight:950;box-shadow:0 4px 0 #347b9b20}
+  .control-btn:hover{background:#fff;transform:translateY(-1px)}
+  .playfield{position:relative;width:min(1100px,100%);height:clamp(390px,65vh,680px);min-height:340px;margin:6px auto 0;border:4px solid #ffffffb8;border-radius:28px;overflow:hidden;background:linear-gradient(180deg,#9be2ff 0%,#d7f5ff 66%,#8cdd73 66%,#63c85e 100%);box-shadow:0 14px 35px #286d8b25,inset 0 0 0 2px #ffffff55;touch-action:manipulation}
+  .playfield:before{content:"";position:absolute;left:-4%;right:-4%;height:95px;bottom:-38px;background:#5fc15d;border-radius:50% 50% 0 0}
+  .playfield .cloud{opacity:.62;transform:scale(.7)}
+  .playfield .game-flower{position:absolute;bottom:9px;font-size:30px;opacity:.9;pointer-events:none}
+  .duck-target{position:absolute;width:clamp(112px,17vw,174px);height:clamp(112px,17vw,174px);padding:0;background:transparent;display:grid;place-items:center;z-index:2;transform:translate(-50%,-50%);transition:left .7s cubic-bezier(.2,.8,.2,1),top .7s cubic-bezier(.2,.8,.2,1);touch-action:manipulation;outline:none}
+  .duck-target svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 9px 5px #326d4a35)}
+  .duck-target:focus-visible{filter:drop-shadow(0 0 7px white)}
+  .duck-target.hit{animation:hit .48s ease both}
+  .duck-target.hit svg{animation:shake .48s ease both}
+  .duck-target.hit .beak-closed{opacity:0}
+  .duck-target.hit .beak-open{opacity:1}
+  @keyframes hit{0%{scale:1}35%{scale:1.16;translate:0 -17px}65%{scale:.95;translate:0 2px}100%{scale:1;translate:0 0}}
+  @keyframes shake{0%,100%{rotate:0}20%{rotate:-8deg}40%{rotate:8deg}60%{rotate:-5deg}80%{rotate:4deg}}
+  .missed{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) scale(.7);font-size:clamp(2rem,6vw,4rem);font-weight:1000;color:#ff6e55;text-shadow:0 4px white,0 7px 0 #b74b3a55;opacity:0;pointer-events:none;z-index:5}
+  .missed.show{animation:miss .95s ease both}
+  @keyframes miss{0%{opacity:0;scale:.7}20%{opacity:1;scale:1.12}70%{opacity:1;scale:1}100%{opacity:0;scale:.9}}
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#15334dbb;backdrop-filter:blur(5px);z-index:10}
+  .overlay-card{background:#fffdf4;padding:32px 38px;border-radius:25px;box-shadow:0 12px 0 #234c6650;min-width:min(330px,85%)}
+  .overlay-card h2{font-size:clamp(2rem,6vw,3.2rem);margin:0 0 20px;color:#2d6684;letter-spacing:.08em}
+  .hidden{display:none!important}
+  .hint{font-weight:800;color:#2c6680;text-shadow:0 1px 0 #fff8;z-index:2}
+  @media(max-width:650px){.topbar{justify-content:center}.small-logo{width:100%;text-align:center}.stats{width:100%}.stat{flex:1;min-width:82px}.controls{width:100%;justify-content:center}.playfield{height:60vh;min-height:360px}.panel{padding-bottom:75px}}
+  @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<!-- Úvodná obrazovka -->
+<section id="home" class="screen">
+  <div class="sky-decor"><div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
+  <div class="meadow"></div><span class="flower f1">🌼</span><span class="flower f2">🌸</span><span class="flower f3">🌻</span><span class="flower f4">🌷</span>
+  <main class="panel">
+    <h1 class="logo">QUACK</h1>
+    <div class="duck-wrap" aria-label="Biela kreslená kačka">
+      <svg class="duck-svg" viewBox="0 0 220 220" role="img" aria-label="Roztomilá biela kačka">
+        <ellipse cx="112" cy="147" rx="76" ry="57" fill="#fff" stroke="#e8f4f4" stroke-width="4"/>
+        <circle cx="142" cy="78" r="52" fill="#fff" stroke="#e8f4f4" stroke-width="4"/>
+        <ellipse cx="82" cy="145" rx="35" ry="22" fill="#f3fbfb"/>
+        <ellipse cx="157" cy="82" rx="6" ry="9" fill="#25394b"/><circle cx="159" cy="79" r="2.5" fill="#fff"/>
+        <ellipse cx="176" cy="109" rx="25" ry="13" fill="#ff9e35" stroke="#e78022" stroke-width="3"/>
+        <path d="M153 108 Q176 119 199 108 Q181 135 158 119Z" fill="#f58b27"/>
+        <ellipse cx="127" cy="99" rx="10" ry="6" fill="#ffb5ad" opacity=".7"/>
+        <path d="M70 181 Q95 194 117 181" fill="none" stroke="#f49b32" stroke-width="8" stroke-linecap="round"/>
+        <path d="M126 183 Q146 195 163 180" fill="none" stroke="#f49b32" stroke-width="8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <p class="tagline">Click the duck and collect points!</p>
+    <div class="best-pill">BEST <strong id="homeBest">0</strong></div>
+    <button class="play-btn" id="playBtn">PLAY</button>
+  </main>
+</section>
+
+<!-- Herná obrazovka -->
+<section id="game" class="screen hidden">
+  <div class="sky-decor"><div class="sun"></div></div>
+  <div class="meadow"></div>
+  <main class="panel game-panel">
+    <header class="topbar">
+      <div class="small-logo">QUACK</div>
+      <div class="stats">
+        <div class="stat">SCORE<strong id="score">0</strong></div>
+        <div class="stat">BEST<strong id="best">0</strong></div>
+        <div class="stat">TIME<strong id="time">00:00:00</strong></div>
+      </div>
+      <div class="controls">
+        <button class="control-btn" id="soundBtn" aria-pressed="true">🔊 SOUND ON</button>
+        <button class="control-btn" id="pauseBtn">Ⅱ PAUSE</button>
+      </div>
+    </header>
+    <div class="hint">Catch the duck! 🪿</div>
+    <div class="playfield" id="playfield" aria-label="Herná plocha">
+      <div class="cloud" style="top:16%;left:13%"></div><div class="cloud" style="top:25%;right:12%;transform:scale(.65)"></div>
+      <span class="game-flower" style="left:5%">🌼</span><span class="game-flower" style="right:7%">🌸</span><span class="game-flower" style="left:46%">🌻</span>
+      <button class="duck-target" id="duck" aria-label="Klikni na kačku">
+        <svg viewBox="0 0 220 220" aria-hidden="true">
+          <ellipse cx="110" cy="145" rx="75" ry="57" fill="#fff" stroke="#e7f1f0" stroke-width="4"/>
+          <path d="M51 143 Q79 110 117 142 Q91 170 57 160Z" fill="#f2fafa"/>
+          <circle cx="141" cy="78" r="51" fill="#fff" stroke="#e7f1f0" stroke-width="4"/>
+          <ellipse cx="157" cy="81" rx="6" ry="9" fill="#23394b"/><circle cx="159" cy="78" r="2.5" fill="#fff"/>
+          <ellipse cx="126" cy="100" rx="10" ry="6" fill="#ffb8ad" opacity=".65"/>
+          <path class="beak-closed" d="M171 102 Q194 99 207 111 Q193 124 171 115Z" fill="#ff9a2f" stroke="#e67b1f" stroke-width="3"/>
+          <g class="beak-open" opacity="0"><path d="M170 103 Q195 92 208 110 Q194 137 171 117Z" fill="#ff9a2f" stroke="#e67b1f" stroke-width="3"/><path d="M177 117 Q190 119 201 112 Q194 132 181 126Z" fill="#c94d48"/></g>
+          <path d="M73 184 Q91 195 112 183 M128 183 Q148 195 164 181" fill="none" stroke="#f49b32" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="missed" id="missed">MISSED!</div>
+      <div class="overlay hidden" id="pauseOverlay">
+        <div class="overlay-card"><h2>PAUSED</h2><button class="resume-btn" id="resumeBtn">RESUME</button></div>
+      </div>
+    </div>
+  </main>
+</section>
+<script>
+(() => {
+  "use strict";
+  // Prvky rozhrania a stav hry
+  const $ = id => document.getElementById(id);
+  const home = $("home"), game = $("game"), field = $("playfield"), duck = $("duck");
+  const scoreEl = $("score"), bestEl = $("best"), homeBestEl = $("homeBest"), timeEl = $("time");
+  const pauseOverlay = $("pauseOverlay"), missedEl = $("missed");
+  const BEST_KEY = "quack-best-score";
+  let score = 0, best = readBest(), elapsed = 0, startedAt = 0;
+  let running = false, paused = false, soundOn = true, hitLock = false;
+  let moveTimer = null, clockTimer = null, missTimer = null, audioCtx = null;
+  let moveToken = 0;
+
+  function readBest() {
+    try { return Math.max(0, Number(localStorage.getItem(BEST_KEY)) || 0); }
+    catch (_) { return 0; }
+  }
+  function saveBest() {
+    try { localStorage.setItem(BEST_KEY, String(best)); } catch (_) {}
+  }
+  function showBest() { bestEl.textContent = best; homeBestEl.textContent = best; }
+  function formatTime(seconds) {
+    const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), s = seconds % 60;
+    return [h,m,s].map(n => String(n).padStart(2,"0")).join(":");
+  }
+
+  // Jednoduché zvuky vytvorené cez Web Audio API – netreba MP3 ani internet.
+  function tone(freq, duration, type, volume, delay=0) {
+    if (!soundOn) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx ||= new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(.0001, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(volume, audioCtx.currentTime + delay + .02);
+      gain.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay); osc.stop(audioCtx.currentTime + delay + duration + .03);
+    } catch (_) { /* Zvuk je voliteľný; hra funguje aj bez neho. */ }
+  }
+  function happyQuack() { tone(520,.12,"triangle",.09); tone(760,.17,"triangle",.07,.10); }
+  function sadQuack() { tone(330,.22,"sine",.08); tone(245,.25,"sine",.07,.18); }
+
+  // Kačka sa presúva len vnútri hernej plochy a mimo horného okraja ovládania.
+  function moveDuck() {
+    if (!running || paused || hitLock) return;
+    const fieldRect = field.getBoundingClientRect();
+    const duckRect = duck.getBoundingClientRect();
+    const w = duckRect.width || 150, h = duckRect.height || 150;
+    const marginX = w / 2 + 12, marginY = h / 2 + 12;
+    const usableTop = Math.max(marginY, 20);
+    const usableBottom = fieldRect.height - marginY;
+    const x = marginX + Math.random() * Math.max(1, fieldRect.width - 2 * marginX);
+    const y = usableTop + Math.random() * Math.max(1, usableBottom - usableTop);
+    duck.style.left = `${x}px`; duck.style.top = `${y}px`;
+  }
+  function scheduleMove() {
+    clearTimeout(moveTimer);
+    const token = ++moveToken;
+    const delay = 1500 + Math.random() * 2500;
+    moveTimer = setTimeout(() => {
+      if (token !== moveToken || !running || paused || hitLock) return;
+      moveDuck();
+      scheduleMove();
+    }, delay);
+  }
+  function stopMovement() { clearTimeout(moveTimer); moveTimer = null; moveToken++; }
+  function startClock() {
+    clearInterval(clockTimer);
+    startedAt = Date.now();
+    clockTimer = setInterval(() => {
+      if (!running || paused) return;
+      elapsed += 1;
+      timeEl.textContent = formatTime(elapsed);
+    }, 1000);
+  }
+  function stopClock() { clearInterval(clockTimer); clockTimer = null; }
+
+  // Aktualizácia bodov a osobného rekordu.
+  function addPoint() {
+    score++;
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score; saveBest(); showBest();
+      bestEl.parentElement.classList.add("new-record");
+      bestEl.textContent = best;
+      setTimeout(() => bestEl.parentElement.classList.remove("new-record"), 650);
+    }
+  }
+  function startGame() {
+    score = 0; elapsed = 0; running = true; paused = false; hitLock = false;
+    scoreEl.textContent = "0"; timeEl.textContent = "00:00:00"; showBest();
+    home.classList.add("hidden"); game.classList.remove("hidden");
+    pauseOverlay.classList.add("hidden");
+    duck.classList.remove("hit");
+    duck.style.left = "50%"; duck.style.top = "52%";
+    startClock(); scheduleMove();
+  }
+  function pauseGame() {
+    if (!running || paused) return;
+    paused = true; stopClock(); stopMovement();
+    pauseOverlay.classList.remove("hidden");
+  }
+  function resumeGame() {
+    if (!running || !paused) return;
+    paused = false; pauseOverlay.classList.add("hidden");
+    startClock(); scheduleMove();
+  }
+  function miss() {
+    if (!running || paused || hitLock) return;
+    missedEl.classList.remove("show");
+    void missedEl.offsetWidth;
+    missedEl.classList.add("show");
+    clearTimeout(missTimer);
+    missTimer = setTimeout(() => missedEl.classList.remove("show"), 1000);
+    sadQuack();
+  }
+
+  // Kliknutie na kačku sa započíta iba raz; pohyb sa obnoví až po animácii.
+  duck.addEventListener("click", event => {
+    event.stopPropagation();
+    if (!running || paused || hitLock) return;
+    hitLock = true; stopMovement(); addPoint(); happyQuack();
+    duck.classList.remove("hit");
+    void duck.offsetWidth;
+    duck.classList.add("hit");
+    setTimeout(() => {
+      duck.classList.remove("hit");
+      duck.querySelector(".beak-open").setAttribute("opacity","0");
+      hitLock = false;
+      if (running && !paused) { moveDuck(); scheduleMove(); }
+    }, 500);
+  });
+  field.addEventListener("click", event => {
+    if (event.target.closest("button") || event.target.closest(".overlay") || event.target.closest(".missed")) return;
+    miss();
+  });
+  $("playBtn").addEventListener("click", startGame);
+  $("pauseBtn").addEventListener("click", pauseGame);
+  $("resumeBtn").addEventListener("click", resumeGame);
+  $("soundBtn").addEventListener("click", () => {
+    soundOn = !soundOn;
+    $("soundBtn").textContent = soundOn ? "🔊 SOUND ON" : "🔇 SOUND OFF";
+    $("soundBtn").setAttribute("aria-pressed", String(soundOn));
+  });
+  window.addEventListener("resize", () => {
+    if (running && !paused && !hitLock) moveDuck();
+  });
+  showBest();
+})();
+</script>
+</body>
+</html>

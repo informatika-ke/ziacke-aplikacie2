@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142d3a"/><stop offset="1" stop-color="#203d35"/></linearGradient></defs>
+<rect width="1200" height="650" fill="url(#g)"/><circle cx="600" cy="265" r="155" fill="none" stroke="#8ab6a0" stroke-width="2" opacity=".25"/>
+<path d="M470 290 Q600 90 730 290 Q600 440 470 290Z" fill="#6b9b84" opacity=".22"/><path d="M520 290 Q600 190 680 290 Q600 365 520 290Z" fill="none" stroke="#a9cdb6" stroke-width="5" opacity=".7"/>
+<text x="600" y="505" text-anchor="middle" fill="#f3f5ef" font-family="Arial,sans-serif" font-size="46" font-weight="700">Hagia Sofia</text>
+<text x="600" y="560" text-anchor="middle" fill="#b9c9c0" font-family="Arial,sans-serif" font-size="22">POZNAJ SVET • LOKÁLNY OBRÁZKOVÝ ZÁSTUPCA</text></svg>

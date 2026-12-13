@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <!-- Responzívne nastavenie pre správne zobrazenie na mobiloch a tabletoch -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberGuard | Bezpečnostné centrum</title>
+
+    <style>
+        /* =====================================================================
+           1. PREMENNÉ FARIEB A ŠTÝLOV (TU MÔŽEŠ JEDNODUCHO MENIŤ DIZAJN)
+           Stačí zmeniť kód farby (napr. #00a3e0) a zmení sa v celej aplikácii.
+           ===================================================================== */
+        :root {
+            /* Pozadia stránky a kariet */
+            --bg-color: #f3f6f9;           /* Jemné svetlosivé pozadie celej stránky */
+            --card-bg: #ffffff;            /* Čistá biela farba pre hlavné karty */
+            --panel-bg: #f8fafc;           /* Jemne odlíšené pozadie pre vnútorné boxy */
+            
+            /* Hlavné farby inšpirované štýlom ESET */
+            --primary-color: #00a3e0;      /* Hlavná ESET tyrkysovo-modrá farba */
+            --primary-hover: #0082b3;      /* Tmavšia tyrkysová po prejdení myšou */
+            --teal-color: #008080;         /* Petrolejová farba pre doplnky a prechody */
+            
+            /* Stavové farby (úspech, upozornenie, chyba) */
+            --success-color: #00c853;      /* Neónovo zelená pre stav "Chránené" */
+            --success-bg: #e8f8ef;         /* Svetlozelené pozadie pod úspešnou správou */
+            --warning-color: #f59e0b;      /* Oranžová pre neaktívne VPN */
+            --warning-bg: #fef3c7;         /* Svetlooranžové pozadie */
+            --danger-color: #ef4444;       /* Červená pre tlačidlo Odpojiť */
+            --danger-hover: #dc2626;       /* Tmavšia červená po prejdení myšou */
+            
+            /* Farby textov a okrajov */
+            --text-main: #1e293b;          /* Tmavý bridlicový text pre nadpisy */
+            --text-muted: #64748b;         /* Sivý text pre popisy a detaily */
+            --border-color: #e2e8f0;       /* Jemná sivá linka pre ohraničenie */
+            
+            /* Zaoblenie a tiene */
+            --radius-lg: 16px;             /* Zaoblenie hlavných kariet */
+            --radius-md: 12px;             /* Zaoblenie menších boxov a tlačidiel */
+            --shadow-card: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+        }
+
+        /* =====================================================================
+           2. ZÁKLADNÉ NASTAVENIE STRÁNKY
+           ===================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            /* Použitie moderných systémových fontov (funguje 100% offline) */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Hlavný kontajner pre vycentrovanie obsahu */
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* =====================================================================
+           3. HLAVIČKA APLIKÁCIE (HEADER)
+           ===================================================================== */
+        .app-header {
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        /* Štýl pre obrázok loga (03_OBRAZKY/logo.png) aj záložné SVG logo */
+        .brand-logo-img,
+        .brand-logo-fallback {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .brand-logo-fallback {
+            background: linear-gradient(135deg, var(--primary-color), var(--teal-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0, 163, 224, 0.3);
+        }
+
+        .brand-title h1 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+        }
+
+        .brand-title span {
+            color: var(--primary-color);
+        }
+
+        .brand-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        /* Celkový indikátor stavu v pravom hornom rohu */
+        .global-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            border-radius: 50px;
+            background-color: var(--success-bg);
+            color: #065f46;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border: 1px solid rgba(0, 200, 83, 0.3);
+        }
+
+        /* Pulzujúca zelená bodka */
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--success-color);
+            box-shadow: 0 0 0 0 rgba(0, 200, 83, 0.7);
+            animation: pulseGreen 2s infinite;
+        }
+
+        @keyframes pulseGreen {
+            0% { box-shadow: 0 0 0 0 rgba(0, 200, 83, 0.7); }
+            70% { box-shadow: 0 0 0 8px rgba(0, 200, 83, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 200, 83, 0); }
+        }
+
+        /* =====================================================================
+           4. HLAVNÝ DASHBOARD (DVE SEKCIE VEDĽA SEBA)
+           ===================================================================== */
+        .dashboard-main {
+            flex: 1;
+            padding: 32px 0;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* Dva rovnaké stĺpce na počítači */
+            gap: 28px;
+            align-items: stretch;
+        }
+
+        /* Responzivita: Na tabletoch a mobiloch sa karty zoradia pod seba */
+        @media (max-width: 920px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Základný vzhľad bielej karty (Antivírus aj VPN) */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-color);
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Horný farebný prúžok karty v štýle ESET */
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary-color), var(--teal-color));
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 22px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background-color: rgba(0, 163, 224, 0.1);
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .badge-version {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--teal-color);
+            background-color: rgba(0, 128, 128, 0.1);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* =====================================================================
+           5. ŠTÝLY PRE SEKCIU 1: ANTIVÍRUSOVÝ SKENER
+           ===================================================================== */
+        .av-hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 16px;
+            background-color: var(--panel-bg);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        /* Obrázok robota/maskota (03_OBRAZKY/robot.png) */
+        .robot-wrapper {
+            width: 130px;
+            height: 130px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .robot-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 12px;
+        }
+
+        /* Záložná vektorová ilustrácia robota, ak súbor 03_OBRAZKY/robot.png chýba */
+        .robot-placeholder {
+            width: 120px;
+            height: 120px;
+            border-radius: 24px;
+            background: linear-gradient(145deg, #e0f2fe, #ccfbf1);
+            border: 2px dashed var(--primary-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--teal-color);
+            padding: 8px;
+        }
+
+        .robot-placeholder span {
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-top: 6px;
+            color: var(--primary-hover);
+        }
+
+        /* Animácia vznášania robota počas skenovania */
+        .scanning-float {
+            animation: floatRobot 1.4s ease-in-out infinite;
+        }
+
+        @keyframes floatRobot {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+
+        /* Stavový banner antivírusu */
+        .av-status-box {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 0.98rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .av-status-idle {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .av-status-scanning {
+            background-color: #fef9c3;
+            color: #854d0e;
+            border: 1px solid #fde047;
+        }
+
+        .av-status-safe {
+            background-color: var(--success-bg);
+            color: #065f46;
+            border: 1px solid var(--success-color);
+            box-shadow: 0 4px 12px rgba(0, 200, 83, 0.15);
+        }
+
+        /* Oblasť s Progress Barom */
+        .progress-section {
+            margin: 18px 0;
+            display: none; /* Predvolene skryté, zobrazí sa po kliknutí na kontrolu */
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .progress-percent {
+            color: var(--primary-color);
+            font-weight: 800;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 14px;
+            background-color: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary-color), var(--success-color));
+            border-radius: 999px;
+            transition: width 0.15s linear;
+        }
+
+        /* Zobrazenie práve skenovaného súboru */
+        .scanned-file-path {
+            margin-top: 8px;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            background: var(--panel-bg);
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Štatistiky kontroly */
+        .av-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* =====================================================================
+           6. ŠTÝLY PRE SEKCIU 2: VPN SPRÁVCA
+           ===================================================================== */
+        /* Kontajner s pozadím mapy sveta (03_OBRAZKY/mapa.png + SVG fallback) */
+        .vpn-map-banner {
+            position: relative;
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            /* Pokus o načítanie mapy z priečinka 03_OBRAZKY/mapa.png + farebný prekryv */
+            background-color: #eef6fa;
+            background-image: 
+                linear-gradient(rgba(240, 249, 255, 0.86), rgba(240, 249, 255, 0.90)),
+                url('03_OBRAZKY/mapa.png');
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+        }
+
+        /* Dekoratívna vektorová silueta mapy v pozadí (viditeľná vždy aj bez obrázka) */
+        .vpn-svg-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.14;
+            pointer-events: none;
+            color: var(--primary-color);
+        }
+
+        .vpn-connection-card {
+            position: relative;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(4px);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .vpn-status-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .vpn-indicator {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background-color: var(--warning-color);
+            transition: all 0.3s ease;
+        }
+
+        .vpn-indicator.connected {
+            background-color: var(--success-color);
+            box-shadow: 0 0 0 0 rgba(0, 200, 83, 0.7);
+            animation: pulseGreen 2s infinite;
+        }
+
+        .vpn-status-text {
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--text-main);
+        }
+
+        .vpn-ip-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--panel-bg);
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+
+        .vpn-ip-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .vpn-ip-value {
+            font-family: "Courier New", Courier, monospace;
+            font-weight: 800;
+            font-size: 1rem;
+            color: var(--teal-color);
+            letter-spacing: 0.5px;
+        }
+
+        /* Výber štátov (zoznam klikacích kariet) */
+        .countries-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .country-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .country-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 12px 16px;
+            background-color: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .country-btn:hover {
+            border-color: var(--primary-color);
+            background-color: #f0f9ff;
+            transform: translateY(-1px);
+        }
+
+        /* Zvýraznenie aktuálne vybraného štátu */
+        .country-btn.active {
+            border-color: var(--success-color);
+            background-color: var(--success-bg);
+        }
+
+        .country-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .country-code {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 26px;
+            border-radius: 6px;
+            background-color: #e2e8f0;
+            color: var(--text-main);
+            font-weight: 800;
+            font-size: 0.78rem;
+        }
+
+        .country-btn.active .country-code {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .country-name {
+            font-weight: 700;
+            font-size: 0.98rem;
+            color: var(--text-main);
+        }
+
+        .country-city {
+            display: block;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .country-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .country-ping {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--teal-color);
+            background: rgba(0, 128, 128, 0.08);
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        /* =====================================================================
+           7. TLAČIDLÁ (BUTTONS)
+           ===================================================================== */
+        .btn {
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        /* Primárne ESET tyrkysové tlačidlo */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--teal-color));
+            color: white;
+            box-shadow: 0 4px 14px rgba(0, 163, 224, 0.35);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, var(--primary-hover), var(--teal-color));
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(0, 163, 224, 0.45);
+        }
+
+        /* Sekundárne tlačidlo (Spustiť znova) */
+        .btn-secondary {
+            background-color: var(--panel-bg);
+            color: var(--primary-hover);
+            border: 2px solid var(--primary-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: #e0f2fe;
+        }
+
+        /* Červené tlačidlo pre odpojenie VPN */
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* =====================================================================
+           8. PÄTIČKA (FOOTER)
+           ===================================================================== */
+        .app-footer {
+            text-align: center;
+            padding: 18px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-color);
+            background-color: var(--card-bg);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =======================================================================
+         HLAVIČKA APLIKÁCIE
+         Obsahuje logo z priečinka 03_OBRAZKY/logo.png (s SVG zálohou) a názov.
+         ======================================================================= -->
+    <header class="app-header">
+        <div class="container header-content">
+            <div class="brand">
+                <!-- Obrázok loga: Ak súbor 03_OBRAZKY/logo.png neexistuje, skryje sa a zobrazí sa záložné SVG logo -->
+                <img 
+                    src="03_OBRAZKY/logo.png" 
+                    alt="CyberGuard Logo" 
+                    class="brand-logo-img"
+                    onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='flex';"
+                >
+                <!-- Záložné SVG logo (zobrazí sa automaticky, ak chýba súbor logo.png) -->
+                <div id="logoFallback" class="brand-logo-fallback" style="display: none;" title="CyberGuard Štít">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="m9 12 2 2 4-4"></path>
+                    </svg>
+                </div>
+
+                <div class="brand-title">
+                    <h1>Cyber<span>Guard</span></h1>
+                    <span class="brand-subtitle">Endpoint Security &amp; Private VPN</span>
+                </div>
+            </div>
+
+            <!-- Celkový stav systému v hlavičke -->
+            <div class="global-status-pill" id="globalStatusPill">
+                <span class="pulse-dot"></span>
+                <span id="globalStatusText">Ochrana v reálnom čase aktívna</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- =======================================================================
+         HLAVNÝ DASHBOARD (DVE SEKCIE: ANTIVÍRUS A VPN)
+         ======================================================================= -->
+    <main class="dashboard-main">
+        <div class="container">
+            <div class="dashboard-grid">
+
+                <!-- ===========================================================
+                     SEKCIA 1: ANTIVÍRUSOVÝ SKENER
+                     =========================================================== -->
+                <section class="card" aria-label="Antivírusový skener">
+                    <div>
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <div class="card-icon">
+                                    <!-- SVG ikona štítu -->
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                    </svg>
+                                </div>
+                                <h2>Antivírusový skener</h2>
+                            </div>
+                            <span class="badge-version">Databáza v26.12</span>
+                        </div>
+
+                        <!-- Priestor pre maskota/robota a stavovú správu -->
+                        <div class="av-hero">
+                            <div class="robot-wrapper" id="robotContainer">
+                                <!-- Obrázok robota z priečinka 03_OBRAZKY/robot.png -->
+                                <img 
+                                    src="03_OBRAZKY/robot.png" 
+                                    alt="CyberGuard Robot Maskot" 
+                                    class="robot-img"
+                                    onerror="this.style.display='none'; document.getElementById('robotPlaceholder').style.display='flex';"
+                                >
+                                <!-- Záložný vektorový robot, ak súbor 03_OBRAZKY/robot.png ešte nie je v priečinku -->
+                                <div id="robotPlaceholder" class="robot-placeholder" style="display: none;">
+                                    <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="8" width="18" height="12" rx="3"></rect>
+                                        <path d="M12 2v6"></path>
+                                        <circle cx="12" cy="2" r="1.5"></circle>
+                                        <circle cx="8.5" cy="13.5" r="1.5" fill="currentColor"></circle>
+                                        <circle cx="15.5" cy="13.5" r="1.5" fill="currentColor"></circle>
+                                        <path d="M9 17h6"></path>
+                                        <path d="M1 13h2"></path>
+                                        <path d="M21 13h2"></path>
+                                    </svg>
+                                    <span>CyberBot AI</span>
+                                </div>
+                            </div>
+
+                            <!-- Stavový banner antivírusu -->
+                            <div id="avStatusBox" class="av-status-box av-status-idle">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                </svg>
+                                <span id="avStatusText">Systém je pripravený na kontrolu</span>
+                            </div>
+                        </div>
+
+                        <!-- Animovaný Progress Bar (zobrazí sa počas skenovania) -->
+                        <div id="progressSection" class="progress-section">
+                            <div class="progress-info">
+                                <span id="progressLabel">Skenujú sa aplikácie a súbory...</span>
+                                <span id="progressPercent" class="progress-percent">0%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div id="progressFill" class="progress-fill"></div>
+                            </div>
+                            <div id="scannedFilePath" class="scanned-file-path">
+                                Inicializácia skenovacieho jadra...
+                            </div>
+                        </div>
+
+                        <!-- Prehľadové štatistiky skenera -->
+                        <div class="av-stats">
+                            <div class="stat-item">
+                                <span class="stat-value" id="statFilesCount">0</span>
+                                <span class="stat-label">Skontrolované súbory</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="statThreatsCount" style="color: var(--success-color);">0</span>
+                                <span class="stat-label">Nájdené hrozby</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value">Aktívny</span>
+                                <span class="stat-label">Webový štít</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ovládacie tlačidlá Antivírusu -->
+                    <div>
+                        <button id="btnStartScan" class="btn btn-primary" onclick="spustitKontrolu()">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            SPUSTIŤ KONTROLU
+                        </button>
+
+                        <button id="btnResetScan" class="btn btn-secondary hidden" onclick="resetovatSkener()">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <polyline points="23 4 23 10 17 10"></polyline>
+                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                            </svg>
+                            Spustiť znova
+                        </button>
+                    </div>
+                </section>
+
+                <!-- ===========================================================
+                     SEKCIA 2: VPN SPRÁVCA
+                     =========================================================== -->
+                <section class="card" aria-label="VPN Správca">
+                    <div>
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <div class="card-icon">
+                                    <!-- SVG ikona zemegule -->
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                                    </svg>
+                                </div>
+                                <h2>VPN Správca</h2>
+                            </div>
+                            <span class="badge-version">AES-256 Šifrovanie</span>
+                        </div>
+
+                        <!-- Horný banner VPN s pozadím mapy sveta (03_OBRAZKY/mapa.png) -->
+                        <div class="vpn-map-banner">
+                            <!-- Dekoratívne SVG kružnice a mriežka mapy na pozadí -->
+                            <svg class="vpn-svg-bg" viewBox="0 0 400 160" preserveAspectRatio="none">
+                                <circle cx="80" cy="70" r="45" fill="currentColor"/>
+                                <circle cx="200" cy="65" r="55" fill="currentColor"/>
+                                <circle cx="310" cy="85" r="40" fill="currentColor"/>
+                                <path d="M0 80 Q 200 10 400 80" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="5,5"/>
+                            </svg>
+
+                            <div class="vpn-connection-card">
+                                <div class="vpn-status-row">
+                                    <span id="vpnIndicator" class="vpn-indicator"></span>
+                                    <span id="vpnStatusText" class="vpn-status-text">
+                                        Odpojené - Vaša IP nie je maskovaná
+                                    </span>
+                                </div>
+
+                                <div class="vpn-ip-box">
+                                    <span class="vpn-ip-label" id="vpnIpLabel">Vaša aktuálna IP adresa:</span>
+                                    <span class="vpn-ip-value" id="vpnIpValue">84.47.12.194 (SK)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Zoznam krajín na výber -->
+                        <span class="countries-label">Vyberte lokalitu VPN servera:</span>
+                        <div class="country-list" id="countryList">
+                            <!-- Tlačidlá krajín sa vygenerujú automaticky cez JavaScript (pozri zoznam VPN_STATY) -->
+                        </div>
+                    </div>
+
+                    <!-- Tlačidlo pre odpojenie VPN (zobrazí sa len vtedy, keď je VPN pripojená) -->
+                    <div>
+                        <button id="btnDisconnectVpn" class="btn btn-danger hidden" onclick="odpojitVpn()">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                                <line x1="12" y1="2" x2="12" y2="12"></line>
+                            </svg>
+                            Odpojiť VPN
+                        </button>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- =======================================================================
+         PÄTIČKA STRÁNKY
+         ======================================================================= -->
+    <footer class="app-footer">
+        <div class="container">
+            CyberGuard Security Suite &copy; 2026 | Lokálny bezpečnostný simulátor
+        </div>
+    </footer>
+
+    <!-- =======================================================================
+         JAVASCRIPT LOGIKA APLIKÁCIE
+         Všetky hodnoty a texty nižšie môžeš jednoducho upravovať.
+         ======================================================================= -->
+    <script>
+        /* =====================================================================
+           1. KONFIGURÁCIA A DÁTA (TU MÔŽEŠ MENIŤ RÝCHLOSŤ, SÚBORY A IP ADRESY)
+           ===================================================================== */
+
+        // Rýchlosť skenovania v milisekundách (menšie číslo = rýchlejšie skenovanie)
+        const RYCHLOST_SKENOVANIA_MS = 45;
+
+        // Domáca (nechránená) IP adresa, ktorá sa zobrazí po odpojení VPN
+        const DOMACA_IP_ADRESA = "84.47.12.194 (Lokálna sieť)";
+
+        // Zoznam fiktívnych súborov, ktoré sa zobrazujú počas priebehu kontroly
+        const SKENOVANE_SUBORY = [
+            "C:\\Windows\\System32\\kernel32.dll",
+            "C:\\Windows\\System32\\drivers\\tcpip.sys",
+            "C:\\Program Files\\CyberGuard\\engine.dat",
+            "C:\\Users\\Student\\Documents\\projekt_informatika.docx",
+            "C:\\Users\\Student\\Downloads\\instalacka_hry.exe",
+            "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+            "C:\\Windows\\System32\\winlogon.exe",
+            "C:\\Users\\Student\\AppData\\Local\\Temp\\cache_01.tmp",
+            "C:\\Program Files\\Windows Defender\\MsMpEng.exe",
+            "Kontrola operačnej pamäte (RAM) a zavádzacích sektorov..."
+        ];
+
+        // Zoznam štátov pre VPN simulátor (môžeš pridať ďalšie alebo upraviť IP)
+        const VPN_STATY = [
+            {
+                id: "sk",
+                kod: "SK",
+                nazov: "Slovensko",
+                mesto: "Bratislava #1",
+                ip: "185.220.101.5",
+                ping: "12 ms"
+            },
+            {
+                id: "de",
+                kod: "DE",
+                nazov: "Nemecko",
+                mesto: "Frankfurt #4",
+                ip: "91.198.174.192",
+                ping: "24 ms"
+            },
+            {
+                id: "uk",
+                kod: "UK",
+                nazov: "Veľká Británia",
+                mesto: "Londýn #2",
+                ip: "185.86.151.11",
+                ping: "35 ms"
+            },
+            {
+                id: "us",
+                kod: "US",
+                nazov: "USA",
+                mesto: "New York #7",
+                ip: "198.51.100.42",
+                ping: "98 ms"
+            },
+            {
+                id: "jp",
+                kod: "JP",
+                nazov: "Japonsko",
+                mesto: "Tokio #3",
+                ip: "203.0.113.88",
+                ping: "185 ms"
+            }
+        ];
+
+        // Premenná na uloženie časovača skenovania
+        let intervalSkenovania = null;
+
+        /* =====================================================================
+           2. FUNKCIE PRE ANTIVÍRUSOVÝ SKENER
+           ===================================================================== */
+
+        /**
+         * Spustí simuláciu antivírusovej kontroly od 0% do 100%.
+         */
+        function spustitKontrolu() {
+            // Získanie odkazov na HTML prvky
+            const btnStart = document.getElementById("btnStartScan");
+            const btnReset = document.getElementById("btnResetScan");
+            const progressSection = document.getElementById("progressSection");
+            const progressFill = document.getElementById("progressFill");
+            const progressPercent = document.getElementById("progressPercent");
+            const progressLabel = document.getElementById("progressLabel");
+            const scannedFilePath = document.getElementById("scannedFilePath");
+            const avStatusBox = document.getElementById("avStatusBox");
+            const avStatusText = document.getElementById("avStatusText");
+            const robotContainer = document.getElementById("robotContainer");
+            const statFilesCount = document.getElementById("statFilesCount");
+
+            // Reset počiatočných hodnôt pred štartom
+            let percenta = 0;
+            let pocetSuborov = 0;
+
+            // Úprava rozhrania (skryť tlačidlo štart, zobraziť progress bar)
+            btnStart.classList.add("hidden");
+            btnReset.classList.add("hidden");
+            progressSection.classList.add("active");
+            robotContainer.classList.add("scanning-float");
+
+            // Zmena horného bannera na režim skenovania
+            avStatusBox.className = "av-status-box av-status-scanning";
+            avStatusText.textContent = "Prebieha hĺbková kontrola systému...";
+            progressLabel.textContent = "Skenujú sa aplikácie a súbory...";
+
+            // Spustenie opakovania každých X milisekúnd
+            intervalSkenovania = setInterval(() => {
+                percenta += 1;
+                pocetSuborov += Math.floor(Math.random() * 45) + 15; // Náhodný prírastok súborov
+
+                // Aktualizácia šírky lišty a textu percent
+                progressFill.style.width = percenta + "%";
+                progressPercent.textContent = percenta + "%";
+                statFilesCount.textContent = pocetSuborov.toLocaleString("sk-SK");
+
+                // Každých 10% zmeníme názov práve skenovaného súboru
+                const indexSuboru = Math.min(
+                    Math.floor((percenta / 100) * SKENOVANE_SUBORY.length),
+                    SKENOVANE_SUBORY.length - 1
+                );
+                scannedFilePath.textContent = SKENOVANE_SUBORY[indexSuboru];
+
+                // Keď kontrola dosiahne 100%
+                if (percenta >= 100) {
+                    clearInterval(intervalSkenovania);
+                    dokoncitKontrolu();
+                }
+            }, RYCHLOST_SKENOVANIA_MS);
+        }
+
+        /**
+         * Zavolá sa po dosiahnutí 100% - zobrazí zelený výsledok bez hrozieb.
+         */
+        function dokoncitKontrolu() {
+            const btnReset = document.getElementById("btnResetScan");
+            const avStatusBox = document.getElementById("avStatusBox");
+            const progressLabel = document.getElementById("progressLabel");
+            const scannedFilePath = document.getElementById("scannedFilePath");
+            const robotContainer = document.getElementById("robotContainer");
+
+            // Zastavenie animácie robota
+            robotContainer.classList.remove("scanning-float");
+
+            // Zmena stavu na zelené hlásenie s ikonou fajky
+            avStatusBox.className = "av-status-box av-status-safe";
+            avStatusBox.innerHTML = `
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                <span>Nájdené 0 hrozieb - Váš počítač je bezpečný</span>
+            `;
+
+            progressLabel.textContent = "Kontrola úspešne dokončená";
+            scannedFilePath.textContent = "Všetky skontrolované objekty sú čisté.";
+
+            // Zobrazenie tlačidla "Spustiť znova"
+            btnReset.classList.remove("hidden");
+        }
+
+        /**
+         * Vráti antivírusový skener do pôvodného stavu pred spustením.
+         */
+        function resetovatSkener() {
+            clearInterval(intervalSkenovania);
+
+            const btnStart = document.getElementById("btnStartScan");
+            const btnReset = document.getElementById("btnResetScan");
+            const progressSection = document.getElementById("progressSection");
+            const progressFill = document.getElementById("progressFill");
+            const progressPercent = document.getElementById("progressPercent");
+            const avStatusBox = document.getElementById("avStatusBox");
+            const statFilesCount = document.getElementById("statFilesCount");
+
+            // Reset hodnôt
+            progressFill.style.width = "0%";
+            progressPercent.textContent = "0%";
+            statFilesCount.textContent = "0";
+            progressSection.classList.remove("active");
+
+            // Obnovenie pôvodného modrého bannera
+            avStatusBox.className = "av-status-box av-status-idle";
+            avStatusBox.innerHTML = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>Systém je pripravený na kontrolu</span>
+            `;
+
+            // Prepnutie tlačidiel
+            btnReset.classList.add("hidden");
+            btnStart.classList.remove("hidden");
+        }
+
+        /* =====================================================================
+           3. FUNKCIE PRE VPN SPRÁVCU
+           ===================================================================== */
+
+        /**
+         * Vykreslí zoznam tlačidiel jednotlivých štátov do HTML.
+         */
+        function vykreslitVpnStaty() {
+            const countryList = document.getElementById("countryList");
+            countryList.innerHTML = ""; // Vyčistenie zoznamu
+
+            VPN_STATY.forEach((stat) => {
+                const button = document.createElement("button");
+                button.className = "country-btn";
+                button.id = "btn-stat-" + stat.id;
+                button.onclick = () => pripojitVpn(stat);
+
+                button.innerHTML = `
+                    <div class="country-left">
+                        <span class="country-code">${stat.kod}</span>
+                        <div>
+                            <span class="country-name">${stat.nazov}</span>
+                            <span class="country-city">${stat.mesto}</span>
+                        </div>
+                    </div>
+                    <div class="country-right">
+                        <span class="country-ping">${stat.ping}</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </div>
+                `;
+
+                countryList.appendChild(button);
+            });
+        }
+
+        /**
+         * Pripojí VPN k vybranému štátu a aktualizuje IP adresu aj stav.
+         */
+        function pripojitVpn(vybranyStat) {
+            const vpnIndicator = document.getElementById("vpnIndicator");
+            const vpnStatusText = document.getElementById("vpnStatusText");
+            const vpnIpLabel = document.getElementById("vpnIpLabel");
+            const vpnIpValue = document.getElementById("vpnIpValue");
+            const btnDisconnect = document.getElementById("btnDisconnectVpn");
+
+            // Odstránenie aktívneho zvýraznenia zo všetkých tlačidiel štátov
+            document.querySelectorAll(".country-btn").forEach((btn) => {
+                btn.classList.remove("active");
+            });
+
+            // Pridanie zeleného zvýraznenia pre práve vybraný štát
+            const aktivneTlacidlo = document.getElementById("btn-stat-" + vybranyStat.id);
+            if (aktivneTlacidlo) {
+                aktivneTlacidlo.classList.add("active");
+            }
+
+            // Aktualizácia stavu VPN na zelený "Chránené"
+            vpnIndicator.classList.add("connected");
+            vpnStatusText.textContent = "Chránené cez " + vybranyStat.nazov;
+            vpnStatusText.style.color = "#065f46";
+
+            // Aktualizácia IP adresy
+            vpnIpLabel.textContent = "Virtuálna IP adresa (" + vybranyStat.kod + "):";
+            vpnIpValue.textContent = vybranyStat.ip;
+
+            // Zobrazenie tlačidla "Odpojiť VPN"
+            btnDisconnect.classList.remove("hidden");
+        }
+
+        /**
+         * Odpojí VPN a vráti pôvodnú domácu IP adresu.
+         */
+        function odpojitVpn() {
+            const vpnIndicator = document.getElementById("vpnIndicator");
+            const vpnStatusText = document.getElementById("vpnStatusText");
+            const vpnIpLabel = document.getElementById("vpnIpLabel");
+            const vpnIpValue = document.getElementById("vpnIpValue");
+            const btnDisconnect = document.getElementById("btnDisconnectVpn");
+
+            // Zrušenie zvýraznenia štátov
+            document.querySelectorAll(".country-btn").forEach((btn) => {
+                btn.classList.remove("active");
+            });
+
+            // Vrátenie stavu na odpojené
+            vpnIndicator.classList.remove("connected");
+            vpnStatusText.textContent = "Odpojené - Vaša IP nie je maskovaná";
+            vpnStatusText.style.color = "var(--text-main)";
+
+            vpnIpLabel.textContent = "Vaša aktuálna IP adresa:";
+            vpnIpValue.textContent = DOMACA_IP_ADRESA;
+
+            // Skrytie tlačidla "Odpojiť VPN"
+            btnDisconnect.classList.add("hidden");
+        }
+
+        /* =====================================================================
+           4. SPUSTENIE PRI NAČÍTANÍ STRÁNKY
+           ===================================================================== */
+        window.addEventListener("DOMContentLoaded", () => {
+            vykreslitVpnStaty();
+            document.getElementById("vpnIpValue").textContent = DOMACA_IP_ADRESA;
+        });
+    </script>
+</body>
+</html>

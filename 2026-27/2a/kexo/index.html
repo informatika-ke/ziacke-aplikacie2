@@ -1,0 +1,383 @@
+<!DOCTYPE html><html lang="sk"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uhádni rozprávku</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0b132b;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #1c2541;
+            border: 2px solid #3a506b;
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: #5bc0be;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .progress-info {
+            font-size: 0.95rem;
+            color: #a9bcd0;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            background-color: #0b132b;
+            padding: 10px 16px;
+            border-radius: 8px;
+        }
+
+        .image-wrapper {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background-color: #0b132b;
+            border: 2px solid #3a506b;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1.05rem;
+            border-radius: 10px;
+            border: 2px solid #3a506b;
+            background-color: #0b132b;
+            color: #ffffff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #5bc0be;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-submit {
+            background-color: #5bc0be;
+            color: #0b132b;
+        }
+
+        .btn-submit:hover {
+            background-color: #48a9a6;
+        }
+
+        .btn-skip {
+            background-color: #3a506b;
+            color: #ffffff;
+        }
+
+        .btn-skip:hover {
+            background-color: #4a6585;
+        }
+
+        .feedback {
+            margin-top: 16px;
+            min-height: 24px;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        .feedback.error {
+            color: #ff6b6b;
+        }
+
+        .feedback.success {
+            color: #5bc0be;
+        }
+
+        .feedback.info {
+            color: #ffd166;
+        }
+
+        /* Záverečná obrazovka */
+        .end-screen {
+            display: none;
+            padding: 20px 0;
+        }
+
+        .end-screen h2 {
+            font-size: 1.8rem;
+            color: #5bc0be;
+            margin-bottom: 12px;
+        }
+
+        .end-screen p {
+            font-size: 1.1rem;
+            color: #d8e2dc;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .btn-restart {
+            background-color: #5bc0be;
+            color: #0b132b;
+            width: 100%;
+            font-size: 1.1rem;
+            padding: 16px;
+        }
+
+        .btn-restart:hover {
+            background-color: #48a9a6;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 18px;
+            }
+            h1 {
+                font-size: 1.6rem;
+            }
+            .buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Uhádni rozprávku</h1>
+
+        <!-- Herná obrazovka -->
+        <div id="gameScreen">
+            <div class="progress-info">
+                <span id="movieCounter">Rozprávka: 1 / 5</span>
+                <span id="imageCounter">Obrázok: 1 / 5</span>
+            </div>
+
+            <div class="image-wrapper">
+                <img id="movieImage" src="obrazky/sipkova_1.jpg" alt="Obrázok z rozprávky">
+            </div>
+
+            <div class="input-group">
+                <input type="text" id="guessInput" placeholder="Napíš názov rozprávky..." autocomplete="off">
+                <div class="buttons">
+                    <button class="btn-submit" data-eh="_eh0">HÁDAŤ</button>
+                    <button class="btn-skip" data-eh="_eh1">ĎALŠÍ OBRÁZOK</button>
+                </div>
+            </div>
+
+            <div id="feedback" class="feedback"></div>
+        </div>
+
+        <!-- Záverečná gratulácia -->
+        <div id="endScreen" class="end-screen">
+            <h2>🎉 GRATULUJEME! 🎉</h2>
+            <p>Úspešne si prešiel všetkých 5 rozprávok!</p>
+            <button class="btn-restart" data-eh="_eh2">HRAŤ ZNOVA</button>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 5 rozprávok × 5 originálnych obrázkov (obrazky/…)
+        // =====================================================================
+        const movies = [
+            {
+                title: "Šípková Ruženka",
+                acceptedAnswers: ["sipkova ruzenka","ruzenka","sleeping beauty","spiaca krasavica"],
+                images: ["obrazky/sipkova_1.jpg", "obrazky/sipkova_2.jpg", "obrazky/sipkova_3.jpg", "obrazky/sipkova_4.jpg", "obrazky/sipkova_5.jpg"]
+            },
+            {
+                title: "Červená čiapočka",
+                acceptedAnswers: ["cervena ciapocka","ciapocka","little red riding hood"],
+                images: ["obrazky/ciapocka_1.jpg", "obrazky/ciapocka_2.jpg", "obrazky/ciapocka_3.jpg", "obrazky/ciapocka_4.jpg", "obrazky/ciapocka_5.jpg"]
+            },
+            {
+                title: "Janko a Marienka",
+                acceptedAnswers: ["janko a marienka","janko marienka","hansel a gretel","hansel and gretel"],
+                images: ["obrazky/hansel_1.jpg", "obrazky/hansel_2.jpg", "obrazky/hansel_3.jpg", "obrazky/hansel_4.jpg", "obrazky/hansel_5.jpg"]
+            },
+            {
+                title: "Popoluška",
+                acceptedAnswers: ["popoluska","cinderella"],
+                images: ["obrazky/popoluska_1.jpg", "obrazky/popoluska_2.jpg", "obrazky/popoluska_3.jpg", "obrazky/popoluska_4.jpg", "obrazky/popoluska_5.jpg"]
+            },
+            {
+                title: "Rapunzel",
+                acceptedAnswers: ["rapunzel","dlhovlaska"],
+                images: ["obrazky/rapunzel_1.jpg", "obrazky/rapunzel_2.jpg", "obrazky/rapunzel_3.jpg", "obrazky/rapunzel_4.jpg", "obrazky/rapunzel_5.jpg"]
+            }
+        ];
+
+        let currentMovieIndex = 0;
+        let currentImageIndex = 0;
+        let isTransitioning = false;
+
+        const movieCounterEl = document.getElementById("movieCounter");
+        const imageCounterEl = document.getElementById("imageCounter");
+        const movieImageEl = document.getElementById("movieImage");
+        const guessInputEl = document.getElementById("guessInput");
+        const feedbackEl = document.getElementById("feedback");
+        const gameScreenEl = document.getElementById("gameScreen");
+        const endScreenEl = document.getElementById("endScreen");
+
+        function normalizeText(text) {
+            return text
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[̀-ͯ]/g, "")
+                .replace(/[^a-z0-9\s]/g, "")
+                .trim();
+        }
+
+        function loadCurrentView() {
+            const currentMovie = movies[currentMovieIndex];
+            movieCounterEl.textContent = `Rozprávka: ${currentMovieIndex + 1} / ${movies.length}`;
+            imageCounterEl.textContent = `Obrázok: ${currentImageIndex + 1} / ${currentMovie.images.length}`;
+            movieImageEl.src = currentMovie.images[currentImageIndex];
+            guessInputEl.value = "";
+            feedbackEl.textContent = "";
+            feedbackEl.className = "feedback";
+            isTransitioning = false;
+            guessInputEl.focus();
+        }
+
+        function moveToNextMovie() {
+            currentMovieIndex++;
+            currentImageIndex = 0;
+
+            if (currentMovieIndex >= movies.length) {
+                gameScreenEl.style.display = "none";
+                endScreenEl.style.display = "block";
+            } else {
+                loadCurrentView();
+            }
+        }
+
+        function moveToNextImage() {
+            const currentMovie = movies[currentMovieIndex];
+            currentImageIndex++;
+
+            if (currentImageIndex >= currentMovie.images.length) {
+                feedbackEl.textContent = `Nevyšlo to! Správna odpoveď bola: ${currentMovie.title}.`;
+                feedbackEl.className = "feedback info";
+                isTransitioning = true;
+                setTimeout(() => {
+                    moveToNextMovie();
+                }, 1800);
+            } else {
+                loadCurrentView();
+            }
+        }
+
+        function checkGuess() {
+            if (isTransitioning) return;
+
+            const userGuess = normalizeText(guessInputEl.value);
+            if (!userGuess) {
+                feedbackEl.textContent = "Najprv napíš názov rozprávky!";
+                feedbackEl.className = "feedback error";
+                return;
+            }
+
+            const currentMovie = movies[currentMovieIndex];
+            const isCorrect = currentMovie.acceptedAnswers.some(
+                ans => normalizeText(ans) === userGuess
+            );
+
+            if (isCorrect) {
+                feedbackEl.textContent = `Správne! Je to ${currentMovie.title}.`;
+                feedbackEl.className = "feedback success";
+                isTransitioning = true;
+                setTimeout(() => {
+                    moveToNextMovie();
+                }, 1100);
+            } else {
+                feedbackEl.textContent = "Nesprávne, posúvam na ďalší obrázok...";
+                feedbackEl.className = "feedback error";
+                isTransitioning = true;
+                setTimeout(() => {
+                    moveToNextImage();
+                }, 900);
+            }
+        }
+
+        function skipImage() {
+            if (isTransitioning) return;
+            moveToNextImage();
+        }
+
+        function restartGame() {
+            currentMovieIndex = 0;
+            currentImageIndex = 0;
+            endScreenEl.style.display = "none";
+            gameScreenEl.style.display = "block";
+            loadCurrentView();
+        }
+
+        guessInputEl.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                checkGuess();
+            }
+        });
+
+        // Spustenie hry pri načítaní stránky
+        loadCurrentView();
+    </script>
+
+
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">O obrázkoch</a></p>
+</body></html>

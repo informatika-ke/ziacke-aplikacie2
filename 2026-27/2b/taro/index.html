@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flag guesser - Hádaj vlajky štátov</title>
+  
+  <!-- Načítanie Tailwind CSS pre moderný štýl -->
+  <link rel="stylesheet" href="tailwind.css">
+  
+  <!-- Font Inter pre čistú typografiu -->
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Vlastná CSS animácia pre točenie Zeme na úvodnej obrazovke */
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-earth {
+      animation: spin-slow 25s linear infinite;
+    }
+
+    /* Jemné tiene a efekty tlačidiel */
+    .btn-action {
+      transition: all 0.2s ease-in-out;
+    }
+    .btn-action:hover {
+      transform: translateY(-2px);
+    }
+    .btn-action:active {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-emerald-600 via-teal-700 to-blue-800 min-h-screen text-slate-800 flex items-center justify-center p-4">
+
+  <!-- HLAVNÝ KONTAJNER HRY -->
+  <main class="bg-white/95 backdrop-blur-md w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border border-white/20 relative transition-all duration-300">
+
+    <!-- ========================================== -->
+    <!-- 1. ÚVODNÁ OBRAZOVKA (Welcome Screen)       -->
+    <!-- ========================================== -->
+    <section id="screen-welcome" class="p-8 text-center flex flex-col items-center justify-center min-h-[480px]">
+      
+      <!-- Ilustrácia Zeme (SVG) -->
+      <div class="relative mb-6">
+        <div class="w-32 h-32 rounded-full bg-blue-500/20 flex items-center justify-center shadow-inner">
+          <svg class="w-24 h-24 text-emerald-500 animate-spin-earth" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 002 2h1.5a2.5 2.5 0 002.5-2.5V7a2 2 0 00-2-2h-1c-.6 0-1.2-.4-1.4-1M9 3h6m-6 18h6m-3-18v18"></path>
+          </svg>
+        </div>
+        <span class="absolute -top-2 -right-2 text-3xl">🚩</span>
+      </div>
+
+      <!-- Názov aplikácie -->
+      <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight mb-2">
+        Flag <span class="text-emerald-600">guesser</span>
+      </h1>
+      <p class="text-slate-600 mb-8 max-w-xs leading-relaxed">
+        Otestuj svoje vedomosti z geografie a uhádni vlajky svetových štátov!
+      </p>
+
+      <!-- Tlačidlo SPUSTIŤ -->
+      <button onclick="showDifficultySelect()" class="btn-action w-full py-4 px-8 bg-emerald-500 hover:bg-emerald-600 text-white text-lg font-bold rounded-2xl shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2">
+        <span>SPUSTIŤ HRU</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+      </button>
+    </section>
+
+
+    <!-- ========================================== -->
+    <!-- 2. VÝBER OBTIAŽNOSTI (Difficulty Select)   -->
+    <!-- ========================================== -->
+    <section id="screen-difficulty" class="p-8 hidden flex-col items-center min-h-[480px] justify-center">
+      <h2 class="text-2xl font-bold text-slate-800 mb-1">Zvoľ obtiažnosť</h2>
+      <p class="text-slate-500 text-sm mb-6">Vyber si oblasť štátov, ktoré chceš hádať</p>
+
+      <div class="w-full space-y-3 mb-6">
+        <!-- Ľahká -->
+        <button onclick="startGame('easy')" class="btn-action w-full p-4 rounded-2xl border-2 border-emerald-100 hover:border-emerald-500 bg-emerald-50/50 hover:bg-emerald-100/50 text-left flex items-center justify-between group">
+          <div>
+            <div class="font-bold text-emerald-800 group-hover:text-emerald-900">🟢 Ľahká</div>
+            <div class="text-xs text-emerald-600">Známe európske štáty (Slovensko, Nemecko...)</div>
+          </div>
+          <span class="text-emerald-500 font-bold group-hover:translate-x-1 transition-transform">➔</span>
+        </button>
+
+        <!-- Stredná -->
+        <button onclick="startGame('medium')" class="btn-action w-full p-4 rounded-2xl border-2 border-blue-100 hover:border-blue-500 bg-blue-50/50 hover:bg-blue-100/50 text-left flex items-center justify-between group">
+          <div>
+            <div class="font-bold text-blue-800 group-hover:text-blue-900">🟡 Stredná</div>
+            <div class="text-xs text-blue-600">Štáty Ameriky a Ázie (USA, Japonsko...)</div>
+          </div>
+          <span class="text-blue-500 font-bold group-hover:translate-x-1 transition-transform">➔</span>
+        </button>
+
+        <!-- Ťažká -->
+        <button onclick="startGame('hard')" class="btn-action w-full p-4 rounded-2xl border-2 border-purple-100 hover:border-purple-500 bg-purple-50/50 hover:bg-purple-100/50 text-left flex items-center justify-between group">
+          <div>
+            <div class="font-bold text-purple-800 group-hover:text-purple-900">🔴 Ťažká</div>
+            <div class="text-xs text-purple-600">Menej známe a malé štáty (Nauru, Bhutan...)</div>
+          </div>
+          <span class="text-purple-500 font-bold group-hover:translate-x-1 transition-transform">➔</span>
+        </button>
+      </div>
+
+      <button onclick="showScreen('screen-welcome')" class="text-slate-400 hover:text-slate-600 text-sm font-semibold">
+        ← Späť na hlavnú obrazovku
+      </button>
+    </section>
+
+
+    <!-- ========================================== -->
+    <!-- 3. PRIEBEH HRY (Quiz Screen)               -->
+    <!-- ========================================== -->
+    <section id="screen-game" class="p-6 hidden flex-col justify-between min-h-[500px]">
+      
+      <!-- Havička s informáciami (Kolo a Skóre) -->
+      <div>
+        <div class="flex items-center justify-between text-sm font-bold text-slate-500 mb-2">
+          <span id="question-tracker">Kolo 1 z 10</span>
+          <span id="score-tracker" class="text-emerald-600">Skóre: 0</span>
+        </div>
+
+        <!-- Ukazovateľ postupu (Progress bar) -->
+        <div class="w-full bg-slate-100 rounded-full h-2 mb-6 overflow-hidden">
+          <div id="progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 10%"></div>
+        </div>
+      </div>
+
+      <!-- Zobrazenie Vlajky -->
+      <div class="flex flex-col items-center justify-center my-auto">
+        <div class="w-full h-44 bg-slate-100 rounded-2xl overflow-hidden shadow-md border border-slate-200/80 flex items-center justify-center relative">
+          <!-- Obrázok Vlajky s náhradným načítaním pri chybe -->
+          <img id="flag-image" src="" alt="Vlajka štátu" class="w-full h-full object-cover" onerror="this.src='data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22250%22%20viewBox%3D%220%200%20400%20250%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23e2e8f0%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2222%22%20fill%3D%22%23475569%22%3EObr%C3%A1zok%20nen%C3%A1jden%C3%BD%3C%2Ftext%3E%3C%2Fsvg%3E'">
+        </div>
+        <p class="text-xs text-slate-400 mt-2 font-medium">Akej krajine patrí táto vlajka?</p>
+      </div>
+
+      <!-- Možnosti odpovedí (3 tlačidlá) -->
+      <div id="options-container" class="space-y-3 mt-6">
+        <button onclick="handleAnswer(0)" class="option-btn btn-action w-full py-3.5 px-4 rounded-xl border-2 border-slate-200 bg-white font-semibold text-slate-700 hover:border-blue-400 hover:bg-blue-50 text-left transition-colors">
+          Možnosť 1
+        </button>
+        <button onclick="handleAnswer(1)" class="option-btn btn-action w-full py-3.5 px-4 rounded-xl border-2 border-slate-200 bg-white font-semibold text-slate-700 hover:border-blue-400 hover:bg-blue-50 text-left transition-colors">
+          Možnosť 2
+        </button>
+        <button onclick="handleAnswer(2)" class="option-btn btn-action w-full py-3.5 px-4 rounded-xl border-2 border-slate-200 bg-white font-semibold text-slate-700 hover:border-blue-400 hover:bg-blue-50 text-left transition-colors">
+          Možnosť 3
+        </button>
+      </div>
+
+    </section>
+
+
+    <!-- ========================================== -->
+    <!-- 4. ZÁVEREČNÁ OBRAZOVKA (Results Screen)    -->
+    <!-- ========================================== -->
+    <section id="screen-results" class="p-8 hidden flex-col items-center justify-center text-center min-h-[480px]">
+      
+      <div class="text-5xl mb-3" id="result-icon">🏆</div>
+
+      <h2 class="text-2xl font-extrabold text-slate-800 mb-1">Koniec hry!</h2>
+      <p class="text-slate-500 text-sm mb-6">Tvoje celkové vyhodnotenie</p>
+
+      <!-- Zobrazenie skóre -->
+      <div class="bg-emerald-50 rounded-2xl p-6 w-full mb-6 border border-emerald-100">
+        <div class="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-1">Tvoje skóre</div>
+        <div id="final-score" class="text-4xl font-extrabold text-emerald-700 mb-3">0 / 10</div>
+        <div id="final-feedback" class="text-slate-700 font-semibold text-sm leading-snug">
+          Hodnotenie...
+        </div>
+      </div>
+
+      <!-- Tlačidlo HRAŤ ZNOVA -->
+      <button onclick="showDifficultySelect()" class="btn-action w-full py-4 px-8 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-2xl shadow-lg shadow-emerald-500/30">
+        HRAŤ ZNOVA 🔄
+      </button>
+
+    </section>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT LOGIKA A DÁTA HRY              -->
+  <!-- ========================================== -->
+  <script>
+    /*
+      ========================================================================
+      NÁVOD NA ÚPRAVU PRE ŽIAKA NA HODINE INFORMATIKY:
+      ------------------------------------------------------------------------
+      1. AKO ZMENIŤ ONLINE OBRÁZKY ZA VLASTNÉ Z PRIEČINKA 03_OBRAZKY:
+         - Nahraď napríklad odkaz "vlajky/sk.png" 
+           za názov tvojho súboru: "03_OBRAZKY/slovensko.png"
+      
+      2. AKO PRIDAŤ ALEBO ZMENIŤ OTÁZKY:
+         - Nižšie v objekte `flagData` nájdeš pole štátov pre 3 obtiažnosti.
+         - Každá položka má svoj `name` (názov štátu) a `image` (odkaz na vlajku).
+      ========================================================================
+    */
+
+    // DATABÁZA VLAJOK ROZDELENÁ PODĽA OBTIAŽNOSTÍ
+    const flagData = {
+      // 🟢 ĽAHKÁ OBTIAŽNOSŤ (Európske známe štáty)
+      easy: [
+        { name: "Slovensko", image: "vlajky/sk.png" },
+        { name: "Nemecko", image: "vlajky/de.png" },
+        { name: "Francúzsko", image: "vlajky/fr.png" },
+        { name: "Taliansko", image: "vlajky/it.png" },
+        { name: "Španielsko", image: "vlajky/es.png" },
+        { name: "Poľsko", image: "vlajky/pl.png" },
+        { name: "Česká republika", image: "vlajky/cz.png" },
+        { name: "Rakúsko", image: "vlajky/at.png" },
+        { name: "Spojené kráľovstvo", image: "vlajky/gb.png" },
+        { name: "Švédsko", image: "vlajky/se.png" }
+      ],
+      // 🟡 STREDNÁ OBTIAŽNOSŤ (Amerika a Ázia)
+      medium: [
+        { name: "USA", image: "vlajky/us.png" },
+        { name: "Kanada", image: "vlajky/ca.png" },
+        { name: "Brazília", image: "vlajky/br.png" },
+        { name: "Japonsko", image: "vlajky/jp.png" },
+        { name: "Čína", image: "vlajky/cn.png" },
+        { name: "India", image: "vlajky/in.png" },
+        { name: "Mexiko", image: "vlajky/mx.png" },
+        { name: "Argentína", image: "vlajky/ar.png" },
+        { name: "Južná Kórea", image: "vlajky/kr.png" },
+        { name: "Vietnam", image: "vlajky/vn.png" }
+      ],
+      // 🔴 ŤAŽKÁ OBTIAŽNOSŤ (Menej známe a malé štáty)
+      hard: [
+        { name: "Nauru", image: "vlajky/nr.png" },
+        { name: "Kiribati", image: "vlajky/ki.png" },
+        { name: "Tuvalu", image: "vlajky/tv.png" },
+        { name: "San Maríno", image: "vlajky/sm.png" },
+        { name: "Bhután", image: "vlajky/bt.png" },
+        { name: "Surinam", image: "vlajky/sr.png" },
+        { name: "Džibutsko", image: "vlajky/dj.png" },
+        { name: "Lesotho", image: "vlajky/ls.png" },
+        { name: "Vanuatu", image: "vlajky/vu.png" },
+        { name: "Palau", image: "vlajky/pw.png" }
+      ]
+    };
+
+    // PREMENNÉ STAVU HRY
+    let currentQuestions = []; // Zoznam otázok pre aktuálnu hru
+    let currentQuestionIndex = 0; // Číslo aktuálnej otázky (0 - 9)
+    let score = 0; // Počet získaných bodov
+    let isAnsweringAllowed = true; // Zabraňuje viacnásobnému klikaniu počas pauzy
+
+    // PREPÍNANIE OBRAZOVIEK
+    function showScreen(screenId) {
+      const screens = ['screen-welcome', 'screen-difficulty', 'screen-game', 'screen-results'];
+      screens.forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        document.getElementById(id).classList.remove('flex');
+      });
+      const activeScreen = document.getElementById(screenId);
+      activeScreen.classList.remove('hidden');
+      activeScreen.classList.add('flex');
+    }
+
+    function showDifficultySelect() {
+      showScreen('screen-difficulty');
+    }
+
+    // ABNORMÁLNE ZMIEŠANIE POĽA (Pomocná funkcia)
+    function shuffleArray(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    // ŠTART HRY
+    function startGame(difficulty) {
+      score = 0;
+      currentQuestionIndex = 0;
+      
+      // Vyberieme otázky podľa obtiažnosti a premiešame ich poradie
+      const pool = [...flagData[difficulty]];
+      currentQuestions = shuffleArray(pool);
+
+      showScreen('screen-game');
+      loadQuestion();
+    }
+
+    // NAČÍTANIE JEJEDNEJ OTÁZKY (KOLA)
+    function loadQuestion() {
+      isAnsweringAllowed = true;
+      const currentItem = currentQuestions[currentQuestionIndex];
+
+      // Aktualizácia počítadla a Progress Baru
+      document.getElementById('question-tracker').textContent = `Kolo ${currentQuestionIndex + 1} z 10`;
+      document.getElementById('score-tracker').textContent = `Skóre: ${score}`;
+      const progressPercent = ((currentQuestionIndex + 1) / 10) * 100;
+      document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+      // Nastavenie obrázka vlajky
+      document.getElementById('flag-image').src = currentItem.image;
+
+      // Vytvorenie 3 možností odpovedí (1 správna + 2 nesprávne)
+      let incorrectOptions = currentQuestions
+        .filter(item => item.name !== currentItem.name)
+        .map(item => item.name);
+      
+      incorrectOptions = shuffleArray(incorrectOptions).slice(0, 2);
+
+      // Spojíme a premiešame možnosti
+      const options = shuffleArray([currentItem.name, ...incorrectOptions]);
+
+      // Vyčistenie štýlov tlačidiel a priradenie nového textu
+      const buttons = document.querySelectorAll('.option-btn');
+      buttons.forEach((btn, index) => {
+        btn.textContent = options[index];
+        btn.dataset.answer = options[index]; // Uloženie názvu pre kontrolu
+        btn.disabled = false;
+        
+        // Reset farieb tlačidla do pôvodného stavu
+        btn.className = "option-btn btn-action w-full py-3.5 px-4 rounded-xl border-2 border-slate-200 bg-white font-semibold text-slate-700 hover:border-blue-400 hover:bg-blue-50 text-left transition-colors";
+      });
+    }
+
+    // SPRACOVANIE ODPOVEDE HRÁČA
+    function handleAnswer(selectedIndex) {
+      if (!isAnsweringAllowed) return; // Zamedzenie opakovaným klikom
+      isAnsweringAllowed = false;
+
+      const buttons = document.querySelectorAll('.option-btn');
+      const selectedBtn = buttons[selectedIndex];
+      const selectedAnswer = selectedBtn.dataset.answer;
+      const correctAnswer = currentQuestions[currentQuestionIndex].name;
+
+      if (selectedAnswer === correctAnswer) {
+        // --- SPRÁVNA ODPOVEĎ ---
+        score++;
+        selectedBtn.className = "option-btn w-full py-3.5 px-4 rounded-xl border-2 border-emerald-500 bg-emerald-500 text-white font-bold text-left transition-colors shadow-md";
+        
+        // Posun na ďalšiu otázku po 1 sekunde
+        setTimeout(() => {
+          nextQuestion();
+        }, 1000);
+
+      } else {
+        // --- NESPRÁVNA ODPOVEĎ ---
+        selectedBtn.className = "option-btn w-full py-3.5 px-4 rounded-xl border-2 border-rose-500 bg-rose-500 text-white font-bold text-left transition-colors shadow-md";
+
+        // Zvýraznenie správnej odpovede zelenou
+        buttons.forEach(btn => {
+          if (btn.dataset.answer === correctAnswer) {
+            btn.className = "option-btn w-full py-3.5 px-4 rounded-xl border-2 border-emerald-500 bg-emerald-100 text-emerald-800 font-bold text-left transition-colors";
+          }
+        });
+
+        // Posun na ďalšiu otázku po 1.5 sekunde (dlhší čas pre prezretie správnej odpovede)
+        setTimeout(() => {
+          nextQuestion();
+        }, 1500);
+      }
+    }
+
+    // PRECHOD NA ĎALŠIU OTÁZKU ALEBO AK JE KONIEC, NA ZÁVEREČNÚ OBRAZOVKU
+    function nextQuestion() {
+      currentQuestionIndex++;
+      if (currentQuestionIndex < 10) {
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    // ZOBRAZENIE VÝSLEDKOV A ZÁVEREČNÉHO HODNOTENIA
+    function showResults() {
+      showScreen('screen-results');
+      
+      const finalScoreElem = document.getElementById('final-score');
+      const feedbackElem = document.getElementById('final-feedback');
+      const iconElem = document.getElementById('result-icon');
+
+      finalScoreElem.textContent = `${score} / 10`;
+
+      // Slovné hodnotenia na základe skóre
+      if (score >= 9) {
+        iconElem.textContent = "🏆";
+        feedbackElem.textContent = "Fantastické! Si geografický expert!";
+      } else if (score >= 6) {
+        iconElem.textContent = "🌟";
+        feedbackElem.textContent = "Skvelý výkon! Poznanie vlajok máš v malíčku.";
+      } else if (score >= 3) {
+        iconElem.textContent = "👍";
+        feedbackElem.textContent = "Dobrá práca, ale ešte máš čo objavovať.";
+      } else {
+        iconElem.textContent = "💡";
+        feedbackElem.textContent = "Nevzdávaj to! Skús to znova a zlepši svoje skóre.";
+      }
+    }
+  </script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">Zdroje obrázkov</a></p>
+</body>
+</html>

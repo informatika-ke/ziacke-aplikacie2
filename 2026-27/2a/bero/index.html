@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hádaj plemeno psa</title>
+<style>
+:root{--bg:#fbf5ea;--card:#fff;--brown:#6b4423;--brown2:#8a6a4a;--beige:#f1e4cc;--orange:#f08a24;--green:#4f9d55;--red:#d9534f;--shadow:0 10px 30px rgba(107,68,35,.15)}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(circle at 15% 10%,#fff3dc,transparent 40%),radial-gradient(circle at 90% 90%,#e5f1dd,transparent 40%),var(--bg);color:var(--brown);min-height:100vh;display:flex;justify-content:center;padding:20px}
+.app{width:100%;max-width:720px}
+.screen{display:none;background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:28px;animation:in .45s ease}
+.screen.active{display:block}
+@keyframes in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0;transform:translateX(-30px)}}
+.out{animation:out .25s ease forwards}
+h1{font-size:clamp(1.9rem,6vw,2.7rem);margin:0 0 8px;text-align:center;color:var(--brown)}
+h1 span{color:var(--orange)}
+.sub{text-align:center;color:var(--brown2);margin:0 0 20px;font-size:1.05rem}
+.photo{width:100%;height:clamp(220px,45vw,380px);border-radius:22px;overflow:hidden;background:var(--beige);position:relative;display:flex;align-items:center;justify-content:center}
+.photo::before{content:"";position:absolute;inset:-24px;background:var(--bgimg,none) center/cover;filter:blur(24px);opacity:.55}
+.photo img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;object-position:center;display:block;opacity:0;transition:opacity .5s}
+.photo img.on{opacity:1}
+.photo .ph{position:absolute;z-index:0;font-size:5rem;animation:pulse 1.2s infinite}
+.photo.err .ph{animation:none}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.lvl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}
+.lvl button{border:2px solid var(--beige);background:var(--bg);border-radius:18px;padding:12px 6px;cursor:pointer;font:inherit;color:var(--brown);font-weight:700;transition:.2s}
+.lvl button small{display:block;font-weight:400;font-size:.75rem;color:var(--brown2);margin-top:3px}
+.lvl button:hover{transform:translateY(-2px)}
+.lvl button.sel{border-color:var(--orange);background:#fff1de;box-shadow:0 4px 14px rgba(240,138,36,.3)}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:15px 24px;font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;color:#fff;background:var(--orange);box-shadow:0 6px 16px rgba(240,138,36,.4);transition:.2s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.05)}
+.btn.green{background:var(--green);box-shadow:0 6px 16px rgba(79,157,85,.4)}
+.btn.ghost{background:var(--beige);color:var(--brown);box-shadow:none}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row .btn{flex:1;min-width:150px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700}
+.pill{background:var(--beige);border-radius:999px;padding:6px 14px}
+.pill.pts{background:#e3f1de;color:#2f6f35}
+.bar{height:8px;background:var(--beige);border-radius:9px;overflow:hidden;margin-bottom:16px}
+.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--orange),var(--green));transition:width .4s}
+.q{text-align:center;font-size:1.3rem;margin:18px 0 14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{border:2px solid var(--beige);background:var(--bg);color:var(--brown);border-radius:18px;padding:15px 10px;font:inherit;font-weight:600;font-size:1.02rem;cursor:pointer;transition:.2s}
+.opt:hover:not(:disabled){border-color:var(--orange);transform:translateY(-2px)}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--green);border-color:var(--green);color:#fff;animation:pop .4s}
+.opt.bad{background:var(--red);border-color:var(--red);color:#fff;animation:shake .4s}
+@keyframes pop{50%{transform:scale(1.05)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{min-height:28px;text-align:center;font-weight:700;margin:14px 0 8px}
+.fb.ok{color:var(--green)}.fb.bad{color:var(--red)}
+#next{display:none}
+.big{font-size:5rem;text-align:center;animation:pulse 2s infinite}
+.score{font-size:4rem;font-weight:800;text-align:center;color:var(--orange);margin:0}
+.msg{text-align:center;font-size:1.25rem;font-weight:700;margin:6px 0}
+.hint{font-size:.85rem;text-align:center;color:var(--brown2);margin-top:12px}
+@media(max-width:480px){body{padding:10px}.screen{padding:18px;border-radius:22px}.opts{grid-template-columns:1fr}.lvl small{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<section id="start" class="screen active">
+  <h1>🐾 Hádaj <span>plemeno psa</span></h1>
+  <p class="sub">Otestuj svoje vedomosti a zisti, ako dobre poznáš psie plemená!</p>
+  <div class="photo" id="heroPh"><span class="ph">🐶</span><img id="hero" alt="Pes"></div>
+  <div class="lvl" id="lvl">
+    <button data-l="easy" class="sel">🟢 Ľahká<small>známe plemená</small></button>
+    <button data-l="medium">🟠 Stredná<small>menej bežné</small></button>
+    <button data-l="hard">🔴 Ťažká<small>vzácne plemená</small></button>
+  </div>
+  <button class="btn" id="go">Spustiť kvíz</button>
+  <p class="hint" id="startErr"></p>
+</section>
+
+<section id="quiz" class="screen">
+  <div class="top"><span class="pill" id="num">1/10</span><span class="pill pts" id="pts">Body: 0</span></div>
+  <div class="bar"><div id="prog"></div></div>
+  <div id="qbox">
+    <div class="photo" id="ph"><span class="ph">🐕</span><img id="img" alt="Fotografia psa"></div>
+    <div class="q">Aké je to plemeno psa?</div>
+    <div class="opts" id="opts"></div>
+    <div class="fb" id="fb"></div>
+    <button class="btn green" id="next">Ďalšia otázka</button>
+  </div>
+</section>
+
+<section id="end" class="screen">
+  <div class="big" id="emoji">🏆</div>
+  <p class="msg" style="margin-top:0">Tvoj výsledok</p>
+  <p class="score" id="final">0/10</p>
+  <p class="msg" id="rate"></p>
+  <p class="sub" id="rate2"></p>
+  <div class="row">
+    <button class="btn" id="again">Zahrať znova</button>
+    <button class="btn ghost" id="home">Späť na úvod</button>
+  </div>
+</section>
+
+</div>
+<script>
+// [názov, cesta v dog.ceo API]
+const BREEDS={
+ easy:[["Labrador","labrador"],["Zlatý retriever","retriever/golden"],["Nemecký ovčiak","germanshepherd|shepherd/german"],["Čivava","chihuahua"],["Husky","husky"],["Mops","pug"],["Bígl","beagle"],["Boxer","boxer"],["Rotvajler","rottweiler"],["Pomeranian","pomeranian"]],
+ medium:[["Border kólia","collie/border"],["Dalmatínec","dalmatian"],["Akita inu","akita"],["Šiba inu","shiba"],["Jazvečík","dachshund"],["Samojed","samoyed"],["Bernský salašnícky pes","mountain/bernese"],["Austrálsky ovčiak","australian/shepherd"],["Nemecká doga","dane/great"],["Basset","hound/basset"]],
+ hard:[["Basenji","basenji"],["Leonberger","leonberg"],["Saluki","saluki"],["Komondor","komondor"],["Weimarský stavač","weimaraner"],["Afganský chrt","hound/afghan"],["Barzoj","borzoi"],["Aljašský malamut","malamute"],["Whippet","whippet"],["Rhodézsky ridgeback","ridgeback"]]
+};
+const WIKI={"Labrador":"Labrador_Retriever","Zlatý retriever":"Golden_Retriever","Nemecký ovčiak":"German_Shepherd","Čivava":"Chihuahua_(dog)","Husky":"Siberian_Husky","Mops":"Pug","Bígl":"Beagle","Boxer":"Boxer_(dog)","Rotvajler":"Rottweiler","Pomeranian":"Pomeranian_(dog)","Border kólia":"Border_Collie","Dalmatínec":"Dalmatian_(dog)","Akita inu":"Akita_(dog)","Šiba inu":"Shiba_Inu","Jazvečík":"Dachshund","Samojed":"Samoyed_(dog)","Bernský salašnícky pes":"Bernese_Mountain_Dog","Austrálsky ovčiak":"Australian_Shepherd","Nemecká doga":"Great_Dane","Basset":"Basset_Hound","Basenji":"Basenji","Leonberger":"Leonberger","Saluki":"Saluki","Komondor":"Komondor","Weimarský stavač":"Weimaraner","Afganský chrt":"Afghan_Hound","Barzoj":"Borzoi","Aljašský malamut":"Alaskan_Malamute","Whippet":"Whippet","Rhodézsky ridgeback":"Rhodesian_Ridgeback"};
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let level="easy",qs=[],cur=0,score=0,locked=false;
+
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active")}
+
+function canLoad(u){
+  return new Promise(res=>{
+    const i=new Image();
+    const t=setTimeout(()=>res(false),8000);
+    i.onload=()=>{clearTimeout(t);res(true)};
+    i.onerror=()=>{clearTimeout(t);res(false)};
+    i.src=u;
+  });
+}
+const PHOTO={"Labrador":"psy/labrador.jpg","Zlatý retriever":"psy/zlaty-retriever.jpg","Nemecký ovčiak":"psy/nemecky-ovciak.jpg","Čivava":"psy/civava.jpg","Husky":"psy/husky.jpg","Mops":"psy/mops.jpg","Bígl":"psy/bigl.jpg","Boxer":"psy/boxer.jpg","Rotvajler":"psy/rotvajler.jpg","Pomeranian":"psy/pomeranian.jpg","Border kólia":"psy/border-kolia.jpg","Dalmatínec":"psy/dalmatinec.jpg","Akita inu":"psy/akita-inu.jpg","Šiba inu":"psy/siba-inu.jpg","Jazvečík":"psy/jazvecik.jpg","Samojed":"psy/samojed.jpg","Bernský salašnícky pes":"psy/bernsky-salasnicky-pes.jpg","Austrálsky ovčiak":"psy/australsky-ovciak.jpg","Nemecká doga":"psy/nemecka-doga.jpg","Basset":"psy/basset.jpg","Basenji":"psy/basenji.jpg","Leonberger":"psy/leonberger.jpg","Saluki":"psy/saluki.jpg","Komondor":"psy/komondor.jpg","Weimarský stavač":"psy/weimarsky-stavac.jpg","Afganský chrt":"psy/afgansky-chrt.jpg","Barzoj":"psy/barzoj.jpg","Aljašský malamut":"psy/aljassky-malamut.jpg","Whippet":"psy/whippet.jpg","Rhodézsky ridgeback":"psy/rhodezsky-ridgeback.jpg"};
+// fotografie sú uložené lokálne v priečinku psy/ (zdroj: Wikipédia/Wikimedia Commons)
+async function getPhotos(b){const p=PHOTO[b[0]];return p?[p]:[]}
+function loadInto(box,img,urls){urls=(Array.isArray(urls)?urls:[urls]).filter(Boolean);const ph=box.querySelector(".ph");img.classList.remove("on");box.classList.remove("err");if(!urls.length){box.classList.add("err");ph.textContent="🐾";ph.style.display="";box.style.removeProperty("--bgimg");return}let i=0;const next=()=>{if(i>=urls.length){box.classList.add("err");ph.style.display="";return}const u=urls[i++];box.style.setProperty("--bgimg",`url("${u}")`);img.src=u};img.onload=()=>{img.classList.add("on");ph.style.display="none"};img.onerror=next;ph.style.display="";next()}
+// úvodná fotografia
+getPhotos(["Zlatý retriever","retriever/golden"]).then(u=>loadInto($("heroPh"),$("hero"),u));
+
+document.querySelectorAll("#lvl button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#lvl button").forEach(x=>x.classList.remove("sel"));
+  b.classList.add("sel");level=b.dataset.l;
+});
+
+async function start(){
+  const pool=BREEDS[level];
+  const order=shuffle(pool); // 10 unikátnych plemien = žiadne opakovanie
+  $("go").disabled=true;$("go").textContent="Načítavam fotografie…";
+  $("startErr").textContent="";
+  const urls=await Promise.all(order.map(b=>getPhotos(b)));
+  $("go").disabled=false;$("go").textContent="Spustiť kvíz";
+  if(urls.every(u=>!u.length)){$("startErr").textContent="Fotografie sa nepodarilo načítať. Skontroluj internetové pripojenie a skús znova.";return}
+  qs=order.map((b,i)=>{
+    const wrong=shuffle(pool.filter(p=>p[0]!==b[0])).slice(0,3).map(p=>p[0]);
+    return{answer:b[0],urls:urls[i],options:shuffle([b[0],...wrong])};
+  });
+  cur=0;score=0;
+  show("quiz");render();
+  // predbežné načítanie ďalších fotiek
+  qs.forEach(q=>{if(q.urls[0]){const i=new Image();i.src=q.urls[0]}});
+}
+
+function render(){
+  locked=false;
+  const q=qs[cur];
+  $("num").textContent=`${cur+1}/10`;
+  $("pts").textContent=`Body: ${score}`;
+  $("prog").style.width=`${cur/10*100}%`;
+  $("fb").textContent="";$("fb").className="fb";
+  $("next").style.display="none";
+  $("next").textContent=cur===9?"Zobraziť výsledok":"Ďalšia otázka";
+  loadInto($("ph"),$("img"),q.urls);
+  $("opts").innerHTML="";
+  q.options.forEach(o=>{
+    const b=document.createElement("button");
+    b.className="opt";b.textContent=o;b.onclick=()=>answer(b,o);
+    $("opts").appendChild(b);
+  });
+  $("qbox").style.animation="none";void $("qbox").offsetWidth;$("qbox").style.animation="in .45s ease";
+}
+
+function answer(btn,val){
+  if(locked)return;locked=true;
+  const q=qs[cur];
+  const ok=val===q.answer;
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===q.answer)b.classList.add("ok");
+  });
+  if(ok){score++;$("fb").textContent="✅ Správne! Výborne!";$("fb").className="fb ok"}
+  else{btn.classList.add("bad");$("fb").textContent=`❌ Nesprávne. Správne plemeno: ${q.answer}`;$("fb").className="fb bad"}
+  $("pts").textContent=`Body: ${score}`;
+  $("prog").style.width=`${(cur+1)/10*100}%`;
+  $("next").style.display="block";
+}
+
+$("next").onclick=()=>{
+  const box=$("qbox");box.classList.add("out");
+  setTimeout(()=>{
+    box.classList.remove("out");
+    cur++;
+    if(cur>=10)finish();else render();
+  },250);
+};
+
+function finish(){
+  $("final").textContent=`${score}/10`;
+  let e,t,s;
+  if(score<=3){e="🐶";t="Začiatočník";s="Psie plemená sa ti ešte len začínajú odkrývať. Skús to znova!"}
+  else if(score<=6){e="🐕";t="Dobrý pozorovateľ";s="Máš slušné vedomosti, ešte trochu tréningu a budeš expert."}
+  else if(score<=9){e="🦮";t="Skvelý znalec psov";s="Vynikajúci výsledok! Psie plemená poznáš naozaj dobre."}
+  else{e="🏆";t="Majster kynológ!";s="Dokonalé skóre! Nič ti neujde."}
+  $("emoji").textContent=e;$("rate").textContent=t;$("rate2").textContent=s;
+  show("end");
+}
+
+$("go").onclick=start;
+$("again").onclick=start;
+$("home").onclick=()=>show("start");
+// "Zahrať znova" beží na tej istej obtiažnosti; spustí sa z úvodnej obrazovky, preto prepneme na kvíz až po načítaní
+$("again").onclick=async()=>{show("start");await start()};
+</script>
+<p style="text-align:center;font-size:.8rem;margin:1rem"><a href="zdroje.html">Zdroje fotografií</a></p>
+</body>
+</html>
