@@ -374,6 +374,13 @@
             }
         });
 
+        // Tlačidlá (data-eh -> funkcia)
+        const handlers = { _eh0: checkGuess, _eh1: skipImage, _eh2: restartGame };
+        document.querySelectorAll("[data-eh]").forEach(function(btn) {
+            const fn = handlers[btn.dataset.eh];
+            if (fn) btn.addEventListener("click", fn);
+        });
+
         // Spustenie hry pri načítaní stránky
         loadCurrentView();
     </script>
