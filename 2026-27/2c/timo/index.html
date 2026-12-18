@@ -321,7 +321,7 @@
 
       <div id="intro-instructions" class="intro-box">
         <p><strong>Ako sa hrá:</strong> Pozri si obrázok pole dance prvku a vyber správny názov zo 4 možností.</p>
-        <p><strong>Pravidlá:</strong> Hra má 12 náhodne zamiešaných otázok. Za každú správnu odpoveď získaš <strong>+10 bodov</strong>, za nesprávnu sa body neodčítavajú.</p>
+        <p><strong>Pravidlá:</strong> Hra má 15 náhodne zamiešaných otázok. Za každú správnu odpoveď získaš <strong>+10 bodov</strong>, za nesprávnu sa body neodčítavajú.</p>
       </div>
 
       <button id="start-btn" type="button" class="btn btn-primary">Spustiť</button>
@@ -330,7 +330,7 @@
     <!-- 3B. Herná obrazovka -->
     <section id="game-screen" class="screen" aria-label="Herná obrazovka">
       <div class="hud">
-        <span id="question-counter">Otázka 1 / 12</span>
+        <span id="question-counter">Otázka 1 / 15</span>
         <span id="score-display" class="hud-score">Skóre: 0 bodov</span>
       </div>
 
@@ -352,7 +352,7 @@
       <div class="score-box">
         <div class="score-label">Tvoje celkové skóre</div>
         <div id="final-score" class="score-value">0 bodov</div>
-        <div id="max-score-note" class="score-max">Maximum: 120 bodov</div>
+        <div id="max-score-note" class="score-max">Maximum: 150 bodov</div>
       </div>
 
       <button id="restart-btn" type="button" class="btn btn-primary">Hrať znova</button>
@@ -361,11 +361,11 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 4. LOGIKA APLIKÁCIE (JAVASCRIPT) A POLE 12 otázok                     -->
+  <!-- 4. LOGIKA APLIKÁCIE (JAVASCRIPT) A POLE 15 otázok                     -->
   <!-- ===================================================================== -->
   <script>
     // -----------------------------------------------------------------------
-    // 4A. ZOZNAM 12 otázok
+    // 4A. ZOZNAM 15 otázok
     // Upravte 'image' (cesta do priečinka 03_OBRAZKY), 'options' (4 možnosti)
     // a 'correctIndex' (0 = prvá možnosť, 1 = druhá, 2 = tretia, 3 = štvrtá).
     // -----------------------------------------------------------------------
@@ -429,6 +429,21 @@
         image: "03_OBRAZKY/prvok_12.png",
         options: ["Ayesha", "Spatchcock", "Stargazer", "Iguana"],
         correctIndex: 0
+      },
+      {
+        image: "03_OBRAZKY/prvok_13.png",
+        options: ["Iguana", "Caterpillar", "Spatchcock", "Stargazer"],
+        correctIndex: 0
+      },
+      {
+        image: "03_OBRAZKY/prvok_14.png",
+        options: ["Russian layback", "Cross ankle layback", "Chair spin", "Ballerina"],
+        correctIndex: 1
+      },
+      {
+        image: "03_OBRAZKY/prvok_15.png",
+        options: ["Marley", "Cradle", "Jasmine", "Peter Pan"],
+        correctIndex: 2
       }
     ];
 
