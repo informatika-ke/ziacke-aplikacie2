@@ -142,6 +142,13 @@
       font-weight: bold;
     }
 
+    .obrazok-zvierata-img {
+      width: min(260px, 70vw);
+      height: auto;
+      border-radius: 18px;
+      display: block;
+    }
+
     .stav-text { margin: 8px 0 0; color: var(--jemny-text); }
 
     .statistiky { display: grid; gap: 17px; }
@@ -411,7 +418,21 @@
         String(minuty).padStart(2, "0") + ":" + String(sekundy).padStart(2, "0");
     }
 
-    // Obnoví pásiky, percentá a veselý/smutný zástupný obrázok.
+    // Vloží obrázok zvieratka; ak sa nenačíta, ukáže sa pôvodný textový zástupný symbol.
+    function zobrazitObrazok(prvok, cesta, popis) {
+      let img = prvok.querySelector("img");
+      if (!img) {
+        prvok.textContent = "";
+        img = document.createElement("img");
+        img.className = "obrazok-zvierata-img";
+        img.onerror = () => { prvok.textContent = "[Obrázok: " + img.alt + "]"; };
+        prvok.appendChild(img);
+      }
+      img.alt = popis;
+      if (!img.src.endsWith(cesta)) img.src = cesta;
+    }
+
+    // Obnoví pásiky, percentá a veselý/smutný obrázok.
     function aktualizovatObrazovku() {
       for (const typ in hodnoty) {
         document.getElementById(typ).value = hodnoty[typ];
@@ -423,11 +444,11 @@
       const stav = document.getElementById("stav-zvierata");
 
       if (jeVesely) {
-        obrazok.textContent = "[Obrázok: Veselý " + vybraneZviera.nazov + "]";
+        zobrazitObrazok(obrazok, vybraneZviera.veselyObrazok, "Veselý " + vybraneZviera.nazov);
         stav.textContent = "Tvoje zvieratko je spokojné a veselé. ❤️";
         obrazok.setAttribute("data-subor-obrazka", vybraneZviera.veselyObrazok);
       } else {
-        obrazok.textContent = "[Obrázok: Smutný " + vybraneZviera.nazov + "]";
+        zobrazitObrazok(obrazok, vybraneZviera.smutnyObrazok, "Smutný " + vybraneZviera.nazov);
         stav.textContent = "Pozor! Tvoje zvieratko potrebuje tvoju pomoc. 🥺";
         obrazok.setAttribute("data-subor-obrazka", vybraneZviera.smutnyObrazok);
       }
