@@ -58,11 +58,11 @@
         let audio = null;
         let timer = null;
         let isPlaying = false;
-        let feedback = { type: null, text: '' };
+        let feedback = { type: null, text: '', locked: false };
 
         // --- KONTROLA ODPOVEDI ---
         function checkAnswer(userAnswer, song) {
-            const normalize = str => str.toLowerCase().trim().replace(/\s+/g, ' ');
+            const normalize = str => str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
             const userNorm = normalize(userAnswer);
             if (!userNorm) return false;
             if (userNorm === normalize(song.title)) return true;
@@ -72,7 +72,8 @@
         // --- RENDER FUNKCIE ---
         function render() {
             const app = document.getElementById('app');
-            
+            const prevInput = document.getElementById('answerInput');
+            const typed = prevInput ? prevInput.value : '';
             if (gameState === 'home') {
                 app.innerHTML = `
                     <div class="bg-[#141426] p-8 rounded-2xl shadow-xl border border-[#1C1B30] text-center">
@@ -105,14 +106,16 @@
                             </button>
                         </div>
                         <form onsubmit="handleAnswer(event)" class="flex flex-col gap-4">
-                            <input type="text" id="answerInput" placeholder="Zadaj názov pesničky..." ${feedback.type ? 'disabled' : ''} class="w-full px-4 py-3 bg-[#1C1B30] border border-[#A5A3B8]/20 rounded-xl focus:outline-none focus:border-[#9666FF] text-white placeholder-[#A5A3B8]">
-                            <button type="submit" ${feedback.type ? 'disabled' : ''} class="w-full py-3 bg-[#9666FF] text-white font-bold rounded-xl hover:bg-[#8552ff] transition disabled:opacity-50">
+                            <input type="text" id="answerInput" placeholder="Zadaj názov pesničky..." ${feedback.locked ? 'disabled' : ''} class="w-full px-4 py-3 bg-[#1C1B30] border border-[#A5A3B8]/20 rounded-xl focus:outline-none focus:border-[#9666FF] text-white placeholder-[#A5A3B8]">
+                            <button type="submit" ${feedback.locked ? 'disabled' : ''} class="w-full py-3 bg-[#9666FF] text-white font-bold rounded-xl hover:bg-[#8552ff] transition disabled:opacity-50">
                                 ODPOVEDAŤ
                             </button>
                         </form>
                         ${feedback.text ? `<div class="mt-4 p-3 rounded-xl text-center font-medium ${feedback.type === 'success' ? 'bg-[#39D98A]/20 text-[#39D98A] border border-[#39D98A]' : 'bg-[#FF5570]/20 text-[#FF5570] border border-[#FF5570]'}">${feedback.text}</div>` : ''}
                     </div>
                 `;
+                const inp = document.getElementById('answerInput');
+                if (inp && !feedback.locked) inp.value = typed;
             } else if (gameState === 'result') {
                 app.innerHTML = `
                     <div class="bg-[#141426] p-8 rounded-2xl shadow-xl border border-[#1C1B30] text-center">
@@ -137,7 +140,7 @@
             attempt = 1;
             score = 0;
             correctCount = 0;
-            feedback = { type: null, text: '' };
+            feedback = { type: null, text: '', locked: false };
             gameState = 'game';
             initAudio();
             render();
@@ -214,16 +217,18 @@
                 const pts = POINTS_SYSTEM[attempt];
                 score += pts;
                 correctCount++;
-                feedback = { type: 'success', text: `SPRÁVNE! Získavaš ${pts} bodov!` };
+                feedback = { type: 'success', text: `SPRÁVNE! Získavaš ${pts} bodov!`, locked: true };
                 render();
                 setTimeout(nextQuestion, 2500);
             } else {
                 if (attempt < 5) {
                     attempt++;
-                    feedback = { type: 'error', text: 'To nie je ono! Skús ďalšiu ukážku.' };
+                    feedback = { type: 'error', text: 'To nie je ono! Skús ďalšiu, dlhšiu ukážku.', locked: false };
                     render();
+                    const again = document.getElementById('answerInput');
+                    if (again) { again.value = ''; again.focus(); }
                 } else {
-                    feedback = { type: 'error', text: `Kolo prehrané! Správna odpoveď: ${song.title} - ${song.artist}` };
+                    feedback = { type: 'error', text: `Kolo prehrané! Správna odpoveď: ${song.title} - ${song.artist}`, locked: true };
                     render();
                     setTimeout(nextQuestion, 3000);
                 }
@@ -231,9 +236,11 @@
         }
 
         function nextQuestion() {
+            const old = document.getElementById('answerInput');
+            if (old) old.value = '';
             currentIndex++;
             attempt = 1;
-            feedback = { type: null, text: '' };
+            feedback = { type: null, text: '', locked: false };
             if (currentIndex < gameSongs.length) {
                 initAudio();
                 render();
