@@ -1,18 +1,697 @@
 <!DOCTYPE html>
 <html lang="sk">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="galeria-placeholder" content="1">
-  <title>Pripravuje sa</title>
-  <link rel="stylesheet" href="../../../assets/galeria.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Majstri štetca – Interaktívny kvíz z výtvarnej výchovy</title>
+    <link rel="stylesheet" href="styl.css">
 </head>
-<body>
-  <header>
-    <nav class="crumbs"><a href="../../../">Žiacke aplikácie</a> › <a href="../../">2026-27</a> › <a href="../">2.A</a></nav>
-    <h1>Pripravuje sa</h1>
-    <p>Na aplikácii sa ešte pracuje. Pozrite sa sem neskôr.</p>
-  </header>
+<body class="bg-canvas text-ink font-sans min-h-screen flex flex-col justify-between selection:bg-terracotta selection:text-white antialiased">
+
+    <!-- Horná navigačná lišta -->
+    <header class="w-full bg-white/80 backdrop-blur-md border-b border-stone-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <!-- Názov aplikácie a zvolená obtiažnosť -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-terracotta text-white flex items-center justify-center shadow-sm shrink-0">
+                    <!-- SVG Ikona maliarskej palety -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+                        <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+                        <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+                        <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-serif font-bold text-lg sm:text-xl text-terracotta leading-tight">Majstri štetca</h1>
+                    <p id="header-difficulty-badge" class="text-xs font-medium text-stone-500 hidden">Obtiažnosť: <span id="header-difficulty-text" class="text-ink font-semibold">Ľahká</span></p>
+                </div>
+            </div>
+
+            <!-- Ukazovateľ postupu a skóre (viditeľný len počas kvízu) -->
+            <div id="quiz-stats" class="hidden flex items-center gap-2 sm:gap-4">
+                <div class="bg-canvasDark px-3 py-1.5 rounded-xl border border-stone-200 text-xs sm:text-sm font-semibold text-ink">
+                    Otázka <span id="question-counter" class="text-terracotta font-bold">1/6</span>
+                </div>
+                <div class="bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 text-xs sm:text-sm font-semibold text-amber-900 flex items-center gap-1">
+                    <span>Skóre:</span>
+                    <span id="score-counter" class="font-bold text-terracotta">0</span>
+                    <span>b.</span>
+                </div>
+            </div>
+        </div>
+        <!-- Priebežná lišta postupu -->
+        <div id="progress-container" class="w-full h-1.5 bg-stone-200 hidden">
+            <div id="progress-bar" class="h-full bg-terracotta transition-all duration-500 ease-out" style="width: 0%;"></div>
+        </div>
+    </header>
+
+    <!-- Hlavný obsah aplikácie -->
+    <main class="flex-grow flex items-center justify-center px-4 py-6 sm:py-10">
+        <div class="w-full max-w-3xl">
+
+            <!-- 1. ÚVODNÁ OBRAZOVKA -->
+            <section id="intro-screen" class="bg-white rounded-3xl shadow-xl border border-stone-200/80 p-6 sm:p-10 text-center transition-all duration-300">
+                <!-- Dekoratívna umelecká ilustrácia -->
+                <div class="mx-auto w-24 h-24 sm:w-28 sm:h-28 mb-6 rounded-3xl bg-gradient-to-br from-amber-100 via-orange-50 to-rose-100 border-2 border-amber-200/80 flex items-center justify-center shadow-inner relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-14 h-14 text-terracotta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
+                        <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+                        <path d="M14.5 17.5 4.5 15"/>
+                    </svg>
+                    <span class="absolute -bottom-2 -right-2 bg-mustard text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">Výtvarná výchova</span>
+                </div>
+
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-ink mb-3">Majstri štetca</h2>
+                <p class="text-stone-600 text-base sm:text-lg max-w-xl mx-auto mb-8 leading-relaxed">
+                    Otestuj svoj umelecký prehľad! Prezri si slávne obrazy a výtvarné diela, vyber správnu odpoveď zo 4 možností a objav zaujímavosti zo sveta umenia.
+                </p>
+
+                <!-- Výber obtiažnosti -->
+                <div class="mb-8">
+                    <p class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3">1. Vyber si úroveň obtiažnosti</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl mx-auto" role="radiogroup" aria-label="Výber obtiažnosti">
+                        <button type="button" onclick="selectDifficulty('lahka')" id="diff-lahka"
+                            class="difficulty-btn p-4 rounded-2xl border-2 border-terracotta bg-red-50/70 text-left transition-all cursor-pointer focus:outline-none shadow-sm">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-bold text-terracotta text-base">Ľahká</span>
+                                <span class="text-lg">🎨</span>
+                            </div>
+                            <p class="text-xs text-stone-600">Najznámejšie svetové obrazy a základy farieb</p>
+                        </button>
+
+                        <button type="button" onclick="selectDifficulty('stredna')" id="diff-stredna"
+                            class="difficulty-btn p-4 rounded-2xl border-2 border-stone-200 bg-white hover:border-stone-300 text-left transition-all cursor-pointer focus:outline-none">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-bold text-ink text-base">Stredná</span>
+                                <span class="text-lg">🖌️</span>
+                            </div>
+                            <p class="text-xs text-stone-600">Umelecké smery, názvy diel a autori</p>
+                        </button>
+
+                        <button type="button" onclick="selectDifficulty('tazka')" id="diff-tazka"
+                            class="difficulty-btn p-4 rounded-2xl border-2 border-stone-200 bg-white hover:border-stone-300 text-left transition-all cursor-pointer focus:outline-none">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-bold text-ink text-base">Ťažká</span>
+                                <span class="text-lg">🏛️</span>
+                            </div>
+                            <p class="text-xs text-stone-600">Majstrovské detaily, slohy a dejiny umenia</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tlačidlo SPUSTIŤ -->
+                <button type="button" onclick="startQuiz()"
+                    class="w-full sm:w-auto px-10 py-4 bg-terracotta hover:bg-terracottaHover active:scale-[0.98] text-white font-bold text-lg rounded-2xl shadow-lg shadow-red-900/20 transition-all cursor-pointer inline-flex items-center justify-center gap-2">
+                    <span>SPUSTIŤ KVÍZ</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                    </svg>
+                </button>
+            </section>
+
+            <!-- 2. OBRAZOVKA KVÍZU -->
+            <section id="quiz-screen" class="hidden bg-white rounded-3xl shadow-xl border border-stone-200/80 overflow-hidden transition-all duration-300">
+                <!-- Rámik s umeleckým dielom -->
+                <div class="bg-canvasDark p-4 sm:p-6 border-b border-stone-200 flex flex-col items-center justify-center">
+                    <div class="relative w-full max-w-lg rounded-2xl overflow-hidden bg-stone-900 shadow-lg border-4 border-amber-800/30 ring-1 ring-amber-900/20">
+                        <!-- Obrázok umeleckého diela -->
+                        <div id="artwork-wrapper" class="w-full h-60 sm:h-72 flex items-center justify-center bg-stone-800 overflow-hidden relative">
+                            <img id="artwork-img" src="" alt="Umelecké dielo"
+                                class="w-full h-full object-contain transition-opacity duration-300"
+                                onerror="handleImageError(this)">
+                            <!-- Záložná SVG galéria, ak externý obrázok zlyhá -->
+                            <div id="artwork-fallback" class="hidden w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-amber-50 to-stone-200 text-ink">
+                                <div id="fallback-svg-container" class="mb-2"></div>
+                                <p id="fallback-title" class="font-serif font-bold text-lg text-terracotta"></p>
+                                <p class="text-xs text-stone-500 mt-1">Umelecká ilustrácia k otázke</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Otázka, možnosti odpovede a spätná väzba -->
+                <div class="p-5 sm:p-8">
+                    <h3 id="question-text" class="text-lg sm:text-xl font-bold text-ink mb-5 leading-snug">
+                        Načítavam otázku...
+                    </h3>
+
+                    <!-- Mriežka 2x2 pre 4 tlačidlá odpovedí -->
+                    <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                        <!-- Tlačidlá sa vygenerujú dynamicky cez JS -->
+                    </div>
+
+                    <!-- Box so spätnou väzbou a zaujímavosťou (zobrazí sa po odpovedi) -->
+                    <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-2xl border transition-all duration-300">
+                        <div class="flex items-start gap-3">
+                            <div id="feedback-icon" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 font-bold text-white"></div>
+                            <div class="flex-grow">
+                                <h4 id="feedback-title" class="font-bold text-base mb-1"></h4>
+                                <p id="feedback-fact" class="text-sm leading-relaxed"></p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 flex justify-end">
+                            <button type="button" id="next-btn" onclick="nextQuestion()"
+                                class="w-full sm:w-auto px-6 py-3 bg-terracotta hover:bg-terracottaHover text-white font-semibold rounded-xl shadow transition-all cursor-pointer inline-flex items-center justify-center gap-2">
+                                <span id="next-btn-text">Ďalšia otázka</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. ZÁVEREČNÁ OBRAZOVKA -->
+            <section id="result-screen" class="hidden bg-white rounded-3xl shadow-xl border border-stone-200/80 p-6 sm:p-10 text-center transition-all duration-300">
+                <div class="mx-auto w-20 h-20 rounded-full bg-amber-100 border-2 border-mustard flex items-center justify-center text-4xl mb-4 shadow-sm">
+                    🏆
+                </div>
+
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-terracotta mb-2">Gratulujeme!</h2>
+                <p class="text-stone-600 text-base mb-6">Dokončil/a si kvíz v úrovni <span id="result-difficulty-name" class="font-bold text-ink"></span>.</p>
+
+                <!-- Karta so skóre a umeleckou hodnosťou -->
+                <div class="bg-canvasDark rounded-2xl p-6 border border-stone-200 max-w-md mx-auto mb-6">
+                    <p class="text-xs uppercase tracking-wider font-bold text-stone-500 mb-1">Tvoje výsledné skóre</p>
+                    <div class="text-4xl sm:text-5xl font-extrabold text-ink mb-3">
+                        <span id="final-score" class="text-terracotta">0</span>
+                        <span class="text-2xl text-stone-400 font-semibold">/ <span id="final-total">6</span></span>
+                    </div>
+                    <div class="inline-block px-4 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-bold text-sm mb-2" id="art-rank-badge">
+                        Majster umenia
+                    </div>
+                    <p id="art-rank-desc" class="text-xs sm:text-sm text-stone-600 mt-1"></p>
+                </div>
+
+                <!-- Prehľad odpovedí -->
+                <div class="text-left max-w-xl mx-auto mb-8">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3">Prehľad tvojich odpovedí</h4>
+                    <div id="summary-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        <!-- Položky prehľadu sa vygenerujú cez JS -->
+                    </div>
+                </div>
+
+                <!-- Akčné tlačidlá na konci -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button type="button" onclick="restartSameDifficulty()"
+                        class="w-full sm:w-auto px-7 py-3.5 bg-terracotta hover:bg-terracottaHover text-white font-bold rounded-2xl shadow-md transition-all cursor-pointer">
+                        HRAŤ ZNOVA
+                    </button>
+                    <button type="button" onclick="goToHome()"
+                        class="w-full sm:w-auto px-7 py-3.5 bg-canvasDark hover:bg-stone-200 text-ink font-semibold rounded-2xl border border-stone-300 transition-all cursor-pointer">
+                        Zmeniť obtiažnosť
+                    </button>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Pätička -->
+    <footer class="w-full py-4 text-center text-xs text-stone-400 border-t border-stone-200/60 bg-white/40">
+        Majstri štetca • Interaktívna vzdelávacia aplikácia na výtvarnú výchovu •
+        <a href="zdroje.html" class="underline">O obrázkoch</a>
+    </footer>
+
+    <script>
+        /**
+         * Databáza otázok rozdelená podľa obtiažnosti (Ľahká, Stredná, Ťažká).
+         * Obsahuje všetky diela z priloženého PDF (Hviezdna noc, Mona Lisa, Napoleon prekračujúci Alpy,
+         * Posledná večera, Dievča s perlovou náušnicou) aj ďalšie významné diela z výtvarnej výchovy.
+         */
+        const quizDatabase = {
+            lahka: [
+                {
+                    question: "Kto je autorom tohto svetoznámeho portrétu s tajomným úsmevom?",
+                    image: "obrazky/d01.jpg",
+                    fallbackTitle: "Mona Lisa (La Gioconda)",
+                    fallbackType: "portrait",
+                    options: ["Leonardo da Vinci", "Michelangelo Buonarroti", "Vincent van Gogh", "Pablo Picasso"],
+                    correct: 0,
+                    fact: "Obraz Mona Lisa namaľoval Leonardo da Vinci v období renesancie. Dnes je vystavený v parížskom múzeu Louvre."
+                },
+                {
+                    question: "Ktorý maliar namaľoval tento slávny obraz plný víriacich hviezd nad dedinou?",
+                    image: "obrazky/d02.jpg",
+                    fallbackTitle: "Hviezdna noc (1889)",
+                    fallbackType: "starry",
+                    options: ["Claude Monet", "Vincent van Gogh", "Salvador Dalí", "Rembrandt"],
+                    correct: 1,
+                    fact: "Vincent van Gogh namaľoval Hviezdnu noc v roku 1889. Použil pri tom typické hrubé a dynamické ťahy štetca."
+                },
+                {
+                    question: "Ako sa nazýva táto slávna nástenná maľba od Leonarda da Vinciho?",
+                    image: "obrazky/d03.jpg",
+                    fallbackTitle: "Posledná večera",
+                    fallbackType: "supper",
+                    options: ["Stvorenie Adama", "Aténska škola", "Posledná večera", "Svadba v Káne"],
+                    correct: 2,
+                    fact: "Posledná večera sa nachádza v kláštore Santa Maria delle Grazie v Miláne a je majstrovským dielom lineárnej perspektívy."
+                },
+                {
+                    question: "Ktoré kvety sú hlavným motívom tejto známej série obrazov Vincenta van Gogha?",
+                    image: "obrazky/d04.jpg",
+                    fallbackTitle: "Slnečnice vo váze",
+                    fallbackType: "sunflowers",
+                    options: ["Tulipány", "Lekná", "Slnečnice", "Vlčie maky"],
+                    correct: 2,
+                    fact: "Van Gogh namaľoval sériu Slnečníc vo francúzskom meste Arles žiarivými odtieňmi žltej farby."
+                },
+                {
+                    question: "Aká farba vznikne, keď na palete zmiešaš základnú modrú a žltú farbu?",
+                    image: "obrazky/d05.png",
+                    fallbackTitle: "Farebný kruh – miešanie farieb",
+                    fallbackType: "palette",
+                    options: ["Fialová", "Oranžová", "Zelená", "Hnedá"],
+                    correct: 2,
+                    fact: "Zelená, oranžová a fialová sú sekundárne (podružné) farby, ktoré vznikajú miešaním základných (primárnych) farieb."
+                },
+                {
+                    question: "Kto je zobrazený na tomto majestátnom jazdeckom portréte pri prechode cez Alpy?",
+                    image: "obrazky/d06.jpg",
+                    fallbackTitle: "Napoleon prekračujúci Alpy",
+                    fallbackType: "portrait",
+                    options: ["Napoleon Bonaparte", "Ľudovít XIV.", "Július Cézar", "Alexander Veľký"],
+                    correct: 0,
+                    fact: "Obraz namaľoval francúzsky maliar Jacques-Louis David a v skalách vľavo dole sú vyryté mená Bonaparte a Karolus Magnus."
+                }
+            ],
+            stredna: [
+                {
+                    question: "Kto namaľoval slávny obraz „Dievča s perlovou náušnicou“?",
+                    image: "obrazky/d07.jpg",
+                    fallbackTitle: "Dievča s perlovou náušnicou",
+                    fallbackType: "portrait",
+                    options: ["Johannes Vermeer", "Jan van Eyck", "Peter Paul Rubens", "Gustav Klimt"],
+                    correct: 0,
+                    fact: "Holandský majster Johannes Vermeer dielo vytvoril okolo roku 1665. Obrazu sa často prezýva aj „Mona Lisa severu“."
+                },
+                {
+                    question: "Aký umelecký smer predstavuje Vasilij Kandinskij, autor tohto obrazu „Kompozícia VII“, na ktorom nie sú rozpoznateľné predmety, len farby a tvary?",
+                    image: "obrazky/d08.jpg",
+                    fallbackTitle: "Kompozícia VII (Vasilij Kandinskij)",
+                    fallbackType: "abstract",
+                    options: ["Realizmus", "Abstrakcia", "Barok", "Klasicizmus"],
+                    correct: 1,
+                    fact: "Vasilij Kandinskij patrí k priekopníkom abstraktného umenia. Namiesto zobrazovania sveta pracoval len s farbou, líniou a tvarom.",
+                },
+                {
+                    question: "Ako sa nazýva tento expresívny obraz nórskeho maliara Edvarda Muncha?",
+                    image: "obrazky/d09.jpg",
+                    fallbackTitle: "Výkrik (Edvard Munch)",
+                    fallbackType: "scream",
+                    options: ["Strach", "Výkrik", "Samota", "Búrka"],
+                    correct: 1,
+                    fact: "Edvard Munch vytvoril dielo Výkrik v roku 1893. Stal sa jedným z najznámejších symbolov expresionizmu."
+                },
+                {
+                    question: "Ktorý rakúsky maliar vytvoril tento zlatom zdobený secesný obraz „Bozk“?",
+                    image: "obrazky/d10.jpg",
+                    fallbackTitle: "Bozk (Gustav Klimt)",
+                    fallbackType: "kiss",
+                    options: ["Egon Schiele", "Gustav Klimt", "Alfons Mucha", "Marc Chagall"],
+                    correct: 1,
+                    fact: "Gustav Klimt pri maľovaní tohto diela použil pravé plátkové zlato, vďaka čomu obraz pôsobí ako mozaika."
+                },
+                {
+                    question: "Akou technikou vznikol tento slávny japonský obraz „Veľká vlna pri Kanagawe“?",
+                    image: "obrazky/d11.jpg",
+                    fallbackTitle: "Veľká vlna pri Kanagawe (Hokusai)",
+                    fallbackType: "wave",
+                    options: ["Drevorez (grafická tlač)", "Freska na omietke", "Pastel na plátne", "Enkaustika"],
+                    correct: 0,
+                    fact: "Japonský umelec Kacušika Hokusai vytvoril toto dielo technikou farebného drevorezu (ukijo-e) okolo roku 1831."
+                },
+                {
+                    question: "Ktorý umelecký smer dostal názov podľa obrazu Clauda Moneta „Impresia, východ slnka“?",
+                    image: "obrazky/d12.jpg",
+                    fallbackTitle: "Impresia, východ slnka (Claude Monet)",
+                    fallbackType: "impression",
+                    options: ["Realizmus", "Impresionizmus", "Romantizmus", "Pop-art"],
+                    correct: 1,
+                    fact: "Impresionisti maľovali priamo v prírode (v plenéri) a snažili sa zachytiť okamžitý dojem zo svetla a atmosféry."
+                }
+            ],
+            tazka: [
+                {
+                    question: "Akou maliarskou technikou je vytvorená Leonardova „Posledná večera“?",
+                    image: "obrazky/d03.jpg",
+                    fallbackTitle: "Posledná večera – detail techniky",
+                    fallbackType: "supper",
+                    options: ["Tempera a olej na suchej omietke", "Klasická mokrá freska", "Akvarel na pergamene", "Mozaika zo skla"],
+                    correct: 0,
+                    fact: "Leonardo experimentoval a maľoval temperou a olejom na suchú omietku (secco), čo mu umožnilo pracovať pomalšie, no maľba začala rýchlo degradovať."
+                },
+                {
+                    question: "Do ktorého umeleckého slohu patrí obraz „Napoleon prekračujúci Alpy“ od J.-L. Davida?",
+                    image: "obrazky/d06.jpg",
+                    fallbackTitle: "Napoleon prekračujúci Alpy (1801)",
+                    fallbackType: "portrait",
+                    options: ["Klasicizmus", "Rokoko", "Gotika", "Kubizmus"],
+                    correct: 0,
+                    fact: "Jacques-Louis David bol hlavným predstaviteľom francúzskeho klasicizmu, ktorý kládol dôraz na hrdinské pózy, jasnú kresbu a ideály antiky."
+                },
+                {
+                    question: "Ktorý umelecký smer založili Pablo Picasso a Georges Braque a patril k nemu aj Juan Gris, autor tohto zátišia s fľašou anízu?",
+                    image: "obrazky/d13.jpg",
+                    fallbackTitle: "Fľaša anízu (Juan Gris)",
+                    fallbackType: "cubism",
+                    options: ["Kubizmus", "Fauvizmus", "Dadaizmus", "Futurizmus"],
+                    correct: 0,
+                    fact: "Kubizmus rozkladá zobrazované predmety na geometrické tvary a ukazuje ich z viacerých uhlov pohľadu súčasne."
+                },
+                {
+                    question: "Ako sa nazýva maliarska technika jemných prechodov svetla a tieňa bez ostrých obrysov, ktorú použil Leonardo pri Mone Lise?",
+                    image: "obrazky/d01.jpg",
+                    fallbackTitle: "Mona Lisa – technika tieňovania",
+                    fallbackType: "portrait",
+                    options: ["Sfumato", "Pointilizmus", "Impasto", "Koláž"],
+                    correct: 0,
+                    fact: "Sfumato (z talianskeho „fumo“ – dym) vytvára jemný dymový opar a mäkké prechody tieňov okolo očí a kútikov úst."
+                },
+                {
+                    question: "Kto namaľoval slávny renesančný obraz „Zrodenie Venuše“?",
+                    image: "obrazky/d14.jpg",
+                    fallbackTitle: "Zrodenie Venuše (Sandro Botticelli)",
+                    fallbackType: "venus",
+                    options: ["Sandro Botticelli", "Raffael Santi", "Tizian", "Caravaggio"],
+                    correct: 0,
+                    fact: "Sandro Botticelli namaľoval Zrodenie Venuše okolo roku 1485 pre rodinu Mediciovcov vo Florencii."
+                },
+                {
+                    question: "Ktorý holandský barokový maliar je preslávený dramatickou hrou svetla a tieňa (šerosvitom) na obraze „Nočná hliadka“?",
+                    image: "obrazky/d15.jpg",
+                    fallbackTitle: "Nočná hliadka (Rembrandt)",
+                    fallbackType: "nightwatch",
+                    options: ["Rembrandt van Rijn", "Frans Hals", "Hieronymus Bosch", "Pieter Bruegel"],
+                    correct: 0,
+                    fact: "Rembrandt van Rijn majstrovsky využíval šerosvit (chiaroscuro), aby upriamil pozornosť diváka na hlavné postavy."
+                }
+            ]
+        };
+
+        // Názvy úrovní obtiažnosti pre zobrazenie v UI
+        const difficultyLabels = {
+            lahka: "Ľahká",
+            stredna: "Stredná",
+            tazka: "Ťažká"
+        };
+
+        // Stavové premenné aplikácie
+        let selectedDifficulty = "lahka";
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+        let userHistory = [];
+
+        /**
+         * Výber obtiažnosti na úvodnej obrazovke
+         */
+        function selectDifficulty(level) {
+            selectedDifficulty = level;
+            const buttons = document.querySelectorAll('.difficulty-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('border-terracotta', 'bg-red-50/70', 'shadow-sm');
+                btn.classList.add('border-stone-200', 'bg-white');
+                const title = btn.querySelector('span');
+                title.classList.remove('text-terracotta');
+                title.classList.add('text-ink');
+            });
+
+            const activeBtn = document.getElementById(`diff-${level}`);
+            activeBtn.classList.remove('border-stone-200', 'bg-white');
+            activeBtn.classList.add('border-terracotta', 'bg-red-50/70', 'shadow-sm');
+            const activeTitle = activeBtn.querySelector('span');
+            activeTitle.classList.remove('text-ink');
+            activeTitle.classList.add('text-terracotta');
+        }
+
+        /**
+         * Spustenie kvízu pre zvolenú obtiažnosť
+         */
+        function startQuiz() {
+            currentQuestions = [...quizDatabase[selectedDifficulty]];
+            currentIndex = 0;
+            score = 0;
+            userHistory = [];
+
+            // Aktualizácia hlavičky
+            document.getElementById('header-difficulty-badge').classList.remove('hidden');
+            document.getElementById('header-difficulty-text').textContent = difficultyLabels[selectedDifficulty];
+            document.getElementById('quiz-stats').classList.remove('hidden');
+            document.getElementById('progress-container').classList.remove('hidden');
+            document.getElementById('score-counter').textContent = "0";
+
+            // Prepnutie obrazoviek
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+
+            renderQuestion();
+        }
+
+        /**
+         * Vykreslenie aktuálnej otázky a obrázka
+         */
+        function renderQuestion() {
+            isAnswered = false;
+            const q = currentQuestions[currentIndex];
+            const total = currentQuestions.length;
+
+            // Aktualizácia počítadla a progres baru
+            document.getElementById('question-counter').textContent = `${currentIndex + 1}/${total}`;
+            const progressPercent = ((currentIndex) / total) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            // Nastavenie obrázka (reset fallbacku)
+            const imgEl = document.getElementById('artwork-img');
+            const fallbackEl = document.getElementById('artwork-fallback');
+            fallbackEl.classList.add('hidden');
+            imgEl.classList.remove('hidden');
+            imgEl.src = q.image;
+            imgEl.alt = q.fallbackTitle;
+
+            // Pripravíme záložný SVG obsah pre prípad nedostupnosti siete
+            document.getElementById('fallback-title').textContent = q.fallbackTitle;
+            document.getElementById('fallback-svg-container').innerHTML = getFallbackSVG(q.fallbackType);
+
+            // Nastavenie textu otázky
+            document.getElementById('question-text').textContent = q.question;
+
+            // Skrytie boxu so spätnou väzbou
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.add('hidden');
+
+            // Vygenerovanie 4 tlačidiel odpovedí
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((optionText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `option-btn-${idx}`;
+                btn.onclick = () => handleAnswer(idx);
+                btn.className = "option-btn w-full p-4 rounded-2xl border-2 border-stone-200 bg-canvas hover:bg-amber-50/70 hover:border-mustard text-left transition-all cursor-pointer flex items-center gap-3 group focus:outline-none";
+
+                btn.innerHTML = `
+                    <span class="option-letter w-8 h-8 rounded-xl bg-white border border-stone-300 group-hover:border-mustard text-ink font-bold text-sm flex items-center justify-center shrink-0 transition-colors">
+                        ${letters[idx]}
+                    </span>
+                    <span class="font-semibold text-sm sm:text-base text-ink leading-snug">${optionText}</span>
+                `;
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        /**
+         * Záložná SVG grafika, ak sa externý obrázok nenačíta
+         */
+        function handleImageError(imgElement) {
+            imgElement.classList.add('hidden');
+            document.getElementById('artwork-fallback').classList.remove('hidden');
+        }
+
+        function getFallbackSVG(type) {
+            return `
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-terracotta mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                    <circle cx="9" cy="9" r="2"/>
+                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+            `;
+        }
+
+        /**
+         * Vyhodnotenie odpovede používateľa (pravidlo AK -> POTOM)
+         */
+        function handleAnswer(selectedIndex) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const q = currentQuestions[currentIndex];
+            const isCorrect = selectedIndex === q.correct;
+            const allButtons = document.querySelectorAll('.option-btn');
+
+            // Zablokovanie všetkých tlačidiel
+            allButtons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('cursor-pointer', 'hover:bg-amber-50/70', 'hover:border-mustard');
+                btn.classList.add('cursor-default');
+
+                const letterBadge = btn.querySelector('.option-letter');
+
+                if (idx === q.correct) {
+                    // Správna odpoveď sa vždy zvýrazní na zeleno
+                    btn.classList.remove('border-stone-200', 'bg-canvas');
+                    btn.classList.add('border-emerald-600', 'bg-emerald-50');
+                    letterBadge.classList.remove('bg-white', 'border-stone-300', 'text-ink');
+                    letterBadge.classList.add('bg-emerald-600', 'border-emerald-600', 'text-white');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    // Nesprávne zvolená odpoveď sa zafarbí na červeno
+                    btn.classList.remove('border-stone-200', 'bg-canvas');
+                    btn.classList.add('border-rose-600', 'bg-rose-50');
+                    letterBadge.classList.remove('bg-white', 'border-stone-300', 'text-ink');
+                    letterBadge.classList.add('bg-rose-600', 'border-rose-600', 'text-white');
+                } else {
+                    btn.classList.add('opacity-60');
+                }
+            });
+
+            // Aktualizácia skóre a spätná väzba
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackFact = document.getElementById('feedback-fact');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200');
+
+            if (isCorrect) {
+                score++;
+                document.getElementById('score-counter').textContent = score;
+                feedbackBox.classList.add('bg-emerald-50/90', 'border-emerald-300');
+                feedbackIcon.className = "w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center shrink-0 mt-0.5 font-bold text-white";
+                feedbackIcon.textContent = "✓";
+                feedbackTitle.className = "font-bold text-base mb-1 text-emerald-900";
+                feedbackTitle.textContent = "Výborne! Správna odpoveď (+1 bod)";
+                feedbackFact.className = "text-sm leading-relaxed text-emerald-800";
+            } else {
+                feedbackBox.classList.add('bg-rose-50/90', 'border-rose-300');
+                feedbackIcon.className = "w-8 h-8 rounded-full bg-rose-600 flex items-center justify-center shrink-0 mt-0.5 font-bold text-white";
+                feedbackIcon.textContent = "✕";
+                feedbackTitle.className = "font-bold text-base mb-1 text-rose-900";
+                feedbackTitle.textContent = `Nesprávne. Správna odpoveď je: ${q.options[q.correct]}`;
+                feedbackFact.className = "text-sm leading-relaxed text-rose-800";
+            }
+
+            feedbackFact.textContent = q.fact;
+
+            // Uloženie do histórie pre záverečný prehľad
+            userHistory.push({
+                title: q.fallbackTitle,
+                userAnswer: q.options[selectedIndex],
+                correctAnswer: q.options[q.correct],
+                isCorrect: isCorrect
+            });
+
+            // Zmena textu tlačidla pri poslednej otázke
+            const nextBtnText = document.getElementById('next-btn-text');
+            if (currentIndex === currentQuestions.length - 1) {
+                nextBtnText.textContent = "Zobraziť výsledky";
+            } else {
+                nextBtnText.textContent = "Ďalšia otázka";
+            }
+        }
+
+        /**
+         * Prechod na ďalšiu otázku alebo ukončenie kvízu
+         */
+        function nextQuestion() {
+            if (currentIndex < currentQuestions.length - 1) {
+                currentIndex++;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        /**
+         * Zobrazenie záverečnej obrazovky s hodnotením
+         */
+        function showResults() {
+            document.getElementById('progress-bar').style.width = "100%";
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            const total = currentQuestions.length;
+            document.getElementById('result-difficulty-name').textContent = difficultyLabels[selectedDifficulty];
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-total').textContent = total;
+
+            // Výpočet umeleckej hodnosti podľa percentuálnej úspešnosti
+            const ratio = score / total;
+            const rankBadge = document.getElementById('art-rank-badge');
+            const rankDesc = document.getElementById('art-rank-desc');
+
+            if (ratio >= 0.8) {
+                rankBadge.textContent = "🎨 Majster umenia";
+                rankDesc.textContent = "Fantastický výkon! Máš skvelý prehľad o slávnych maliaroch a výtvarných dielach.";
+            } else if (ratio >= 0.4) {
+                rankBadge.textContent = "🖌️ Talentovaný maliar";
+                rankDesc.textContent = "Veľmi pekný výsledok! Väčšinu umeleckých diel poznáš, stačí doladiť pár detailov.";
+            } else {
+                rankBadge.textContent = "✏️ Začínajúci skicár";
+                rankDesc.textContent = "Každý majster nejako začínal. Skús si kvíz zahrať znova a spoznaj nové diela!";
+            }
+
+            // Vykreslenie prehľadu odpovedí
+            const summaryList = document.getElementById('summary-list');
+            summaryList.innerHTML = '';
+
+            userHistory.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = `p-3 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-2 ${
+                    item.isCorrect ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'
+                }`;
+
+                row.innerHTML = `
+                    <div class="truncate">
+                        <span class="font-bold text-ink">${index + 1}. ${item.title}</span>
+                        <p class="text-xs text-stone-600 truncate">
+                            ${item.isCorrect ? `Tvoja odpoveď: ${item.userAnswer}` : `Tvoja odpoveď: ${item.userAnswer} • Správne: ${item.correctAnswer}`}
+                        </p>
+                    </div>
+                    <span class="font-bold shrink-0 ${item.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+                        ${item.isCorrect ? '✓ +1 b.' : '✕ 0 b.'}
+                    </span>
+                `;
+                summaryList.appendChild(row);
+            });
+        }
+
+        /**
+         * Opakovanie rovnakej obtiažnosti
+         */
+        function restartSameDifficulty() {
+            startQuiz();
+        }
+
+        /**
+         * Návrat na úvodnú obrazovku
+         */
+        function goToHome() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('quiz-stats').classList.add('hidden');
+            document.getElementById('header-difficulty-badge').classList.add('hidden');
+            document.getElementById('progress-container').classList.add('hidden');
+            document.getElementById('intro-screen').classList.remove('hidden');
+        }
+    </script>
 </body>
 </html>
