@@ -1,18 +1,219 @@
 <!DOCTYPE html>
 <html lang="sk">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="galeria-placeholder" content="1">
-  <title>Pripravuje sa</title>
-  <link rel="stylesheet" href="../../../assets/galeria.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vlajky sveta – kvíz</title>
+<meta name="description" content="Poznáš vlajky krajín sveta? Štyri herné režimy, výber kontinentu, štatistiky a rebríček.">
+<style>
+:root{--bg:#07142f;--bg2:#0d2250;--card:#12306b;--line:#2a4a8f;--text:#fff;--muted:#a9bde6;--accent:#4da3ff;--ok:#2ecc71;--bad:#ff5a5f;--gold:#ffd24a;--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(ellipse at top,var(--bg2),var(--bg) 70%) fixed;color:var(--text);min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 40px}
+.screen{display:none}.screen.on{display:block}
+h1{font-size:clamp(34px,8vw,56px);line-height:1.05;margin-bottom:8px}
+h2{font-size:22px;margin:22px 0 10px}
+.lead{color:var(--muted);line-height:1.5;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.chip{background:var(--bg);border:2px solid var(--line);color:var(--text);border-radius:12px;padding:12px 10px;font-size:15px;cursor:pointer;text-align:left;font-family:inherit}
+.chip small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.chip.sel{border-color:var(--accent);background:#14408a}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .chip{text-align:center;padding:9px 14px}
+.btn{display:inline-block;border:none;cursor:pointer;background:var(--accent);color:#04122c;font-weight:700;font-size:17px;border-radius:14px;padding:14px 30px;font-family:inherit}
+.btn:hover{filter:brightness(1.1)}
+.btn.sec{background:transparent;color:var(--text);border:2px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;color:var(--muted)}
+.top b{color:var(--text)}
+.bar{height:6px;background:var(--bg);border-radius:99px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--accent);width:100%}
+.bar.t i{transition:width .2s linear}
+.flag{background:#fff;border-radius:12px;padding:10px;display:grid;place-items:center;margin:14px 0;height:min(46vw,260px)}
+.flag img{max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.ans{display:grid;gap:10px}
+.ans button{background:var(--card);border:2px solid var(--line);color:var(--text);border-radius:12px;padding:14px;font-size:17px;cursor:pointer;font-family:inherit;text-align:left}
+.ans button:hover:not(:disabled){border-color:var(--accent)}
+.ans button.ok{background:#14663a;border-color:var(--ok)}
+.ans button.bad{background:#7a1f26;border-color:var(--bad)}
+.ans button:disabled{cursor:default}
+.msg{min-height:24px;margin-top:12px;font-weight:600}
+.big{font-size:56px;font-weight:800;color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.stats b{display:block;font-size:26px;color:var(--gold)}
+.stats span{font-size:12px;color:var(--muted)}
+.rev{margin-top:14px;max-height:230px;overflow:auto}
+.rev div{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rev img{width:40px;height:27px;object-fit:contain;background:#fff;border-radius:3px}
+footer{margin-top:30px;font-size:12px;color:var(--muted);text-align:center}
+footer a{color:var(--muted)}
+@media(max-width:480px){.opts{grid-template-columns:1fr}.btn{width:100%}}
+</style>
 </head>
 <body>
-  <header>
-    <nav class="crumbs"><a href="../../../">Žiacke aplikácie</a> › <a href="../../">2026-27</a> › <a href="../">2.A</a></nav>
-    <h1>Pripravuje sa</h1>
-    <p>Na aplikácii sa ešte pracuje. Pozrite sa sem neskôr.</p>
-  </header>
+<div class="wrap">
+
+<section id="s-menu" class="screen on">
+  <h1>🏳️ Vlajky sveta</h1>
+  <p class="lead">Spoznáš krajinu podľa vlajky? Vyber si režim a kontinent a zahraj si.</p>
+  <div class="card">
+    <label class="f" for="nick">Tvoja prezývka do rebríčka (nepíš celé meno)</label>
+    <input type="text" id="nick" maxlength="12" placeholder="napr. Vlajkár" autocomplete="off">
+    <label class="f">Herný režim</label>
+    <div class="opts" id="modes"></div>
+    <label class="f">Kontinent</label>
+    <div class="chips" id="conts"></div>
+  </div>
+  <div class="row">
+    <button class="btn" id="start">Začať kvíz</button>
+    <button class="btn sec" id="toStats">Štatistiky a rebríček</button>
+  </div>
+</section>
+
+<section id="s-game" class="screen">
+  <div class="top"><span id="gMode"></span><span>Skóre: <b id="gScore">0</b></span></div>
+  <div class="top"><span id="gProg"></span><span id="gTime"></span></div>
+  <div class="bar t"><i id="gBar"></i></div>
+  <div class="flag"><img id="gImg" alt="Vlajka"></div>
+  <div class="ans" id="gAns"></div>
+  <div class="msg" id="gMsg"></div>
+  <div class="row"><button class="btn" id="gNext" style="display:none">Ďalej</button><button class="btn sec" id="gQuit">Skončiť</button></div>
+</section>
+
+<section id="s-res" class="screen">
+  <h1>Výsledok</h1>
+  <div class="card" style="text-align:center">
+    <div class="big" id="rScore">0</div>
+    <p id="rText" class="lead"></p>
+  </div>
+  <div class="rev" id="rRev"></div>
+  <div class="row">
+    <button class="btn" id="again">Hrať znova</button>
+    <button class="btn sec" id="rMenu">Menu</button>
+    <button class="btn sec" id="rStats">Rebríček</button>
+  </div>
+</section>
+
+<section id="s-stats" class="screen">
+  <h1>Štatistiky</h1>
+  <div class="card stats" id="stBox"></div>
+  <h2>Rebríček (najlepších 10 na tomto zariadení)</h2>
+  <div class="card"><table><thead><tr><th>#</th><th>Hráč</th><th>Režim</th><th>Body</th></tr></thead><tbody id="lb"></tbody></table></div>
+  <div class="row"><button class="btn" id="stBack">Späť do menu</button><button class="btn sec" id="stClear">Vymazať údaje</button></div>
+</section>
+
+<footer>Vlajky: Wikimedia Commons (verejná doména) • <a href="zdroje.html">O obrázkoch</a><br>Štatistiky a rebríček sa ukladajú len v tomto prehliadači.</footer>
+</div>
+
+<script>
+const FLAGS=[{k:'sk',n:'Slovensko',c:'eu'},{k:'cz',n:'Česko',c:'eu'},{k:'pl',n:'Poľsko',c:'eu'},{k:'hu',n:'Maďarsko',c:'eu'},{k:'at',n:'Rakúsko',c:'eu'},{k:'de',n:'Nemecko',c:'eu'},{k:'fr',n:'Francúzsko',c:'eu'},{k:'it',n:'Taliansko',c:'eu'},{k:'es',n:'Španielsko',c:'eu'},{k:'pt',n:'Portugalsko',c:'eu'},{k:'gb',n:'Spojené kráľovstvo',c:'eu'},{k:'ie',n:'Írsko',c:'eu'},{k:'nl',n:'Holandsko',c:'eu'},{k:'be',n:'Belgicko',c:'eu'},{k:'ch',n:'Švajčiarsko',c:'eu'},{k:'se',n:'Švédsko',c:'eu'},{k:'no',n:'Nórsko',c:'eu'},{k:'fi',n:'Fínsko',c:'eu'},{k:'dk',n:'Dánsko',c:'eu'},{k:'gr',n:'Grécko',c:'eu'},{k:'hr',n:'Chorvátsko',c:'eu'},{k:'ua',n:'Ukrajina',c:'eu'},{k:'jp',n:'Japonsko',c:'as'},{k:'cn',n:'Čína',c:'as'},{k:'in',n:'India',c:'as'},{k:'kr',n:'Južná Kórea',c:'as'},{k:'th',n:'Thajsko',c:'as'},{k:'vn',n:'Vietnam',c:'as'},{k:'tr',n:'Turecko',c:'as'},{k:'sa',n:'Saudská Arabia',c:'as'},{k:'id',n:'Indonézia',c:'as'},{k:'kz',n:'Kazachstan',c:'as'},{k:'mn',n:'Mongolsko',c:'as'},{k:'np',n:'Nepál',c:'as'},{k:'eg',n:'Egypt',c:'af'},{k:'za',n:'Južná Afrika',c:'af'},{k:'ng',n:'Nigéria',c:'af'},{k:'ke',n:'Keňa',c:'af'},{k:'ma',n:'Maroko',c:'af'},{k:'et',n:'Etiópia',c:'af'},{k:'gh',n:'Ghana',c:'af'},{k:'tn',n:'Tunisko',c:'af'},{k:'dz',n:'Alžírsko',c:'af'},{k:'sn',n:'Senegal',c:'af'},{k:'us',n:'USA',c:'am'},{k:'ca',n:'Kanada',c:'am'},{k:'mx',n:'Mexiko',c:'am'},{k:'br',n:'Brazília',c:'am'},{k:'ar',n:'Argentína',c:'am'},{k:'cl',n:'Čile',c:'am'},{k:'co',n:'Kolumbia',c:'am'},{k:'pe',n:'Peru',c:'am'},{k:'cu',n:'Kuba',c:'am'},{k:'jm',n:'Jamajka',c:'am'},{k:'au',n:'Austrália',c:'oc'},{k:'nz',n:'Nový Zéland',c:'oc'},{k:'fj',n:'Fidži',c:'oc'},{k:'pg',n:'Papua-Nová Guinea',c:'oc'},{k:'ws',n:'Samoa',c:'oc'}];
+const CONTS={all:'Celý svet',eu:'Európa',as:'Ázia',af:'Afrika',am:'Amerika',oc:'Oceánia'};
+const MODES={
+ classic:{n:'Klasický kvíz',d:'10 vlajok, 15 s na otázku, body za rýchlosť',q:10,t:15},
+ train:{n:'Tréning',d:'Bez času a bodov, správna odpoveď sa vždy ukáže',q:0,t:0},
+ timed:{n:'Časovka',d:'60 sekúnd, uhádni čo najviac vlajok',q:0,t:60},
+ hard:{n:'Ťažký režim',d:'10 vlajok, 8 s, odpovede z rovnakého kontinentu',q:10,t:8}
+};
+const $=id=>document.getElementById(id);
+const store={get(){try{return JSON.parse(localStorage.getItem('vlajkySveta')||'null')||{g:0,ok:0,all:0,lb:[]}}catch(e){return {g:0,ok:0,all:0,lb:[]}}},
+ set(v){try{localStorage.setItem('vlajkySveta',JSON.stringify(v))}catch(e){}},
+ nick(v){try{if(v===undefined)return localStorage.getItem('vlajkyNick')||'';localStorage.setItem('vlajkyNick',v)}catch(e){return ''}}};
+let mode='classic',cont='all',G=null,tick=null;
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0)}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function buildMenu(){
+ $('modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button class="chip" data-m="${k}">${m.n}<small>${m.d}</small></button>`).join('');
+ $('conts').innerHTML=Object.entries(CONTS).map(([k,n])=>`<button class="chip" data-c="${k}">${n}</button>`).join('');
+ $('nick').value=store.nick();
+ const sync=()=>{document.querySelectorAll('#modes .chip').forEach(b=>b.classList.toggle('sel',b.dataset.m===mode));document.querySelectorAll('#conts .chip').forEach(b=>b.classList.toggle('sel',b.dataset.c===cont))};
+ $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mode=b.dataset.m;sync()}};
+ $('conts').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cont=b.dataset.c;sync()}};
+ sync();
+}
+
+function start(){
+ store.nick($('nick').value.trim().slice(0,12));
+ const pool=FLAGS.filter(f=>cont==='all'||f.c===cont);
+ const M=MODES[mode];
+ G={pool,mode,cont,M,score:0,n:0,ok:0,hist:[],order:shuffle(pool),idx:0,locked:false,left:M.t,qLeft:M.t,cur:null};
+ show('s-game');
+ $('gMode').textContent=M.n+' • '+CONTS[cont];
+ $('gScore').textContent='0';
+ if(mode==='timed'){clearInterval(tick);tick=setInterval(()=>{G.left-=0.2;timeUI();if(G.left<=0)finish()},200)}
+ next();
+}
+function timeUI(){
+ const M=G.M;
+ if(mode==='timed'){$('gTime').textContent='⏱ '+Math.max(0,Math.ceil(G.left))+' s';$('gBar').style.width=Math.max(0,G.left/M.t*100)+'%'}
+ else if(M.t){$('gTime').textContent='⏱ '+Math.max(0,Math.ceil(G.qLeft))+' s';$('gBar').style.width=Math.max(0,G.qLeft/M.t*100)+'%'}
+ else{$('gTime').textContent='';$('gBar').style.width='100%'}
+}
+function next(){
+ if(mode!=='train'&&mode!=='timed'&&G.n>=G.M.q){return finish()}
+ if(G.idx>=G.order.length){G.order=shuffle(G.pool);G.idx=0}
+ const f=G.order[G.idx++];G.cur=f;G.locked=false;
+ let wrongPool=(mode==='hard')?G.pool.filter(x=>x.c===f.c&&x!==f):FLAGS.filter(x=>(cont==='all'||x.c===cont)&&x!==f);
+ if(wrongPool.length<3)wrongPool=FLAGS.filter(x=>x!==f);
+ const opts=shuffle([f,...shuffle(wrongPool).slice(0,3)]);
+ $('gImg').src='vlajky/'+f.k+'.png';
+ $('gAns').innerHTML=opts.map(o=>`<button data-k="${o.k}">${esc(o.n)}</button>`).join('');
+ $('gMsg').textContent='';$('gNext').style.display='none';
+ $('gProg').textContent=G.M.q?('Otázka '+(G.n+1)+' / '+G.M.q):('Uhádnuté: '+G.ok+' z '+G.n);
+ G.qLeft=G.M.t;timeUI();
+ if(G.M.t&&mode!=='timed'){clearInterval(tick);tick=setInterval(()=>{G.qLeft-=0.2;timeUI();if(G.qLeft<=0){clearInterval(tick);answer(null)}},200)}
+}
+function answer(k){
+ if(G.locked)return;G.locked=true;
+ if(mode!=='timed')clearInterval(tick);
+ const f=G.cur,good=k===f.k;
+ G.n++;
+ if(good){G.ok++;G.score+=mode==='train'?0:(mode==='timed'?1:(mode==='hard'?150:100)+Math.round(Math.max(0,G.qLeft)*(mode==='hard'?10:5)))}
+ G.hist.push({f,good,given:k});
+ $('gScore').textContent=mode==='train'?G.ok+' ✓':G.score;
+ document.querySelectorAll('#gAns button').forEach(b=>{b.disabled=true;if(b.dataset.k===f.k)b.classList.add('ok');else if(b.dataset.k===k)b.classList.add('bad')});
+ $('gMsg').textContent=good?'✅ Správne!':(k===null?'⌛ Čas vypršal. Správne: ':'❌ Nesprávne. Správne: ')+(good?'':f.n);
+ if(mode==='timed'){setTimeout(()=>{if(G&&G.left>0&&$('s-game').classList.contains('on'))next()},600);return}
+ const last=G.M.q&&G.n>=G.M.q;
+ $('gNext').textContent=last?'Výsledok':'Ďalej';$('gNext').style.display='inline-block';
+}
+function finish(){
+ clearInterval(tick);
+ const M=G.M,st=store.get();
+ st.g++;st.ok+=G.ok;st.all+=G.n;
+ const sc=mode==='train'?G.ok:G.score;
+ if(mode!=='train'&&G.n>0){st.lb.push({n:store.nick()||'Hráč',m:mode,c:cont,s:sc,d:new Date().toISOString().slice(0,10)});st.lb.sort((a,b)=>b.s-a.s);st.lb=st.lb.slice(0,10)}
+ store.set(st);
+ show('s-res');
+ $('rScore').textContent=mode==='train'?G.ok+' / '+G.n:sc+' b.';
+ const pct=G.n?Math.round(G.ok/G.n*100):0;
+ $('rText').textContent='Správne '+G.ok+' z '+G.n+' ('+pct+' %). '+(pct>=90?'Vlajkový majster! 🏆':pct>=60?'Dobrá práca! 👍':'Skús to znova, trénuj v tréningovom režime.');
+ $('rRev').innerHTML=G.hist.map(h=>`<div><img src="vlajky/${h.f.k}.png" alt=""><span>${h.good?'✅':'❌'} ${esc(h.f.n)}</span></div>`).join('');
+ G=null;
+}
+function stats(){
+ const st=store.get(),pct=st.all?Math.round(st.ok/st.all*100):0;
+ $('stBox').innerHTML=`<div><b>${st.g}</b><span>odohraných hier</span></div><div><b>${st.ok}/${st.all}</b><span>správnych odpovedí</span></div><div><b>${pct} %</b><span>úspešnosť</span></div>`;
+ $('lb').innerHTML=st.lb.length?st.lb.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${MODES[r.m].n}<br><small>${CONTS[r.c]} • ${r.d}</small></td><td>${r.s}</td></tr>`).join(''):'<tr><td colspan="4">Zatiaľ nikto nehral.</td></tr>';
+ show('s-stats');
+}
+$('start').onclick=start;
+$('toStats').onclick=stats;$('rStats').onclick=stats;
+$('stBack').onclick=()=>show('s-menu');$('rMenu').onclick=()=>show('s-menu');
+$('stClear').onclick=()=>{store.set({g:0,ok:0,all:0,lb:[]});stats()};
+$('again').onclick=start;
+$('gNext').onclick=()=>{if(G.M.q&&G.n>=G.M.q)finish();else next()};
+$('gQuit').onclick=()=>{if(G&&G.n>0)finish();else{clearInterval(tick);G=null;show('s-menu')}};
+$('gAns').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(b.dataset.k)};
+buildMenu();
+</script>
 </body>
 </html>

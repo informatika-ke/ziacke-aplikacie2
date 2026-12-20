@@ -1,18 +1,360 @@
 <!DOCTYPE html>
 <html lang="sk">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="galeria-placeholder" content="1">
-  <title>Pripravuje sa</title>
-  <link rel="stylesheet" href="../../../assets/galeria.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain Battle – mozgový súboj</title>
+<meta name="description" content="Vedomostná a logická hra: kvízy, hádanky, súboj dvoch hráčov, levely a denná výzva.">
+<style>
+:root{--bg:#120a2a;--bg2:#241352;--card:#2c1a66;--line:#4a33a0;--text:#fff;--muted:#bdb2e8;--a:#ffb020;--b:#7c5cff;--ok:#2ecc71;--bad:#ff5a6e;--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(ellipse at top,var(--bg2),var(--bg) 70%) fixed;color:var(--text);min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 40px}
+.screen{display:none}.screen.on{display:block}
+h1{font-size:clamp(34px,9vw,58px);line-height:1.05;margin-bottom:6px}
+h1 span{color:var(--a)}
+h2{font-size:21px;margin:20px 0 10px}
+.lead{color:var(--muted);line-height:1.5;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.lvl{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);margin-bottom:6px}
+.lvl b{color:var(--a)}
+.bar{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--b),var(--a));width:0}
+.bar.t i{transition:width .2s linear;background:var(--a)}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.mode{background:var(--card);border:2px solid var(--line);color:var(--text);border-radius:var(--r);padding:16px 12px;cursor:pointer;text-align:left;font-family:inherit;font-size:17px;font-weight:700}
+.mode small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:4px;line-height:1.35}
+.mode:hover{border-color:var(--a)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{background:var(--bg);border:2px solid var(--line);color:var(--text);border-radius:99px;padding:8px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+.chip.sel{border-color:var(--a);background:#4a2f10}
+.btn{display:inline-block;border:none;cursor:pointer;background:var(--a);color:#241100;font-weight:800;font-size:17px;border-radius:14px;padding:14px 28px;font-family:inherit}
+.btn:hover{filter:brightness(1.1)}
+.btn.sec{background:transparent;color:var(--text);border:2px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.top{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:var(--muted)}
+.top b{color:var(--text)}
+.q{font-size:clamp(19px,4.6vw,24px);line-height:1.35;margin:16px 0;font-weight:700}
+.tag{display:inline-block;font-size:12px;background:var(--b);border-radius:99px;padding:3px 10px;margin-bottom:4px}
+.ans{display:grid;gap:10px}
+.ans button{background:var(--card);border:2px solid var(--line);color:var(--text);border-radius:12px;padding:14px;font-size:17px;cursor:pointer;font-family:inherit;text-align:left}
+.ans button:hover:not(:disabled){border-color:var(--a)}
+.ans button.ok{background:#14663a;border-color:var(--ok)}
+.ans button.bad{background:#7a1f33;border-color:var(--bad)}
+.ans button:disabled{cursor:default}
+.msg{min-height:44px;margin-top:12px;font-weight:600;line-height:1.4}
+.big{font-size:54px;font-weight:800;color:var(--a);text-align:center}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.duel .card b{display:block;font-size:34px;color:var(--a)}
+.duel .win{border-color:var(--a);box-shadow:0 0 0 2px var(--a)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600}
+.pass{text-align:center;padding:40px 10px}
+footer{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.btn{width:100%}}
+</style>
 </head>
 <body>
-  <header>
-    <nav class="crumbs"><a href="../../../">Žiacke aplikácie</a> › <a href="../../">2026-27</a> › <a href="../">2.D</a></nav>
-    <h1>Pripravuje sa</h1>
-    <p>Na aplikácii sa ešte pracuje. Pozrite sa sem neskôr.</p>
-  </header>
+<div class="wrap">
+
+<section id="s-menu" class="screen on">
+  <h1>🧠 Brain <span>Battle</span></h1>
+  <p class="lead">Otestuj vedomosti, logiku a rýchlosť. Zbieraj body, postupuj na vyššie levely a vyzvi kamaráta.</p>
+  <div class="card">
+    <div class="lvl"><span>Level <b id="lvN">1</b> • <span id="lvName"></span></span><span><b id="xp">0</b> XP</span></div>
+    <div class="bar"><i id="xpBar"></i></div>
+    <div class="lvl" style="margin-top:8px"><span id="streak"></span><span></span></div>
+    <label class="f" for="nick">Tvoja prezývka do rebríčka (nepíš celé meno)</label>
+    <input type="text" id="nick" maxlength="12" placeholder="napr. Mozgáč" autocomplete="off">
+  </div>
+  <div class="grid">
+    <button class="mode" data-go="quiz">❓ Kvíz<small>10 otázok z vybranej oblasti, 20 s na otázku</small></button>
+    <button class="mode" data-go="riddle">🧩 Logické hádanky<small>Hlavolamy a úlohy na premýšľanie</small></button>
+    <button class="mode" data-go="duel">⚔️ Súboj hráčov<small>Dvaja hráči, rovnaké otázky, jedno zariadenie</small></button>
+    <button class="mode" data-go="daily">📅 Denná výzva<small>Každý deň nová päťka otázok a séria dní</small></button>
+  </div>
+  <div class="row"><button class="btn sec" id="toLb">🏆 Rebríček a štatistiky</button></div>
+</section>
+
+<section id="s-cat" class="screen">
+  <h1>Vyber oblasť</h1>
+  <div class="card"><div class="chips" id="cats"></div></div>
+  <div class="row"><button class="btn" id="catGo">Začať kvíz</button><button class="btn sec" data-menu>Späť</button></div>
+</section>
+
+<section id="s-duelset" class="screen">
+  <h1>Súboj hráčov</h1>
+  <p class="lead">Na tej istej otázke odpovedá najprv hráč 1, potom hráč 2. Druhý hráč nevidí odpoveď prvého.</p>
+  <div class="card">
+    <label class="f" for="p1">Hráč 1</label><input type="text" id="p1" maxlength="12" placeholder="Hráč 1">
+    <label class="f" for="p2">Hráč 2</label><input type="text" id="p2" maxlength="12" placeholder="Hráč 2">
+  </div>
+  <div class="row"><button class="btn" id="duelGo">Začať súboj</button><button class="btn sec" data-menu>Späť</button></div>
+</section>
+
+<section id="s-pass" class="screen">
+  <div class="card pass">
+    <p class="lead" id="passTxt"></p>
+    <button class="btn" id="passGo">Som pripravený/á</button>
+  </div>
+</section>
+
+<section id="s-game" class="screen">
+  <div class="top"><span id="gMode"></span><span id="gScore"></span></div>
+  <div class="top"><span id="gProg"></span><span id="gTime"></span></div>
+  <div class="bar t"><i id="gBar" style="width:100%"></i></div>
+  <span class="tag" id="gTag"></span>
+  <div class="q" id="gQ"></div>
+  <div class="ans" id="gAns"></div>
+  <div class="msg" id="gMsg"></div>
+  <div class="row"><button class="btn" id="gNext" style="display:none">Ďalej</button><button class="btn sec" id="gQuit">Skončiť</button></div>
+</section>
+
+<section id="s-res" class="screen">
+  <h1>Výsledok</h1>
+  <div id="rBody"></div>
+  <div class="row"><button class="btn" id="again">Hrať znova</button><button class="btn sec" data-menu>Menu</button><button class="btn sec" id="rLb">Rebríček</button></div>
+</section>
+
+<section id="s-lb" class="screen">
+  <h1>Rebríček</h1>
+  <div class="card"><table><thead><tr><th>#</th><th>Hráč</th><th>Režim</th><th>Body</th></tr></thead><tbody id="lb"></tbody></table></div>
+  <h2>Štatistiky</h2>
+  <div class="card" id="stBox"></div>
+  <div class="row"><button class="btn" data-menu>Späť do menu</button><button class="btn sec" id="clr">Vymazať údaje</button></div>
+</section>
+
+<footer>Rebríček, levely a séria dní sa ukladajú len v tomto prehliadači (nie online).</footer>
+</div>
+
+<script>
+const CATS={g:'🌍 Geografia',h:'🏛️ História',m:'➗ Matematika',p:'🌿 Príroda',v:'💡 Všeobecné',all:'🎲 Mix'};
+// [otázka, [možnosti], index správnej, vysvetlenie]
+const Q={
+g:[
+["Aké je hlavné mesto Slovenska?",["Bratislava","Košice","Žilina","Nitra"],0],
+["Ktorá rieka preteká Egyptom?",["Níl","Dunaj","Amazonka","Rýn"],0],
+["Ktorý je najvyšší vrch sveta?",["Mount Everest","K2","Kilimandžáro","Mont Blanc"],0],
+["Ktorý oceán je najväčší?",["Tichý","Atlantický","Indický","Severný ľadový"],0],
+["Aké je hlavné mesto Francúzska?",["Paríž","Lyon","Marseille","Brusel"],0],
+["Ktorý je najvyšší vrch Slovenska?",["Gerlachovský štít","Kriváň","Lomnický štít","Rysy"],0],
+["Koľko kontinentov sa bežne rozlišuje?",["7","5","6","8"],0],
+["Ktorá európska krajina má tvar čižmy?",["Taliansko","Španielsko","Grécko","Portugalsko"],0],
+["Ktorá púšť je najväčšia horúca púšť sveta?",["Sahara","Gobi","Kalahari","Atacama"],0],
+["Ktorá veľká rieka preteká Bratislavou?",["Dunaj","Váh","Hron","Hornád"],0]],
+h:[
+["V ktorom roku vznikla samostatná Slovenská republika?",["1993","1989","1918","1945"],0],
+["Kto postavil pyramídy v Gíze?",["Starovekí Egypťania","Rimania","Gréci","Aztékovia"],0],
+["Kto v roku 1492 doplával k brehom Ameriky?",["Krištof Kolumbus","Marco Polo","James Cook","Vasco da Gama"],0],
+["Kto bol prvý človek na Mesiaci (1969)?",["Neil Armstrong","Jurij Gagarin","Buzz Aldrin","John Glenn"],0],
+["V ktorom roku sa začala 1. svetová vojna?",["1914","1939","1905","1918"],0],
+["Kto bol prvým prezidentom Československa?",["T. G. Masaryk","Edvard Beneš","Klement Gottwald","Ľudovít Štúr"],0],
+["Pri ktorej bitke bol roku 1815 definitívne porazený Napoleon?",["Pri Waterloo","Pri Slavkove","Pri Lipsku","Pri Verdune"],0],
+["Ktorí bratia priniesli roku 863 na Veľkú Moravu písmo a vieru?",["Cyril a Metod","Jakub a Ján","Ľudovít a Karol","Svätopluk a Rastislav"],0],
+["Aký vynález Johanna Gutenberga zmenil šírenie kníh v 15. storočí?",["Kníhtlač","Kompas","Parný stroj","Papier"],0],
+["V ktorom roku padla Berlínska stena?",["1989","1961","1975","1999"],0]],
+m:[
+["Koľko je 12 × 12?",["144","124","132","156"],0],
+["Koľko je odmocnina zo 81?",["9","8","7","11"],0],
+["Aký je súčet vnútorných uhlov trojuholníka?",["180°","90°","360°","270°"],0],
+["Koľko je 15 % z 200?",["30","15","20","45"],0],
+["Ktoré z čísel je prvočíslo?",["17","15","21","27"],0],
+["Aký je obvod štvorca so stranou 5 cm?",["20 cm","25 cm","10 cm","15 cm"],0],
+["Koľko je 2 na desiatu (2¹⁰)?",["1024","512","2048","100"],0],
+["Aký je obsah obdĺžnika so stranami 6 cm a 4 cm?",["24 cm²","20 cm²","10 cm²","48 cm²"],0],
+["Ako sa zapíše 3/4 ako desatinné číslo?",["0,75","0,34","0,25","1,34"],0],
+["Aké číslo nasleduje v rade 2, 4, 8, 16, …?",["32","24","30","20"],0]],
+p:[
+["Ktoré zviera je najväčšie na svete?",["Modrá veľryba","Slon africký","Žirafa","Žralok veľrybí"],0],
+["Koľko nôh má pavúk?",["8","6","10","4"],0],
+["Ktorý plyn potrebujeme na dýchanie?",["Kyslík","Dusík","Oxid uhličitý","Vodík"],0],
+["Ktorá planéta je najbližšie k Slnku?",["Merkúr","Venuša","Zem","Mars"],0],
+["Ako sa volá proces, pri ktorom rastliny vyrábajú cukry zo svetla?",["Fotosyntéza","Dýchanie","Trávenie","Klíčenie"],0],
+["Ktoré suchozemské zviera je najrýchlejšie?",["Gepard","Lev","Kôň","Pštros"],0],
+["Koľko planét má Slnečná sústava?",["8","9","7","10"],0],
+["Pri akej teplote (°C) zamŕza voda?",["0 °C","10 °C","-10 °C","100 °C"],0],
+["Ktorý orgán pumpuje krv po tele?",["Srdce","Pľúca","Pečeň","Žalúdok"],0],
+["Čo sa vyvinie z húsenice?",["Motýľ","Chrobák","Včela","Mucha"],0]],
+v:[
+["Koľko hráčov má jedno futbalové mužstvo na ihrisku?",["11","9","10","12"],0],
+["Aká mena sa používa na Slovensku?",["Euro","Koruna","Dolár","Zlotý"],0],
+["Kto namaľoval obraz Mona Lisa?",["Leonardo da Vinci","Michelangelo","Vincent van Gogh","Pablo Picasso"],0],
+["Koľko strún má klasická gitara?",["6","4","5","8"],0],
+["Koľko farieb má dúha?",["7","5","6","8"],0],
+["V ktorej krajine sa konali prvé novodobé olympijské hry (1896)?",["V Grécku","Vo Francúzsku","V Anglicku","V Taliansku"],0],
+["Čo znamená skratka WWW?",["World Wide Web","World War Weapon","Web Work Window","Wide World Wire"],0],
+["Ktorý hudobný nástroj má 88 klávesov?",["Klavír","Akordeón","Gitara","Hoboj"],0],
+["Ktorý šport sa hrá na slávnom turnaji vo Wimbledone?",["Tenis","Golf","Kriket","Futbal"],0],
+["Koľko minút má jedna hodina?",["60","100","30","90"],0]]
+};
+const RID=[
+["Čo má kľúče, ale nevie otvoriť dvere?",["Klavír","Zámok","Mapa","Kufor"],0,"Klavír (alebo klávesnica) má kľúče, ale dvere nimi neotvoríš."],
+["Čím viac z toho vezmeš, tým je to väčšie. Čo to je?",["Diera","Hromada","Dlh","Tieň"],0,"Diera: čím viac zeminy vyberieš, tým je väčšia."],
+["Mám mestá, ale nemám domy. Mám rieky, ale nemám vodu. Čo som?",["Mapa","Globus bez mapy","Sen","Kniha"],0,"Mapa zobrazuje mestá aj rieky, ale nie sú skutočné."],
+["Čo ide stále hore, ale nikdy nejde dole?",["Vek","Dym","Balón","Výťah"],0,"Vek človeka stále rastie."],
+["Ktoré číslo nepatrí do radu 2, 3, 5, 9, 11?",["9","2","5","11"],0,"Všetky sú prvočísla okrem čísla 9."],
+["Koľko mesiacov v roku má aspoň 28 dní?",["Všetky","Iba február","Dvanásť okrem februára","Jeden"],0,"Všetky mesiace majú aspoň 28 dní."],
+["Ak 3 mačky chytia 3 myši za 3 minúty, koľko mačiek chytí 100 myší za 100 minút?",["3","100","33","1"],0,"Každá mačka chytí jednu myš za 3 minúty, takže za 100 minút chytí vyše 33 myší. Tri mačky teda chytia približne 100 myší."],
+["Čo je ťažšie: kilogram peria alebo kilogram železa?",["Rovnako","Železo","Perie","Nedá sa určiť"],0,"Oboje váži jeden kilogram."],
+["Čo môžeš dať a zároveň si to ponechať?",["Slovo","Peniaze","Jablko","Čas"],0,"Slovo (sľub) môžeš dať a stále ho máš."],
+["Aké číslo nasleduje v rade 1, 1, 2, 3, 5, 8, …?",["13","11","12","16"],0,"Je to Fibonacciho rad: každé číslo je súčtom dvoch predchádzajúcich (5 + 8 = 13)."],
+["Mám 5 jabĺk, 2 zjem a potom 3 kúpim. Koľko jabĺk mám?",["6","5","8","3"],0,"5 − 2 + 3 = 6."],
+["Čo sa pokazí v momente, keď vyslovíš jeho názov?",["Ticho","Sklo","Vajce","Sľub"],0,"Keď povieš slovo „ticho“, ticho sa preruší."],
+["Čo patrí tebe, ale iní to používajú častejšie ako ty?",["Meno","Telefón","Bicykel","Peňaženka"],0,"Tvoje meno používajú častejšie ostatní, keď ťa oslovujú."],
+["V miestnosti je 6 stoličiek a 4 sú obsadené. Koľko je voľných?",["2","4","6","0"],0,"6 − 4 = 2."]
+];
+const LV=['Nováčik','Zvedavec','Rozmýšľač','Vedomostný borec','Logik','Majster mozgu','Šampión','Legenda'];
+const $=id=>document.getElementById(id);
+const DEF={xp:0,g:0,ok:0,all:0,lb:[],streak:0,last:'',nick:''};
+const S={get(){try{return Object.assign({},DEF,JSON.parse(localStorage.getItem('brainBattle')||'{}'))}catch(e){return Object.assign({},DEF)}},set(v){try{localStorage.setItem('brainBattle',JSON.stringify(v))}catch(e){}}};
+let G=null,tick=null,kind='quiz',cat='all';
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0)}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function shuffle(a,rnd){a=a.slice();rnd=rnd||Math.random;for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function seeded(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function allQ(){const r=[];for(const k in Q)Q[k].forEach(q=>r.push({q:q[0],o:q[1],c:q[2],e:q[3]||'',t:CATS[k]}));RID.forEach(q=>r.push({q:q[0],o:q[1],c:q[2],e:q[3],t:'🧩 Hádanka'}));return r}
+function mk(q,rnd){const idx=shuffle(q.o.map((_,i)=>i),rnd);return{q:q.q,o:idx.map(i=>q.o[i]),c:idx.indexOf(q.c),e:q.e,t:q.t}}
+
+function menu(){
+ const st=S.get(),lv=Math.floor(st.xp/200),inLv=st.xp%200;
+ $('lvN').textContent=lv+1;$('lvName').textContent=LV[Math.min(lv,LV.length-1)];$('xp').textContent=st.xp;$('xpBar').style.width=(inLv/200*100)+'%';
+ $('streak').textContent=st.streak?('🔥 Séria denných výziev: '+st.streak+(st.streak>=5?' dní':st.streak>=2?' dni':' deň')):'Splň dennú výzvu a začni sériu!';
+ $('nick').value=st.nick;show('s-menu');
+}
+function nick(){const v=$('nick').value.trim().slice(0,12);const st=S.get();st.nick=v;S.set(st);return v||'Hráč'}
+
+function begin(k,qs,players,title){
+ G={kind:k,qs,i:0,pl:players,turn:0,locked:false,left:20,title,hist:0};
+ G.pl.forEach(p=>{p.sc=0;p.ok=0});
+ nextQ();
+}
+function nextQ(){
+ clearInterval(tick);
+ if(G.i>=G.qs.length)return finish();
+ const q=G.qs[G.i];G.locked=false;G.left=20;
+ if(G.pl.length>1&&G.turn===0&&G.i>=0&&G.needPass){G.needPass=false}
+ show('s-game');
+ $('gMode').textContent=G.title+(G.pl.length>1?' • na rade: '+G.pl[G.turn].name:'');
+ $('gScore').textContent=G.pl.length>1?G.pl.map(p=>p.name+': '+p.sc).join(' | '):'Body: '+G.pl[0].sc;
+ $('gProg').textContent='Otázka '+(G.i+1)+' / '+G.qs.length;
+ $('gTag').textContent=q.t;$('gQ').textContent=q.q;
+ $('gAns').innerHTML=q.o.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('');
+ $('gMsg').textContent='';$('gNext').style.display='none';
+ tUI();
+ tick=setInterval(()=>{G.left-=0.2;tUI();if(G.left<=0){clearInterval(tick);answer(-1)}},200);
+}
+function tUI(){$('gTime').textContent='⏱ '+Math.max(0,Math.ceil(G.left))+' s';$('gBar').style.width=Math.max(0,G.left/20*100)+'%'}
+function answer(i){
+ if(G.locked)return;G.locked=true;clearInterval(tick);
+ const q=G.qs[G.i],p=G.pl[G.turn],good=i===q.c;
+ if(good){p.ok++;p.sc+=100+Math.round(Math.max(0,G.left)*3)}
+ const duel=G.pl.length>1;
+ if(duel){
+  // druhý hráč nesmie vidieť odpoveď prvého
+  document.querySelectorAll('#gAns button').forEach(b=>b.disabled=true);
+  $('gMsg').textContent='Odpoveď zaznamenaná.';
+  const last=G.turn===G.pl.length-1;
+  $('gNext').textContent=last?(G.i+1>=G.qs.length?'Výsledok':'Ďalšia otázka'):'Odovzdať hráčovi '+G.pl[G.turn+1].name;
+  $('gNext').style.display='inline-block';
+  if(last)G.reveal=true;else G.reveal=false;
+  return;
+ }
+ document.querySelectorAll('#gAns button').forEach((b,k)=>{b.disabled=true;if(k===q.c)b.classList.add('ok');else if(k===i)b.classList.add('bad')});
+ $('gMsg').textContent=(good?'✅ Správne! ':(i<0?'⌛ Čas vypršal. ':'❌ Nesprávne. '))+(q.e||(good?'':'Správna odpoveď: '+q.o[q.c]));
+ $('gScore').textContent='Body: '+p.sc;
+ $('gNext').textContent=G.i+1>=G.qs.length?'Výsledok':'Ďalej';$('gNext').style.display='inline-block';
+}
+function advance(){
+ if(G.pl.length===1){G.i++;return nextQ()}
+ if(G.turn<G.pl.length-1){
+  G.turn++;
+  $('passTxt').textContent='Teraz je na rade '+G.pl[G.turn].name+'. Otázka '+(G.i+1)+' z '+G.qs.length+'. Hráč '+G.pl[G.turn-1].name+' sa nemá pozerať na obrazovku.';
+  show('s-pass');return;
+ }
+ G.turn=0;G.i++;
+ if(G.i>=G.qs.length)return finish();
+ $('passTxt').textContent='Ďalšia otázka. Na rade je '+G.pl[0].name+'.';
+ show('s-pass');
+}
+function finish(){
+ clearInterval(tick);
+ const st=S.get(),single=G.pl.length===1;
+ let html='';
+ if(single){
+  const p=G.pl[0],n=G.qs.length,gain=p.ok*10+Math.floor(p.sc/50);
+  const oldLv=Math.floor(st.xp/200);st.xp+=gain;st.g++;st.ok+=p.ok;st.all+=n;
+  const newLv=Math.floor(st.xp/200);
+  st.lb.push({n:st.nick||'Hráč',m:G.title,s:p.sc});st.lb.sort((a,b)=>b.s-a.s);st.lb=st.lb.slice(0,10);
+  if(G.kind==='daily'){const t=today();if(st.last!==t){const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');st.streak=st.last===ys?st.streak+1:1;st.last=t}}
+  S.set(st);
+  const pct=Math.round(p.ok/n*100);
+  html=`<div class="card"><div class="big">${p.sc} b.</div><p class="lead" style="text-align:center">Správne ${p.ok} z ${n} (${pct} %). +${gain} XP${newLv>oldLv?'<br>🎉 Postúpil/a si na level '+(newLv+1)+' ('+LV[Math.min(newLv,LV.length-1)]+')!':''}${G.kind==='daily'?'<br>🔥 Séria denných výziev: '+st.streak:''}</p></div>`;
+ }else{
+  const [a,b]=G.pl,w=a.sc===b.sc?-1:(a.sc>b.sc?0:1);
+  st.g++;S.set(st);
+  html=`<div class="duel">${G.pl.map((p,k)=>`<div class="card ${w===k?'win':''}"><p>${esc(p.name)}</p><b>${p.sc}</b><small>${p.ok} správnych z ${G.qs.length}</small></div>`).join('')}</div><p class="lead" style="text-align:center;margin-top:14px;font-size:20px">${w<0?'🤝 Remíza!':'🏆 Vyhráva '+esc(G.pl[w].name)+'!'}</p>`;
+ }
+ $('rBody').innerHTML=html;G.done=true;show('s-res');
+}
+function pickQuiz(){
+ const pool=cat==='all'?allQ().filter(q=>q.t!=='🧩 Hádanka'):Q[cat].map(q=>({q:q[0],o:q[1],c:q[2],e:'',t:CATS[cat]}));
+ return shuffle(pool).slice(0,10).map(q=>mk(q));
+}
+function startKind(k){
+ kind=k;
+ if(k==='quiz'){show('s-cat');return}
+ if(k==='duel'){$('p1').value='';$('p2').value='';show('s-duelset');return}
+ launch();
+}
+function launch(){
+ const name=nick();
+ if(kind==='quiz')begin('quiz',pickQuiz(),[{name}],'Kvíz • '+CATS[cat]);
+ else if(kind==='riddle')begin('riddle',shuffle(RID.map(q=>({q:q[0],o:q[1],c:q[2],e:q[3],t:'🧩 Hádanka'}))).slice(0,10).map(q=>mk(q)),[{name}],'Logické hádanky');
+ else if(kind==='daily'){
+  const d=today(),seed=parseInt(d.replace(/-/g,''),10),r=seeded(seed*7919);
+  begin('daily',shuffle(allQ(),r).slice(0,5).map(q=>mk(q,r)),[{name}],'Denná výzva '+Number(d.slice(8))+'. '+Number(d.slice(5,7))+'. '+d.slice(0,4));
+ }else if(kind==='duel'){
+  const n1=$('p1').value.trim().slice(0,12)||'Hráč 1',n2=$('p2').value.trim().slice(0,12)||'Hráč 2';
+  begin('duel',shuffle(allQ()).slice(0,10).map(q=>mk(q)),[{name:n1},{name:n2}],'Súboj');
+  if(G){}
+ }
+}
+function lb(){
+ const st=S.get(),pct=st.all?Math.round(st.ok/st.all*100):0;
+ $('lb').innerHTML=st.lb.length?st.lb.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${esc(r.m)}</td><td>${r.s}</td></tr>`).join(''):'<tr><td colspan="4">Zatiaľ nikto nehral.</td></tr>';
+ $('stBox').innerHTML=`Odohrané hry: <b>${st.g}</b><br>Správne odpovede: <b>${st.ok} / ${st.all}</b> (${pct} %)<br>Level: <b>${Math.floor(st.xp/200)+1}</b> (${st.xp} XP)<br>Séria denných výziev: <b>${st.streak}</b>`;
+ show('s-lb');
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>startKind(b.dataset.go));
+document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{clearInterval(tick);menu()});
+$('cats').innerHTML=Object.entries(CATS).map(([k,n])=>`<button class="chip${k==='all'?' sel':''}" data-c="${k}">${n}</button>`).join('');
+$('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;document.querySelectorAll('#cats .chip').forEach(x=>x.classList.toggle('sel',x===b))};
+$('catGo').onclick=launch;
+$('duelGo').onclick=()=>{launch();};
+$('passGo').onclick=()=>{if(G.pl.length>1&&G.turn===0&&G.reveal===undefined){}nextQ()};
+$('gAns').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(+b.dataset.i)};
+$('gNext').onclick=()=>{
+ if(G.pl.length>1){
+  if(G.turn<G.pl.length-1){advance();return}
+  // poslednému hráčovi ukážeme správnu odpoveď pre oboch
+  if(!G.shown){G.shown=true;const q=G.qs[G.i];
+   document.querySelectorAll('#gAns button').forEach((b,k)=>{if(k===q.c)b.classList.add('ok')});
+   $('gMsg').textContent='Správna odpoveď: '+q.o[q.c]+(q.e?'. '+q.e:'')+' | '+G.pl.map(p=>p.name+': '+p.sc).join(' | ');
+   $('gNext').textContent=G.i+1>=G.qs.length?'Výsledok':'Ďalšia otázka';return}
+  G.shown=false;
+ }
+ advance();
+};
+$('gQuit').onclick=()=>{clearInterval(tick);G=null;menu()};
+$('again').onclick=()=>{if(kind==='duel'){show('s-duelset')}else if(kind==='quiz'){show('s-cat')}else launch()};
+$('rLb').onclick=lb;$('toLb').onclick=lb;
+$('clr').onclick=()=>{S.set(Object.assign({},DEF));lb()};
+menu();
+</script>
 </body>
 </html>
